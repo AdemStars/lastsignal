@@ -1,0 +1,34 @@
+module LastSignal
+{
+    imports
+    {
+        Base
+    }
+
+    /* Le téléphone des années 90. Sa batterie est gérée par le mod (voir LastSignal_Battery.lua). */
+    item Nokia2110
+    {
+        DisplayName = Nokia 2110,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.3,
+        Icon = Nokia2110,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 0.5,
+        LightDistance = 6,
+        TorchCone = TRUE,
+        TorchDot = 0.9,
+    }
+
+    /* Le chargeur : il faut l'avoir sur soi et être dans un endroit avec de l'électricité. */
+    item PhoneCharger
+    {
+        DisplayName = Chargeur de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = PhoneCharger,
+    }
+}
