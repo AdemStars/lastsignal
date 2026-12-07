@@ -71,7 +71,7 @@ function LS_PhoneWindow:render()
 
     if self.app == "home" then
         screenText(self, clock, 2, true)
-        screenText(self, "KYtel", 4, true)
+        screenText(self, "AmeriGlobe", 4, true)
         screenText(self, "Menu : choisis une app", 6, true)
     elseif self.app == "clock" then
         local date = LastSignal.twoDigits(gt:getDay() + 1) .. "/" .. LastSignal.twoDigits(gt:getMonth() + 1)
