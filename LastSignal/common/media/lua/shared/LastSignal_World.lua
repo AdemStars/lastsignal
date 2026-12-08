@@ -21,7 +21,7 @@ W.KNOWN_RELAYS = {
 -- antenna = antenne construite par les joueurs, satellite = parabole (partout, mais 1 barre),
 -- exchange = central téléphonique (cabines et téléphones fixes du quartier, pas de mobile).
 -- broadcast = station de radio ou de télévision : elle envoie alertes et météo (pas de mobile).
-W.RADIUS = { major = 1800, minor = 450, private = 400, hq = 99999, antenna = 1200, satellite = 99999, exchange = 600, broadcast = 99999 }
+W.RADIUS = { major = 1800, minor = 450, private = 400, hq = 99999, antenna = 1200, satellite = 99999, exchange = 600, broadcast = 99999, mobile = 1200 }
 
 function W.data()
     local d = ModData.getOrCreate(W.KEY)

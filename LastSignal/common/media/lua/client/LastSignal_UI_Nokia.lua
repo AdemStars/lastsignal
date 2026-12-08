@@ -123,7 +123,7 @@ local function draw(win)
     elseif app == "messages" then
         local items = {}
         for i, c in ipairs(conversations(win)) do
-            items[i] = c.name .. (c.unread > 0 and (" (" .. c.unread .. ")") or "")
+            items[i] = c.label .. (c.unread > 0 and (" (" .. c.unread .. ")") or "")
         end
         list(win, "MESSAGES", items, "Aucun message")
         softLabels(win, #items > 0 and "Lire" or nil, "Retour")
@@ -131,7 +131,7 @@ local function draw(win)
         -- Texte de la conversation, du plus ancien au plus récent, en lignes courtes.
         local lines = {}
         for _, m in ipairs(LastSignal.SMS.thread(win.player, win.contact)) do
-            table.insert(lines, m.me and "> Moi :" or (m.c .. " :"))
+            table.insert(lines, m.me and "> Moi :" or (LastSignal.SMS.displayName(win.player, m.c) .. " :"))
             for _, l in ipairs(win:wrap(m.x, UIFont.Medium, SW - 8)) do table.insert(lines, l) end
         end
         local maxFirst = math.max(1, #lines - 5)
@@ -142,7 +142,9 @@ local function draw(win)
         end
         softLabels(win, "R\195\169pondre", "Retour")
     elseif app == "contacts" then
-        list(win, "NOMS", LastSignal.SMS.contacts(win.player))
+        local names = {}
+        for i, ct in ipairs(LastSignal.SMS.contacts(win.player)) do names[i] = ct.name end
+        list(win, "NOMS", names)
         softLabels(win, "\195\137crire", "Retour")
     elseif app == "clock" then
         local gt = getGameTime()
@@ -187,6 +189,7 @@ local function draw(win)
     elseif app == "settings" then
         local s = win:settings()
         list(win, "R\195\137GLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
+            "Mon n\194\176 " .. LastSignal.phoneNumber(win.phone, win.player),
             "Batterie : " .. math.floor(LastSignal.getBattery(win.phone) * 100) .. " %" })
         softLabels(win, "Changer", "Retour")
     elseif Nokia.apps[app] then
@@ -224,6 +227,7 @@ local function openMenuEntry(win, index)
 end
 
 function Nokia.softLeft(win)
+    if win.asking then return LastSignal.Keyboard.nokiaLeft(win) end
     local app = win.app
     if app == "home" then
         win:open("menu")
@@ -240,20 +244,23 @@ function Nokia.softLeft(win)
     elseif app == "read" then
         win:writeTo(win.contact)
     elseif app == "contacts" then
-        local name = LastSignal.SMS.contacts(win.player)[win.sel]
-        if name then win:writeTo(name) end
+        local ct = LastSignal.SMS.contacts(win.player)[win.sel]
+        if ct then win:writeTo(ct.number, ct.name) end
     elseif app == "lamp" then
         win:toggleLamp()
     elseif app == "snake" then
         if win.snake and not win.snake.alive then win.snake = LastSignal.Snake.new(18, 10) end
     elseif app == "settings" then
         if win.sel == 1 then win:toggleSilent() end
+        -- "Changer" sur mon numéro : je le donne aux joueurs tout proches.
+        if win.sel == 2 then LastSignal.SMS.shareNumber(win.player) end
     elseif Nokia.apps[app] and Nokia.apps[app].left then
         Nokia.apps[app].left(win)
     end
 end
 
 function Nokia.softRight(win)
+    if win.asking then return LastSignal.Keyboard.nokiaRight(win) end
     if win.app == "home" then
         win:open("contacts")
     else
@@ -262,6 +269,7 @@ function Nokia.softRight(win)
 end
 
 function Nokia.key(win, key)
+    if win.asking then return LastSignal.Keyboard.nokiaKey(win, key) end
     if Nokia.apps[win.app] and Nokia.apps[win.app].key and Nokia.apps[win.app].key(win, key) then return end
     -- Dans le Serpent : 2 = haut, 8 = bas, 4 = gauche, 6 = droite.
     if win.app == "snake" and win.snake then

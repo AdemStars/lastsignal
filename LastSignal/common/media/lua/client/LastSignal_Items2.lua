@@ -192,6 +192,7 @@ local function powerBankCharge(pb)
     if d.charge == nil then d.charge = 0.3 + ZombRand(70) / 100 end
     return d.charge
 end
+LastSignal.powerBankCharge = powerBankCharge
 
 local function isDaylight()
     local h = getGameTime():getHour()

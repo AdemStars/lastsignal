@@ -33,13 +33,46 @@ function S.findPlayer(name)
     return nil
 end
 
--- Fait arriver un SMS chez "target".
-function S.deliver(target, from, text)
+-- Envoie un SMS au client de "target" (payload : from, text, et to = numéro visé si c'est un SMS de joueur).
+function S.sendSms(target, payload)
     if isServer() then
-        sendServerCommand(target, "LastSignal", "sms", { from = from, text = text })
+        sendServerCommand(target, "LastSignal", "sms", payload)
     elseif LastSignal.SMS then
-        LastSignal.SMS.add(target, from, text, false)
+        LastSignal.SMS.receive(target, payload)
     end
+end
+
+-- Fait arriver un message du réseau (alerte, groupe, capteur...) sur le téléphone de "target".
+function S.deliver(target, from, text)
+    S.sendSms(target, { from = from, text = text })
+end
+
+-- Annuaire des numéros (qui a quel téléphone) et messagerie du réseau.
+-- La messagerie n'est pas envoyée aux joueurs : elle reste sur le serveur (messages privés).
+function S.numbers()
+    local d = W.data()
+    d.numbers = d.numbers or {}
+    return d.numbers
+end
+
+function S.mailbox()
+    return ModData.getOrCreate("LastSignalMail")
+end
+
+-- Dépose un SMS chez le porteur du numéro s'il a du réseau, sinon sur la messagerie. Renvoie true si livré.
+function S.deliverNumber(number, payload)
+    local entry = S.numbers()[number]
+    local target = entry and S.findPlayer(entry.owner)
+    payload.to = number
+    if target and W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) > 0 then
+        S.sendSms(target, payload)
+        return true
+    end
+    local box = S.mailbox()
+    box[number] = box[number] or {}
+    table.insert(box[number], payload)
+    while #box[number] > 30 do table.remove(box[number], 1) end
+    return false
 end
 
 local function notify(player, text)
@@ -60,41 +93,111 @@ local H = {}
 S.H = H
 S.save, S.notify, S.allPlayers, S.trim = save, notify, allPlayers, trim
 
--- SMS entre joueurs.
+-- SMS entre joueurs : on écrit à un NUMÉRO (celui du téléphone), pas à un joueur.
 function H.sms(player, args)
     local name = LastSignal.playerName(player)
-    local from = args.hidden and "Num\195\169ro masqu\195\169" or name
-    local target = S.findPlayer(args.to)
+    local from = args.hidden and "Num\195\169ro masqu\195\169" or (args.from or name)
+    local entry = S.numbers()[args.to]
+    -- Ancien format (nom de joueur) : on cherche le joueur directement.
+    local target = entry and S.findPlayer(entry.owner) or S.findPlayer(args.to)
+    if not entry and not target then
+        notify(player, "Le num\195\169ro " .. tostring(args.to) .. " n'est pas attribu\195\169")
+        return
+    end
     local bars, _, relay = W.playerCoverage(player)
-    local direct = false
+    local payload = { from = from, text = args.text }
     if bars == 0 then
         -- Pas d'antenne : on tente le mode direct si le destinataire est tout proche.
         if target and not W.jammed(player:getX(), player:getY())
             and LastSignal.distance(player:getX(), player:getY(), target:getX(), target:getY()) <= DIRECT_RANGE then
-            direct = true
+            payload.to = entry and args.to or nil
+            S.sendSms(target, payload)
         else
             notify(player, "Pas de r\195\169seau : message non envoy\195\169")
-            return
         end
-    end
-    if not target then
-        notify(player, "Message non distribu\195\169 \195\160 " .. tostring(args.to))
         return
     end
-    if not direct then
-        local tBars = W.coverage(target:getX(), target:getY(), LastSignal.playerName(target))
-        if tBars == 0 then
-            notify(player, args.to .. " n'a pas de r\195\169seau")
+    if entry then
+        if not S.deliverNumber(args.to, payload) then
+            notify(player, "Message en attente : " .. args.to .. " est hors r\195\169seau")
+        end
+    else
+        if W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) == 0 then
+            notify(player, tostring(args.to) .. " n'a pas de r\195\169seau")
             return
         end
+        S.sendSms(target, payload)
     end
-    S.deliver(target, from, args.text)
     -- Les messages qui passent par un réseau privé laissent une trace (piratage niveau 3).
     if relay and relay.kind == "private" then
         relay.log = relay.log or {}
         table.insert(relay.log, { from = from, to = args.to, text = args.text, h = LastSignal.hours() })
         trim(relay.log, 15)
         save()
+    end
+end
+
+-- Un téléphone reçoit son numéro : on note qui le porte.
+function H.numberRegister(player, args)
+    if not LastSignal.isNumber(args.number) then return end
+    S.numbers()[args.number] = { owner = LastSignal.playerName(player), h = LastSignal.hours() }
+    save()
+end
+
+-- Le téléphone visé n'est plus sur ce joueur : le message retourne sur la messagerie.
+function H.smsKeep(player, args)
+    if not LastSignal.isNumber(args.to) then return end
+    local box = S.mailbox()
+    box[args.to] = box[args.to] or {}
+    table.insert(box[args.to], { from = args.from, text = args.text, to = args.to })
+end
+
+-- Relever la messagerie : le joueur porte ces téléphones (il devient leur porteur pour l'annuaire).
+function H.smsFetch(player, args)
+    local name = LastSignal.playerName(player)
+    local changed = false
+    for _, n in ipairs(args.numbers or {}) do
+        if LastSignal.isNumber(n) then
+            local entry = S.numbers()[n]
+            if not entry or entry.owner ~= name then
+                S.numbers()[n] = { owner = name, h = LastSignal.hours() }
+                changed = true
+            end
+        end
+    end
+    if changed then save() end
+    if W.coverage(player:getX(), player:getY(), name) == 0 then return end
+    local box = S.mailbox()
+    for _, n in ipairs(args.numbers or {}) do
+        local list = box[n]
+        if list and #list > 0 then
+            box[n] = nil
+            for _, p in ipairs(list) do
+                p.to = n
+                S.sendSms(player, p)
+            end
+        end
+    end
+end
+
+-- Donner son numéro aux joueurs à moins de 6 m.
+function H.shareNumber(player, args)
+    local count = 0
+    for _, p in ipairs(allPlayers()) do
+        if p ~= player and LastSignal.distance(player:getX(), player:getY(), p:getX(), p:getY()) <= 6 then
+            local card = { name = args.name, number = args.number }
+            if isServer() then
+                sendServerCommand(p, "LastSignal", "contactCard", card)
+            elseif LastSignal.SMS then
+                LastSignal.SMS.receiveCard(p, card)
+            end
+            count = count + 1
+        end
+    end
+    if count > 0 then
+        notify(player, "Num\195\169ro donn\195\169 \195\160 " .. count .. " personne(s)")
+    else
+        notify(player, "Personne n'est assez pr\195\168s pour prendre ton num\195\169ro")
     end
 end
 

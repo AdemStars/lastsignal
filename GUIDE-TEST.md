@@ -1,4 +1,4 @@
-# Guide de test de Last Signal (lots 1 à 8)
+# Guide de test de Last Signal (lots 1 à 9)
 
 ## Avant de commencer
 
@@ -42,6 +42,12 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 8 | Carte de visite, post-it, répondeur ; téléphone trouvé dans le monde | Numéros cachés à appeler, messages du répondeur, anciens SMS du propriétaire (Ray, Pigtail Road…) |
 | 8 | Ordinateur : navigateur, console | Gazette de Knox County, Le coin de Bob, pare-feu de tes réseaux, forum bloqué sans serveur de données après la coupure |
 | 8 | Mode debug : clic droit au sol > `[Test] Last Signal : sites` | Créer la station de Pigtail Road, le central d'Otter Creek, une station de radio ; apprendre le dessin d'une cabine |
+| 9 | Écrire un SMS, un nom de contact, un code | Le clavier s'affiche DANS le téléphone : AZERTY sur iPhone et Pixel (touche 123 pour les chiffres et é è à ç), touches multi-appui sur le Nokia (2 = a b c 2 à ç), boîte Bastion OS sur l'ordinateur. Entrée ou OK pour envoyer, Échap pour annuler |
+| 9 | Messages, Contacts (iPhone, Pixel) ; Réglages (Nokia) | Chaque téléphone a son numéro (555-xxxx). « Mon numéro » le donne aux joueurs à moins de 6 m ; « + » ajoute un contact ; un SMS envoyé à un téléphone éteint ou rangé arrive quand il est rallumé avec du réseau |
+| 9 | Inventaire : téléphones, batterie externe, brouilleur | Barre « Batterie (état) » colorée avec le pourcentage, comme une pile |
+| 9 | iPhone : icône Messages avec un SMS non lu | Pastille rouge ronde |
+| 9 | Nouvelle partie (ou partie existante) | Tous les locaux techniques, salles de contrôle et stations de radio de la carte deviennent des relais (en panne au départ). En mode debug, la liste des pièces trouvées est écrite dans `Zomboid\Lua\LastSignal_pieces.txt` |
+| 9 | Clic droit sur un camion de télévision (van avec parabole) | « Déployer l'antenne (relais mobile) » : réseau à 1,2 km tant que le moteur tourne ou que la batterie tient. Le relais s'arrête si le camion bouge |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
@@ -49,5 +55,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Les cabines téléphoniques : même chose, le menu `[Test] Last Signal : sites` apprend leur dessin.
 - Les coordonnées du siège AmeriGlobe, de Pigtail Road et du central d'Otter Creek : à noter en jeu (menu `[Test]`).
 - Les portes de garage, alarmes de maison et générateurs : les noms de fonctions de la Build 42 sont protégés par `pcall`.
+- Les noms des pièces des autres locaux réseau : envoie `LastSignal_pieces.txt` pour en ajouter.
+- Le clavier : si une touche du vrai clavier ne s'écrit plus après un clic, clique à nouveau dans le téléphone.
 - Le multijoueur : tout est prévu côté serveur, mais il faut un test à deux joueurs.
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.

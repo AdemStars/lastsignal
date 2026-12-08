@@ -381,11 +381,11 @@ local P = {}
 G.pager = P
 function P.menu(g)
     local items = {}
-    local msgs = LastSignal.SMS and LastSignal.SMS.getData(g.player).msgs or {}
+    local msgs = LastSignal.SMS and LastSignal.SMS.messages(g.player) or {}
     for i = #msgs, 1, -1 do
         local m = msgs[i]
         if not m.me then
-            table.insert(items, { label = m.c .. " : " .. m.x, fn = function(x) x:go("read", m) end })
+            table.insert(items, { label = LastSignal.SMS.displayName(g.player, m.c) .. " : " .. m.x, fn = function(x) x:go("read", m) end })
         end
         if #items >= 10 then break end
     end
@@ -394,7 +394,7 @@ end
 function P.read(g)
     local m = g.extra
     if not m then g:goBack() return end
-    g:line(0, m.c, false, "center")
+    g:line(0, LastSignal.SMS.displayName(g.player, m.c), false, "center")
     g:para(1, m.x)
 end
 

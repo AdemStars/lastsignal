@@ -77,7 +77,7 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
                 y = U.row(win, st, pal, y, r.name .. " (priv\195\169)", member and "Connect\195\169" or "Touche pour entrer le mot de passe",
                     LastSignal.distanceText(n.d), function(w2, relay)
                         if not W.canUse(relay, LastSignal.playerName(w2.player)) then
-                            LastSignal.askText(w2.player, "Mot de passe de \194\171 " .. relay.name .. " \194\187 :", "", function(pw)
+                            w2:askText("Mot de passe de \194\171 " .. relay.name .. " \194\187 :", "", function(pw)
                                 LastSignal.send(w2.player, "relayJoin", { id = relay.id, password = pw })
                             end)
                         end
@@ -138,7 +138,7 @@ APPS.antennas = { label = "Mes antennes", draw = function(win, st, pal)
         if r.kind == "private" and r.owner == name then
             title = r.name .. " (\195\160 toi)"
             fn = function(w2, relay)
-                LastSignal.askText(w2.player, "\195\137cris SUPPRIMER pour retirer \194\171 " .. relay.name .. " \194\187 :", "", function(t)
+                w2:askText("\195\137cris SUPPRIMER pour retirer \194\171 " .. relay.name .. " \194\187 :", "", function(t)
                     if t == "SUPPRIMER" then LastSignal.send(w2.player, "relayRemove", { id = relay.id }) end
                 end)
             end

@@ -278,8 +278,17 @@ local function iconWithLabel(win, st, id, x, y, labelCol)
     if id == "messages" then
         local n = LastSignal.SMS.unreadCount(win.player)
         if n > 0 then
-            win:rect(x + s - 14, y - 4, 20, 18, RED)
-            win:text(tostring(n), x + s - 4, y - 3, WHITE, UIFont.Small, "center")
+            -- Pastille ronde (une "pilule" quand il y a 2 chiffres ou plus).
+            local label = n > 99 and "99+" or tostring(n)
+            local h = 20
+            local w = math.max(h, win:textWidth(label) + 10)
+            local bx, by = x + s - w + 6, y - 6
+            win:img("badge", bx, by, h, h)
+            if w > h then
+                win:rect(bx + h / 2, by, w - h, h, { r = 1, g = 0.23, b = 0.19 })
+                win:img("badge", bx + w - h, by, h, h)
+            end
+            win:text(label, bx + w / 2, by + (h - win:fontHeight(UIFont.Small)) / 2, WHITE, UIFont.Small, "center")
         end
     end
     win:zone(x, y, s, s + 18, U.openApp, id)
@@ -372,8 +381,8 @@ APPS.messages = { label = "Messages", draw = function(win, st, pal)
         local conv = convs[i]
         U.card(win, st, pal, y, 62)
         win:img(st.avatar, st.sx + 24, y + 13, 36, 36)
-        win:text(string.sub(conv.name, 1, 1), st.sx + 42, y + 21, WHITE, UIFont.Medium, "center")
-        win:text(win:ellipsis(conv.name, UIFont.Medium, 170), st.sx + 70, y + 10, pal.text, UIFont.Medium)
+        win:text(string.sub(conv.label, 1, 1), st.sx + 42, y + 21, WHITE, UIFont.Medium, "center")
+        win:text(win:ellipsis(conv.label, UIFont.Medium, 170), st.sx + 70, y + 10, pal.text, UIFont.Medium)
         win:text(win:ellipsis(conv.last, UIFont.Small, st.sw - 120), st.sx + 70, y + 34, pal.sub, UIFont.Small)
         if conv.unread > 0 then
             win:text(tostring(conv.unread), st.sx + st.sw - 30, y + 22, st.accent, UIFont.Medium, "right")
@@ -394,26 +403,46 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
     local X, Y = st.sx, st.sy
     win:text(st.name == "iphone" and "<" or "<-", X + 16, Y + 50, st.name == "iphone" and st.accent or pal.text, UIFont.Large)
     win:zone(X + 6, Y + 44, 50, 36, function(w2) w2:back() end)
+    local who = LastSignal.SMS.displayName(win.player, win.contact)
     if st.name == "iphone" then
         win:img(st.avatar, X + st.sw / 2 - 18, Y + 44, 36, 36)
-        win:text(string.sub(win.contact, 1, 1), X + st.sw / 2, Y + 52, WHITE, UIFont.Medium, "center")
-        win:text(win.contact, X + st.sw / 2, Y + 82, pal.text, UIFont.Small, "center")
+        win:text(string.sub(who, 1, 1), X + st.sw / 2, Y + 52, WHITE, UIFont.Medium, "center")
+        win:text(win:ellipsis(who, UIFont.Small, st.sw - 140), X + st.sw / 2, Y + 82, pal.text, UIFont.Small, "center")
     else
         win:img(st.avatar, X + 52, Y + 46, 36, 36)
-        win:text(string.sub(win.contact, 1, 1), X + 70, Y + 54, WHITE, UIFont.Medium, "center")
-        win:text(win.contact, X + 98, Y + 54, pal.text, UIFont.Medium)
+        win:text(string.sub(who, 1, 1), X + 70, Y + 54, WHITE, UIFont.Medium, "center")
+        win:text(win:ellipsis(who, UIFont.Medium, st.sw - 170), X + 98, Y + 54, pal.text, UIFont.Medium)
+    end
+    -- Numéro inconnu : on peut l'enregistrer dans les contacts.
+    if who == win.contact and LastSignal.isNumber(win.contact) then
+        win:text("+ Contact", X + st.sw - 14, Y + 54, st.accent, UIFont.Small, "right")
+        win:zone(X + st.sw - 90, Y + 44, 84, 36, function(w2)
+            w2:askText("Nom pour " .. w2.contact .. " :", "", function(name)
+                LastSignal.SMS.addContact(w2.player, name, w2.contact)
+            end)
+        end)
     end
     local top = Y + 108
     win:rect(X, top - 6, st.sw, 1, pal.line)
 
-    -- Barre de saisie en bas (cliquer = écrire).
-    local inputY = Y + st.sh - (st.name == "iphone" and 64 or 74)
+    -- Barre de saisie en bas (cliquer = écrire). Pendant la saisie, elle remonte au-dessus du clavier.
+    local K = LastSignal.Keyboard
+    local typing = win.asking and win.asking.chat
     local inputH = st.name == "iphone" and 34 or 44
+    local inputY = Y + st.sh - (st.name == "iphone" and 64 or 74)
+    if typing then inputY = K.chatBarY(win, st, inputH) end
     local inputW = st.sw - 40 - inputH
-    win:img(st.input, X + 12, inputY, inputW, inputH)
+    if typing then K.field(win, st, X + 12, inputY, inputW, inputH) else win:img(st.input, X + 12, inputY, inputW, inputH) end
     local sendSize = inputH - (st.name == "iphone" and 2 or 0)
     win:img(st.send, X + 20 + inputW, inputY, sendSize, sendSize)
-    win:zone(X + 12, inputY, st.sw - 24, inputH, function(w2) w2:writeTo(w2.contact) end)
+    if typing then
+        local eh = win:fontHeight(UIFont.Small) + 6
+        K.place(win, X + 24, inputY + (inputH - eh) / 2, inputW - 24, UIFont.Small, pal.text)
+        win:zone(X + 12, inputY, inputW, inputH, function(w2) if w2.kbEntry then w2.kbEntry:focus() end end)
+        win:zone(X + 20 + inputW, inputY, sendSize, sendSize, function(w2) K.finish(w2, true) end)
+    else
+        win:zone(X + 12, inputY, st.sw - 24, inputH, function(w2) w2:writeTo(w2.contact) end)
+    end
 
     -- Bulles, de bas en haut (les plus récentes en bas).
     local msgs = LastSignal.SMS.thread(win.player, win.contact)
@@ -445,15 +474,28 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
 end }
 
 APPS.contacts = { label = "Contacts", draw = function(win, st, pal)
-    local y = U.header(win, st, pal, "Contacts")
+    local SMS = LastSignal.SMS
+    local y = U.header(win, st, pal, "Contacts", "+", function(w2)
+        w2:askText("Nom du contact :", "", function(name)
+            w2:askText("Num\195\169ro de " .. name .. " :", "555-", function(num)
+                if LastSignal.isNumber(num) then SMS.addContact(w2.player, name, num) ; w2:toast("Contact ajout\195\169")
+                else w2:toast("Num\195\169ro au format 555-1234") end
+            end, true)
+        end)
+    end)
+    -- Ma fiche : mon numéro, et le bouton pour le donner aux joueurs tout proches.
+    local mine = LastSignal.phoneNumber(win.phone, win.player)
+    y = U.row(win, st, pal, y, "Mon num\195\169ro : " .. mine, "Toucher pour le donner aux joueurs \195\160 moins de 6 m", nil,
+        function(w2) SMS.shareNumber(w2.player) end)
     local rows = {}
-    for _, name in ipairs(LastSignal.SMS.contacts(win.player)) do
-        table.insert(rows, { title = name, fn = function(w2, n) w2.contact = n ; w2:open("thread") end, arg = name })
+    for _, ct in ipairs(SMS.contacts(win.player)) do
+        table.insert(rows, { title = ct.name, sub = not ct.service and ct.number or "Service client", fn = function(w2, c2)
+            w2.contact = c2.number
+            w2:open("thread")
+        end, arg = ct })
     end
     y = U.list(win, st, pal, y, rows)
-    if not isClient() then
-        U.note(win, st, pal, y + 10, "En multijoueur, les autres joueurs connect\195\169s apparaissent ici.", true)
-    end
+    U.note(win, st, pal, y + 10, "Chaque t\195\169l\195\169phone a son num\195\169ro. \195\137change-le avec les joueurs proches ou note celui d'une carte de visite.", true)
 end }
 
 APPS.clock = { label = "Horloge", draw = function(win, st, pal)
@@ -535,7 +577,7 @@ APPS.lamp = { label = "Lampe", draw = function(win, st, pal)
     -- Mode SOS : envoie sa position à tous les joueurs couverts par le réseau.
     U.button(win, st, pal, y + 300, "Envoyer un SOS (ma position)", function(w2)
         if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
-        LastSignal.askText(w2.player, "Message du SOS (facultatif) :", "Besoin d'aide", function(text)
+        w2:askText("Message du SOS (facultatif) :", "Besoin d'aide", function(text)
             LastSignal.send(w2.player, "sos", { x = w2.player:getX(), y = w2.player:getY(), text = text })
         end)
     end, nil, RED)
@@ -584,7 +626,7 @@ APPS.settings = { label = "Param\195\168tres", draw = function(win, st, pal)
             local t = w2:settings() ; t.ringtone = ((t.ringtone or 1) % 3) + 1
         end) end,
         function(y) return U.row(win, st, pal, y, "Code de verrouillage", nil, s.code and "Activ\195\169" or "Aucun", function(w2)
-            LastSignal.askText(w2.player, "Nouveau code (\195\169crire 0 pour aucun) :", "", function(code)
+            w2:askText("Nouveau code (\195\169crire 0 pour aucun) :", "", function(code)
                 if code == "0" then w2:settings().code = nil else w2:settings().code = code end
             end)
         end) end,
@@ -623,7 +665,7 @@ APPS.lock = { label = "Verrouill\195\169", ownBackground = true, draw = function
     win:text(LastSignal.clockText(), st.sx + st.sw / 2, st.sy + 90, ink, UIFont.Massive, "center")
     win:text("Touche pour entrer le code", st.sx + st.sw / 2, st.sy + st.sh - 80, ink, UIFont.Small, "center")
     win:zone(st.sx, st.sy + 60, st.sw, st.sh - 60, function(w2)
-        LastSignal.askText(w2.player, "Code :", "", function(code)
+        w2:askText("Code :", "", function(code)
             if code == w2:settings().code then w2:home() else w2:toast("Code incorrect") end
         end)
     end)

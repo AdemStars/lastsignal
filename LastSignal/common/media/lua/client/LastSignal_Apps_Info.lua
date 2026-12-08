@@ -78,7 +78,7 @@ APPS.route = { label = "Route", draw = function(win, st, pal)
     local p = win.player
     local px, py = p:getX(), p:getY()
     local y = U.header(win, st, pal, "Route", "+", function(w2)
-        LastSignal.askText(w2.player, "Nom de ce point :", "Base", function(name)
+        w2:askText("Nom de ce point :", "Base", function(name)
             table.insert(points(w2.player), { name = name, x = math.floor(w2.player:getX()), y = math.floor(w2.player:getY()) })
         end)
     end)
@@ -122,7 +122,7 @@ APPS.route = { label = "Route", draw = function(win, st, pal)
         win:text(kind == "Ravitaillement" and "Ravito" or kind, x + w / 2, by + 9, st.accent, UIFont.Small, "center")
         win:zone(x, by, w, 36, function(w2, k)
             if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
-            LastSignal.askText(w2.player, "Signaler : " .. k .. " (note facultative) :", k, function(note)
+            w2:askText("Signaler : " .. k .. " (note facultative) :", k, function(note)
                 LastSignal.send(w2.player, "reportAdd", { kind = k, note = note, x = math.floor(w2.player:getX()), y = math.floor(w2.player:getY()) })
                 w2:toast("Signalement envoy\195\169")
             end)
@@ -152,7 +152,7 @@ APPS.instants = { label = "Instants", draw = function(win, st, pal)
     local p = win.player
     local y = U.header(win, st, pal, "Instants", "+", function(w2)
         if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
-        LastSignal.askText(w2.player, "L\195\169gende de la photo :", "", function(caption)
+        w2:askText("L\195\169gende de la photo :", "", function(caption)
             local pl = w2.player
             LastSignal.send(pl, "feedPost", { caption = caption, x = math.floor(pl:getX()), y = math.floor(pl:getY()),
                 zombies = LastSignal.countZombies and LastSignal.countZombies(pl:getX(), pl:getY(), 25) or 0, place = placeName(pl) })

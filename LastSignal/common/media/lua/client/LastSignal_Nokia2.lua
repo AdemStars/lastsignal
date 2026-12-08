@@ -31,8 +31,8 @@ local function callTargets(win)
     for num, label in pairs(Calls.knownNumbers(win.player)) do table.insert(nums, { num = num, label = label }) end
     table.sort(nums, function(a, b) return a.num < b.num end)
     for _, n in ipairs(nums) do table.insert(t, { label = n.label, who = n.num }) end
-    for _, name in ipairs(LastSignal.SMS.contacts(win.player)) do
-        if name ~= "AmeriGlobe" then table.insert(t, { label = name, who = name }) end
+    for _, ct in ipairs(LastSignal.SMS.contacts(win.player)) do
+        if not ct.service then table.insert(t, { label = ct.name, who = ct.number }) end
     end
     table.insert(t, { label = "Composer...", dial = true })
     return t
@@ -43,7 +43,7 @@ Nokia.apps.n_call = {
         local c = Calls.current
         if c then
             Calls.advance(c)
-            line(win, win:ellipsis(c.who, UIFont.Medium, Nokia.SW - 8), 0, "center")
+            line(win, win:ellipsis(Calls.label(win.player, c.who), UIFont.Medium, Nokia.SW - 8), 0, "center")
             local status = ({ out = "Appel...", incoming = "Appel entrant", talk = Calls.duration(c), ended = "Termin\195\169" })[c.state]
             line(win, status, 1, "center")
             local last = c.lines[#c.lines]
@@ -63,14 +63,14 @@ Nokia.apps.n_call = {
         if c then
             if c.state == "incoming" then Calls.answer(win.player)
             elseif c.state == "talk" and not c.recorded then
-                LastSignal.askText(win.player, "Tu dis :", "", function(t) Calls.say(win.player, t) end)
+                win:askText("Tu dis :", "", function(t) Calls.say(win.player, t) end)
             end
             return
         end
         local t = callTargets(win)[win.sel]
         if not t then return end
         if t.dial then
-            LastSignal.askText(win.player, "Composer un num\195\169ro :", "555-", function(num) Calls.start(win.player, num) end)
+            win:askText("Composer un num\195\169ro :", "555-", function(num) Calls.start(win.player, num) end, true)
         else
             Calls.start(win.player, t.who)
         end

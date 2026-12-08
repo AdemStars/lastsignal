@@ -62,6 +62,18 @@ local function ring(player)
 end
 Calls.ring = ring
 
+-- Mon numéro (celui du téléphone actif) : l'autre joueur le voit quand je l'appelle.
+local function myNumber(player)
+    local phone = LastSignal.SMS and LastSignal.SMS.activePhone(player)
+    return phone and LastSignal.phoneNumber(phone, player) or nil
+end
+
+-- Nom affiché (contact enregistré) pour un numéro.
+local function label(player, who)
+    return LastSignal.SMS and LastSignal.SMS.displayName(player, who) or who
+end
+Calls.label = label
+
 function Calls.start(player, who)
     local rec = Calls.NUMBERS[who]
     if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
@@ -72,7 +84,7 @@ function Calls.start(player, who)
         Calls.current = { who = rec.label .. " (" .. who .. ")", state = "out", start = now(), lines = {}, recorded = rec.text }
     else
         Calls.current = { who = who, state = "out", start = now(), lines = {} }
-        LastSignal.send(player, "call", { to = who, state = "ring" })
+        LastSignal.send(player, "call", { to = who, state = "ring", from = myNumber(player) })
     end
 end
 
@@ -80,14 +92,14 @@ function Calls.say(player, text)
     local c = Calls.current
     if not c or c.state ~= "talk" then return end
     table.insert(c.lines, "Moi : " .. text)
-    LastSignal.send(player, "call", { to = c.who, state = "text", text = text })
+    LastSignal.send(player, "call", { to = c.who, state = "text", text = text, from = myNumber(player) })
 end
 
 function Calls.hangup(player)
     local c = Calls.current
     if not c then return end
     if not c.recorded and c.state ~= "ended" then
-        LastSignal.send(player, "call", { to = c.who, state = "hangup" })
+        LastSignal.send(player, "call", { to = c.who, state = "hangup", from = myNumber(player) })
     end
     Calls.current = nil
 end
@@ -96,7 +108,7 @@ function Calls.answer(player)
     local c = Calls.current
     if not c or c.state ~= "incoming" then return end
     c.state, c.start = "talk", now()
-    LastSignal.send(player, "call", { to = c.who, state = "answer" })
+    LastSignal.send(player, "call", { to = c.who, state = "answer", from = myNumber(player) })
 end
 
 -- Ce qui arrive de l'autre joueur (par le serveur).
@@ -104,18 +116,18 @@ function Calls.receive(player, p)
     local c = Calls.current
     if p.state == "ring" then
         if c and c.state ~= "ended" then
-            LastSignal.send(player, "call", { to = p.from, state = "busy" })
+            LastSignal.send(player, "call", { to = p.from, state = "busy", from = myNumber(player) })
             return
         end
         Calls.current = { who = p.from, state = "incoming", start = now(), lines = {} }
         ring(player)
-        LastSignal.notify(player, "Appel de " .. p.from)
+        LastSignal.notify(player, "Appel de " .. label(player, p.from))
         if LastSignal.window then
             LastSignal.window:open(LastSignal.window.model == "nokia" and "n_call" or "phone")
         end
     elseif c and c.who == p.from then
         if p.state == "answer" then c.state, c.start = "talk", now()
-        elseif p.state == "text" then table.insert(c.lines, p.from .. " : " .. (p.text or ""))
+        elseif p.state == "text" then table.insert(c.lines, label(player, p.from) .. " : " .. (p.text or ""))
         elseif p.state == "hangup" then c.state = "ended" ; table.insert(c.lines, "Appel termin\195\169.")
         elseif p.state == "busy" then c.state = "ended" ; table.insert(c.lines, "Ligne occup\195\169e.")
         end
@@ -151,7 +163,7 @@ function Calls.draw(win, st, pal)
     if c then
         local X = st.sx
         local y = st.sy + 70
-        win:text(c.who, X + st.sw / 2, y, pal.text, UIFont.Large, "center")
+        win:text(win:ellipsis(label(win.player, c.who), UIFont.Large, st.sw - 30), X + st.sw / 2, y, pal.text, UIFont.Large, "center")
         local status = ({ out = "Appel...", incoming = "Appel entrant", talk = "En cours " .. duration(c), ended = "Termin\195\169" })[c.state]
         win:text(status, X + st.sw / 2, y + 34, pal.sub, UIFont.Medium, "center")
         y = y + 74
@@ -166,7 +178,7 @@ function Calls.draw(win, st, pal)
         else
             if c.state == "talk" and not c.recorded then
                 U.button(win, st, pal, by, "Parler", function(w2)
-                    LastSignal.askText(w2.player, "Tu dis :", "", function(t) Calls.say(w2.player, t) end)
+                    w2:askText("Tu dis :", "", function(t) Calls.say(w2.player, t) end)
                 end)
             end
             U.button(win, st, pal, by + 46, c.state == "ended" and "Fermer" or "Raccrocher", function(w2) Calls.hangup(w2.player) end, nil, U.RED)
@@ -174,7 +186,7 @@ function Calls.draw(win, st, pal)
         return
     end
     local y = U.header(win, st, pal, "T\195\169l\195\169phone", "#", function(w2)
-        LastSignal.askText(w2.player, "Composer un num\195\169ro :", "555-", function(num) Calls.start(w2.player, num) end)
+        w2:askText("Composer un num\195\169ro :", "555-", function(num) Calls.start(w2.player, num) end, true)
     end)
     local rows = {}
     local nums = {}
@@ -183,9 +195,9 @@ function Calls.draw(win, st, pal)
     for _, n in ipairs(nums) do
         table.insert(rows, { title = n.label, sub = n.num, fn = function(w2, num) Calls.start(w2.player, num) end, arg = n.num })
     end
-    for _, name in ipairs(LastSignal.SMS.contacts(win.player)) do
-        if name ~= "AmeriGlobe" then
-            table.insert(rows, { title = name, sub = "Joueur", fn = function(w2, who) Calls.start(w2.player, who) end, arg = name })
+    for _, ct in ipairs(LastSignal.SMS.contacts(win.player)) do
+        if not ct.service then
+            table.insert(rows, { title = ct.name, sub = ct.number, fn = function(w2, who) Calls.start(w2.player, who) end, arg = ct.number })
         end
     end
     y = U.list(win, st, pal, y, rows)

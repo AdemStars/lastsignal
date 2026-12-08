@@ -313,7 +313,7 @@ function LS_Computer:drawBrowser()
             table.insert(list, "> Retour au forum|forum")
             self:lines(list, function(win, target)
                 if target == "__reply" then
-                    LastSignal.askText(win.player, "Ta r\195\169ponse :", "", function(text)
+                    win:askText("Ta r\195\169ponse :", "", function(text)
                         LastSignal.send(win.player, "forumReply", { index = win.thread, text = text })
                     end)
                 else
@@ -331,8 +331,8 @@ function LS_Computer:drawBrowser()
         table.insert(list, "> Retour au portail|portail")
         self:lines(list, function(win, target)
             if target == "__new" then
-                LastSignal.askText(win.player, "Titre du sujet :", "", function(title)
-                    LastSignal.askText(win.player, "Ton message :", "", function(text)
+                win:askText("Titre du sujet :", "", function(title)
+                    win:askText("Ton message :", "", function(text)
                         LastSignal.send(win.player, "forumNew", { title = title, text = text })
                     end)
                 end)
@@ -365,7 +365,7 @@ function LS_Computer:drawNotes()
     for i, n in ipairs(md.LastSignalNotes) do table.insert(list, i .. ". " .. n) end
     if #md.LastSignalNotes == 0 then table.insert(list, "Aucune note sur cet ordinateur.") end
     self:lines(list, function(win)
-        LastSignal.askText(win.player, "Nouvelle note :", "", function(text)
+        win:askText("Nouvelle note :", "", function(text)
             table.insert(md.LastSignalNotes, text)
             if win.obj then pcall(function() win.obj:transmitModData() end) end
         end)
@@ -536,12 +536,15 @@ function LS_Computer:prerender()
     elseif self.app == "console" then self:drawConsole()
     elseif self.app == "games" then self:drawGames()
     end
+    -- Saisie de texte en cours : boîte dans l'écran (LastSignal_Keyboard.lua).
+    if LastSignal.Keyboard then LastSignal.Keyboard.draw(self) end
 end
 
 function LS_Computer:render()
 end
 
 function LS_Computer:close()
+    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
     self:setVisible(false)
     self:removeFromUIManager()
     if LastSignal.computer == self then LastSignal.computer = nil end

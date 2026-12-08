@@ -160,21 +160,6 @@ function LS_Phone:toggleLamp()
     end
 end
 
--- Ouvre une boîte de texte pour écrire un SMS à "contact".
-function LS_Phone:writeTo(contact)
-    local win = self
-    local function onDone(_, button)
-        if button.internal ~= "OK" then return end
-        local text = button.parent.entry:getText()
-        local ok, reason = LastSignal.SMS.send(win.player, contact, text)
-        if ok then win:toast("Message envoy\195\169") else win:toast(reason) end
-    end
-    local box = ISTextBox:new(getCore():getScreenWidth() / 2 - 150, getCore():getScreenHeight() / 2 - 75,
-        300, 150, "Message \195\160 " .. contact .. " :", "", nil, onDone, self.player:getPlayerNum())
-    box:initialise()
-    box:addToUIManager()
-end
-
 function LS_Phone:changeVolume(delta)
     local s = self:settings()
     s.volume = math.max(0, math.min(1, s.volume + delta))
@@ -197,6 +182,8 @@ function LS_Phone:prerender()
         return
     end
     self.ui.draw(self)
+    -- Saisie de texte en cours : clavier dans l'écran (LastSignal_Keyboard.lua).
+    if LastSignal.Keyboard then LastSignal.Keyboard.draw(self) end
     -- Écran fissuré (coup reçu pendant un combat) : on dessine les fissures par-dessus.
     if self.phone:getModData().cracked then
         local r = LS_Phone.SCREENS[self.model]
@@ -229,6 +216,7 @@ function LS_Phone:onMouseWheel(del)
 end
 
 function LS_Phone:close()
+    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
     self.phone:getModData().screenOn = false
     self:setVisible(false)
     self:removeFromUIManager()
@@ -250,6 +238,9 @@ function LastSignal.openPhone(phone, player)
         return
     end
     if LastSignal.onPhoneOpen then LastSignal.onPhoneOpen(phone, player) end
+    -- Chaque téléphone a son numéro ; à l'ouverture, on relève sa messagerie.
+    if LastSignal.phoneNumber then LastSignal.phoneNumber(phone, player) end
+    if LastSignal.SMS and LastSignal.SMS.fetch then LastSignal.SMS.fetch(player) end
     local ui = LastSignal.UI[info.model]
     phone:getModData().screenOn = true
     local x = getCore():getScreenWidth() - ui.width - 60

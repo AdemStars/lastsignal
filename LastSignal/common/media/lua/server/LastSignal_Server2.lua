@@ -171,10 +171,12 @@ end
 -- ---------- Appels (simulés) ----------
 -- L'appel sonne chez l'autre joueur ; les paroles passent comme des messages marqués "appel".
 function H.call(player, args)
-    local target = S.findPlayer(args.to)
-    local me = LastSignal.playerName(player)
-    if not target then notify(player, args.to .. " ne r\195\169pond pas") return end
-    if W.coverage(target:getX(), target:getY(), args.to) == 0 then notify(player, args.to .. " n'a pas de r\195\169seau") return end
+    -- On appelle un numéro : le serveur trouve qui porte ce téléphone.
+    local entry = S.numbers and S.numbers()[args.to]
+    local target = entry and S.findPlayer(entry.owner) or S.findPlayer(args.to)
+    local me = args.from or LastSignal.playerName(player)
+    if not target then notify(player, tostring(args.to) .. " ne r\195\169pond pas") return end
+    if W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) == 0 then notify(player, tostring(args.to) .. " n'a pas de r\195\169seau") return end
     local payload = { from = me, state = args.state or "ring", text = args.text }
     if isServer() then
         sendServerCommand(target, "LastSignal", "call", payload)
