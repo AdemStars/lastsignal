@@ -16,8 +16,8 @@ module LastSignal
         UseDelta = 0.0,
         cantBeConsolided = TRUE,
         ActivatedItem = TRUE,
-        LightStrength = 0.5,
-        LightDistance = 6,
+        LightStrength = 0.9,
+        LightDistance = 12,
         TorchCone = TRUE,
         TorchDot = 0.9,
     }

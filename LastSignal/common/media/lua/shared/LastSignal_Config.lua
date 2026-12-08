@@ -7,8 +7,8 @@ LastSignal.PHONE_TYPE   = "LastSignal.Nokia2110"
 LastSignal.CHARGER_TYPE = "LastSignal.PhoneCharger"
 
 -- Combien de batterie (sur 1.0 = 100 %) on perd par minute de jeu.
-LastSignal.DRAIN_SCREEN_ON = 0.0015  -- écran allumé : environ 11 heures de jeu
-LastSignal.DRAIN_LAMP_ON   = 0.0030  -- lampe allumée : environ 5 heures de jeu
+LastSignal.DRAIN_SCREEN_ON = 0.0003  -- écran allumé : environ 2 jours de jeu
+LastSignal.DRAIN_LAMP_ON   = 0.0006  -- lampe allumée : environ 1 jour de jeu
 LastSignal.DRAIN_STANDBY   = 0.0001  -- en veille : environ 7 jours de jeu
 
 -- Lit la batterie d'un téléphone (entre 0 et 1).
