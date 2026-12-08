@@ -5,7 +5,7 @@ module LastSignal
         Base
     }
 
-    /* Le téléphone des années 90. Sa batterie est gérée par le mod (voir LastSignal_Battery.lua). */
+    /* ===== Téléphones (batterie gérée par le mod, voir LastSignal_Battery.lua) ===== */
     item Nokia2110
     {
         DisplayName = Nokia 2110,
@@ -55,7 +55,7 @@ module LastSignal
         TorchDot = 0.9,
     }
 
-    /* Le chargeur : il faut l'avoir sur soi et être dans un endroit avec de l'électricité. */
+    /* ===== Recharge ===== */
     item PhoneCharger
     {
         DisplayName = Chargeur de téléphone,
@@ -63,5 +63,169 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.2,
         Icon = PhoneCharger,
+    }
+
+    item CrankCharger
+    {
+        DisplayName = Chargeur à manivelle,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.5,
+        Icon = CrankCharger,
+    }
+
+    /* ===== Son : écouteurs et livres audio ===== */
+    item Earphones
+    {
+        DisplayName = Écouteurs,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = Earphones,
+    }
+
+    item AudioBook_Carpentry
+    {
+        DisplayName = Livre audio (Menuiserie),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Cooking
+    {
+        DisplayName = Livre audio (Cuisine),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Farming
+    {
+        DisplayName = Livre audio (Agriculture),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_FirstAid
+    {
+        DisplayName = Livre audio (Premiers soins),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Electricity
+    {
+        DisplayName = Livre audio (Électricité),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Mechanics
+    {
+        DisplayName = Livre audio (Mécanique),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Tailoring
+    {
+        DisplayName = Livre audio (Couture),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Fishing
+    {
+        DisplayName = Livre audio (Pêche),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Trapping
+    {
+        DisplayName = Livre audio (Piégeage),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Foraging
+    {
+        DisplayName = Livre audio (Cueillette),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Metalwork
+    {
+        DisplayName = Livre audio (Métallurgie),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+
+    /* ===== Réseau : relais privé, piratage, brouillage ===== */
+    item PrivateRelay
+    {
+        DisplayName = Relais radio portatif,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 4.0,
+        Icon = PrivateRelay,
+    }
+
+    item FlipperZero
+    {
+        DisplayName = Flipper Zero,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = FlipperZero,
+    }
+
+    item Jammer
+    {
+        DisplayName = Brouilleur d'ondes,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = Jammer,
+    }
+
+    /* ===== Maison connectée et suivi ===== */
+    item MotionSensor
+    {
+        DisplayName = Capteur de mouvement,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = MotionSensor,
+    }
+
+    item SmartPlug
+    {
+        DisplayName = Prise connectée,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = SmartPlug,
+    }
+
+    item GPSTracker
+    {
+        DisplayName = Traceur GPS,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = GPSTracker,
     }
 }

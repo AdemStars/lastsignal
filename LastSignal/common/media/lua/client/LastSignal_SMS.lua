@@ -4,6 +4,7 @@
 --   1. les messages "d'histoire" envoyés par AmeriGlobe et des inconnus au début de l'épidémie ;
 --   2. les messages entre joueurs (en multijoueur, ils passent par le serveur).
 require "LastSignal_Config"
+require "LastSignal_World"
 
 LastSignal.SMS = LastSignal.SMS or {}
 local SMS = LastSignal.SMS
@@ -18,6 +19,13 @@ SMS.STORY = {
     { id = "traffic",  h = 26,  from = "AmeriGlobe", text = "Le réseau est très chargé. Vos appels et messages peuvent échouer. Merci de votre patience." },
     { id = "army",     h = 50,  from = "ALERTE KNOX", text = "Zone de quarantaine militaire. Personne n'entre, personne ne sort. Rationnez l'eau." },
     { id = "maint",    h = 84,  from = "AmeriGlobe", text = "Maintenance d'urgence : le service peut s'arrêter. Gardez votre téléphone chargé. Nous reviendrons." },
+}
+
+-- Messages qui arrivent APRÈS la grande panne, dès que le téléphone capte de nouveau
+-- (relais réparé, réseau privé...). "days" = jours de jeu minimum.
+SMS.LATE = {
+    { id = "mission", afterCut = true, from = "AmeriGlobe (automate)", text = "Message automatique : relais hors service. Technicien demandé au relais de Riverside (4844, 6281). Il faut un tournevis, de la ferraille électronique et du courant (générateur)." },
+    { id = "comeback", comeback = true, from = "AmeriGlobe", text = "Service temporairement rétabli depuis le siège. Envoyez vos messages maintenant : la liaison ne tiendra que quelques heures." },
 }
 
 -- Les données SMS du personnage.
@@ -105,11 +113,7 @@ end
 
 -- Nom du joueur tel qu'il apparaît dans les contacts des autres.
 function SMS.myName(player)
-    local name = player:getUsername()
-    if not name or name == "" then
-        name = player:getDescriptor():getForename() .. " " .. player:getDescriptor():getSurname()
-    end
-    return name
+    return LastSignal.playerName(player)
 end
 
 -- Les contacts : le service AmeriGlobe + les autres joueurs connectés (en multijoueur).
@@ -128,16 +132,20 @@ function SMS.contacts(player)
 end
 
 -- Envoyer un SMS. Renvoie false et une raison si c'est impossible.
+-- Sans réseau, le serveur essaie quand même le "mode direct" (destinataire à moins de 300 m).
 function SMS.send(player, contact, text)
     if not text or text == "" then return false, "Message vide" end
-    if not LastSignal.isNetworkUp() then return false, "Pas de réseau" end
-    SMS.add(player, contact, text, true)
+    local phone = LastSignal.hasChargedPhone(player)
+    local hidden = phone and LastSignal.getSettings(phone).hiddenNumber or false
     if contact == "AmeriGlobe" then
+        if not LastSignal.isNetworkUp(player) then return false, "Pas de réseau" end
+        SMS.add(player, contact, text, true)
         -- Le service client répond automatiquement (en solo, ça permet de tester l'envoi).
         SMS.add(player, "AmeriGlobe", "Merci pour votre message. Nos bureaux sont fermés jusqu'à nouvel ordre.", false)
-    elseif isClient() then
-        sendClientCommand(player, "LastSignal", "sms", { to = contact, text = text })
+        return true
     end
+    SMS.add(player, contact, text, true)
+    LastSignal.send(player, "sms", { to = contact, text = text, hidden = hidden })
     return true
 end
 
@@ -148,8 +156,10 @@ local function onServerCommand(module, command, args)
     if not player then return end
     if command == "sms" then
         SMS.add(player, args.from, args.text, false)
-    elseif command == "smsFail" then
-        LastSignal.notify(player, "Message non distribué à " .. tostring(args.to))
+    elseif command == "notify" then
+        LastSignal.notify(player, args.text)
+    elseif command == "key" and LastSignal.Keys then
+        LastSignal.Keys.receive(player, args.keyId, args.name, args.from)
     end
 end
 Events.OnServerCommand.Add(onServerCommand)
@@ -162,13 +172,27 @@ local function deliverStory()
     local hours = player:getHoursSurvived()
     for _, s in ipairs(SMS.STORY) do
         if not data.story[s.id] and hours >= s.h then
-            if not LastSignal.isNetworkUp() then
+            if not LastSignal.World.ameriGlobeUp() then
                 data.story[s.id] = "perdu" -- le réseau est tombé : ce message n'arrivera jamais
             elseif LastSignal.hasChargedPhone(player) then
                 data.story[s.id] = "reçu"
                 SMS.add(player, s.from, s.text, false)
             end
             -- sinon : téléphone vide ou absent, le message attend qu'on en ait un allumable
+        end
+    end
+    -- Messages d'après la panne.
+    local W = LastSignal.World
+    local cutH = LastSignal.option("NetworkCutDays", 4) * 24
+    for _, s in ipairs(SMS.LATE) do
+        if not data.story[s.id] and LastSignal.hasChargedPhone(player) then
+            local ok = false
+            if s.afterCut then ok = LastSignal.hours() > cutH and LastSignal.isNetworkUp(player) and not W.ameriGlobeUp() end
+            if s.comeback then ok = LastSignal.hours() > cutH and W.ameriGlobeUp() end
+            if ok then
+                data.story[s.id] = "reçu"
+                SMS.add(player, s.from, s.text, false)
+            end
         end
     end
 end

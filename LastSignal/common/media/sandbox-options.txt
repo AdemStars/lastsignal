@@ -1,0 +1,39 @@
+VERSION = 1,
+
+option LastSignal.StrictEra
+{
+    type = boolean,
+    default = false,
+    page = LastSignal,
+    translation = LastSignal_StrictEra,
+}
+
+option LastSignal.NetworkCutDays
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 4,
+    page = LastSignal,
+    translation = LastSignal_NetworkCutDays,
+}
+
+option LastSignal.NetworkComebackDays
+{
+    type = integer,
+    min = 0,
+    max = 365,
+    default = 12,
+    page = LastSignal,
+    translation = LastSignal_NetworkComebackDays,
+}
+
+option LastSignal.LootMultiplier
+{
+    type = double,
+    min = 0.0,
+    max = 10.0,
+    default = 1.0,
+    page = LastSignal,
+    translation = LastSignal_LootMultiplier,
+}

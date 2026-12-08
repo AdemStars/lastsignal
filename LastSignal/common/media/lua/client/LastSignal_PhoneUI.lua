@@ -162,10 +162,6 @@ end
 
 -- Ouvre une boîte de texte pour écrire un SMS à "contact".
 function LS_Phone:writeTo(contact)
-    if not LastSignal.isNetworkUp() then
-        self:toast("Pas de réseau")
-        return
-    end
     local win = self
     local function onDone(_, button)
         if button.internal ~= "OK" then return end
@@ -245,6 +241,8 @@ function LastSignal.openPhone(phone, player)
     local x = getCore():getScreenWidth() - ui.width - 60
     local y = math.max(20, (getCore():getScreenHeight() - ui.height) / 2)
     local win = LS_Phone:new(x, y, phone, player, info.model)
+    -- Code de verrouillage (smartphones) : on commence par l'écran verrouillé.
+    if info.model ~= "nokia" and LastSignal.getSettings(phone).code then win.app = "lock" end
     win:initialise()
     win:addToUIManager()
     LastSignal.window = win

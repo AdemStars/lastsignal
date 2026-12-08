@@ -1,29 +1,368 @@
--- Last Signal : la partie serveur (multijoueur).
--- Le serveur fait passer les SMS d'un joueur à l'autre.
--- En solo, ce fichier ne sert pas : les SMS restent sur le personnage.
+-- Last Signal : la partie "serveur".
+-- Toutes les décisions qui touchent plusieurs joueurs passent ici : SMS, relais, réseaux privés,
+-- piratage, capteurs, forum, photos... En solo, ce fichier tourne aussi (le jeu est son propre serveur).
 require "LastSignal_Config"
+require "LastSignal_World"
 
-local function findPlayer(username)
-    local players = getOnlinePlayers()
-    if not players then return nil end
-    for i = 0, players:size() - 1 do
-        local p = players:get(i)
-        if p:getUsername() == username then return p end
+LastSignal.Server = LastSignal.Server or {}
+local S = LastSignal.Server
+local W = LastSignal.World
+
+local DIRECT_RANGE = 300 -- "mode direct" : deux téléphones proches se parlent sans antenne
+
+-- ---------- Outils ----------
+local function save()
+    if isServer() then ModData.transmit(W.KEY) end
+end
+
+local function allPlayers()
+    local list = {}
+    local players = getOnlinePlayers and getOnlinePlayers()
+    if players and players:size() > 0 then
+        for i = 0, players:size() - 1 do table.insert(list, players:get(i)) end
+    elseif getPlayer and getPlayer() then
+        table.insert(list, getPlayer())
+    end
+    return list
+end
+
+function S.findPlayer(name)
+    for _, p in ipairs(allPlayers()) do
+        if LastSignal.playerName(p) == name then return p end
     end
     return nil
 end
 
-local function onClientCommand(module, command, player, args)
-    if module ~= "LastSignal" then return end
-    if command == "sms" then
-        if not LastSignal.isNetworkUp() then return end
-        local target = findPlayer(args.to)
-        if target then
-            sendServerCommand(target, "LastSignal", "sms", { from = player:getUsername(), text = args.text })
+-- Fait arriver un SMS chez "target".
+function S.deliver(target, from, text)
+    if isServer() then
+        sendServerCommand(target, "LastSignal", "sms", { from = from, text = text })
+    elseif LastSignal.SMS then
+        LastSignal.SMS.add(target, from, text, false)
+    end
+end
+
+local function notify(player, text)
+    if isServer() then
+        sendServerCommand(player, "LastSignal", "notify", { text = text })
+    elseif LastSignal.notify then
+        LastSignal.notify(player, text)
+    end
+end
+
+local function trim(list, max)
+    while #list > max do table.remove(list, 1) end
+end
+
+-- ---------- Les ordres ----------
+local H = {}
+
+-- SMS entre joueurs.
+function H.sms(player, args)
+    local name = LastSignal.playerName(player)
+    local from = args.hidden and "Numéro masqué" or name
+    local target = S.findPlayer(args.to)
+    local bars, _, relay = W.playerCoverage(player)
+    local direct = false
+    if bars == 0 then
+        -- Pas d'antenne : on tente le mode direct si le destinataire est tout proche.
+        if target and not W.jammed(player:getX(), player:getY())
+            and LastSignal.distance(player:getX(), player:getY(), target:getX(), target:getY()) <= DIRECT_RANGE then
+            direct = true
         else
-            sendServerCommand(player, "LastSignal", "smsFail", { to = args.to })
+            notify(player, "Pas de réseau : message non envoyé")
+            return
+        end
+    end
+    if not target then
+        notify(player, "Message non distribué à " .. tostring(args.to))
+        return
+    end
+    if not direct then
+        local tBars = W.coverage(target:getX(), target:getY(), LastSignal.playerName(target))
+        if tBars == 0 then
+            notify(player, args.to .. " n'a pas de réseau")
+            return
+        end
+    end
+    S.deliver(target, from, args.text)
+    -- Les messages qui passent par un réseau privé laissent une trace (piratage niveau 3).
+    if relay and relay.kind == "private" then
+        relay.log = relay.log or {}
+        table.insert(relay.log, { from = from, to = args.to, text = args.text, h = LastSignal.hours() })
+        trim(relay.log, 15)
+        save()
+    end
+end
+
+-- Relais : enregistrement automatique d'un local technique découvert.
+function H.relayRegister(player, args)
+    -- On retient le sprite même si un relais existe déjà tout près.
+    if args.sprite then W.data().sprites[args.sprite] = true end
+    local near = W.relayNear(args.x, args.y, 25)
+    if near then
+        save()
+        return
+    end
+    local id = W.relayId(args.x, args.y, args.z)
+    W.data().relays[id] = { id = id, x = args.x, y = args.y, z = args.z or 0,
+        name = args.name or "Local technique", kind = args.kind or "minor",
+        radius = W.RADIUS[args.kind or "minor"], repaired = false, powered = false, members = {}, log = {} }
+    save()
+end
+
+function H.relayRepair(player, args)
+    local r = W.data().relays[args.id]
+    if not r then return end
+    r.repaired = true
+    save()
+    notify(player, r.name .. " : réparé")
+    if r.kind == "hq" or r.kind == "major" then
+        S.deliver(player, "AmeriGlobe", "Merci, technicien. " .. r.name .. " répond de nouveau. Le réseau revient autour de vous.")
+    end
+end
+
+function H.relayPower(player, args)
+    local r = W.data().relays[args.id]
+    if not r or r.powered == args.powered then return end
+    r.powered = args.powered
+    save()
+end
+
+function H.relayPrivate(player, args)
+    local id = W.relayId(args.x, args.y, args.z)
+    local name = LastSignal.playerName(player)
+    W.data().relays[id] = { id = id, x = args.x, y = args.y, z = args.z or 0, name = args.name,
+        kind = "private", radius = W.RADIUS.private, repaired = true, powered = args.powered == true,
+        owner = name, password = args.password, members = { [name] = true }, log = {} }
+    save()
+    notify(player, "Réseau privé « " .. args.name .. " » créé")
+end
+
+function H.relayJoin(player, args)
+    local r = W.data().relays[args.id]
+    if not r then return end
+    if r.password == args.password then
+        r.members[LastSignal.playerName(player)] = true
+        save()
+        notify(player, "Connecté à " .. r.name)
+    else
+        notify(player, "Mot de passe incorrect")
+    end
+end
+
+function H.relayRemove(player, args)
+    local r = W.data().relays[args.id]
+    if r and r.owner == LastSignal.playerName(player) then
+        W.data().relays[args.id] = nil
+        save()
+        notify(player, "Réseau supprimé")
+    end
+end
+
+-- Piratage avec le Flipper Zero : le serveur vérifie la compétence en Électricité.
+function H.relayHack(player, args)
+    local r = W.data().relays[args.id]
+    if not r then return end
+    local level = LastSignal.perkLevel(player, Perks.Electricity)
+    if args.action == "join" and level >= 5 then
+        r.members[LastSignal.playerName(player)] = true
+        notify(player, "Infiltré dans " .. r.name)
+    elseif args.action == "cut" and level >= 7 then
+        r.disabledUntil = LastSignal.hours() + 24
+        notify(player, r.name .. " coupé pour 24 heures")
+    else
+        notify(player, "Compétence insuffisante")
+        return
+    end
+    save()
+end
+
+-- Brouilleur : position et durée envoyées toutes les 10 minutes par le joueur qui le porte.
+function H.jammer(player, args)
+    local j = W.data().jammers
+    if args.on then
+        j[args.id] = { x = args.x, y = args.y, untilH = LastSignal.hours() + 0.5 }
+    else
+        j[args.id] = nil
+    end
+    save()
+end
+
+-- Capteurs de mouvement (alarmes de la maison).
+function H.sensorAdd(player, args)
+    local id = W.newId("capteur")
+    W.data().sensors[id] = { id = id, x = args.x, y = args.y, z = args.z, name = args.name,
+        owner = LastSignal.playerName(player), lastCount = 0, lastH = 0 }
+    save()
+end
+
+function H.sensorAlert(player, args)
+    local s = W.data().sensors[args.id]
+    if not s then return end
+    local now = LastSignal.hours()
+    s.lastCount = args.count
+    s.seenH = now
+    if args.count > 0 and now - (s.lastH or 0) >= 1 then
+        s.lastH = now
+        local owner = S.findPlayer(s.owner)
+        if owner then
+            S.deliver(owner, "Maison", s.name .. " : " .. args.count .. " zombie(s) détecté(s) !")
+        end
+    end
+    save()
+end
+
+function H.sensorRemove(player, args)
+    W.data().sensors[args.id] = nil
+    save()
+end
+
+-- Lampes connectées (prises intelligentes).
+function H.lightAdd(player, args)
+    local id = W.newId("lampe")
+    W.data().lights[id] = { id = id, x = args.x, y = args.y, z = args.z, name = args.name,
+        owner = LastSignal.playerName(player) }
+    save()
+end
+
+-- Traceurs GPS cachés dans les véhicules.
+function H.trackerAdd(player, args)
+    local id = W.newId("traceur")
+    W.data().trackers[id] = { id = id, vehicle = args.vehicle, name = args.name, x = args.x, y = args.y,
+        owner = LastSignal.playerName(player), seenH = LastSignal.hours() }
+    save()
+end
+
+function H.trackerPos(player, args)
+    local t = W.data().trackers[args.id]
+    if not t then return end
+    t.x, t.y, t.seenH = args.x, args.y, LastSignal.hours()
+    save()
+end
+
+-- Téléphone leurre : il sonnera plus tard pour attirer les zombies.
+function H.decoyAdd(player, args)
+    table.insert(W.data().decoys, { x = args.x, y = args.y, z = args.z, atH = args.atH })
+    save()
+end
+
+function H.decoyDone(player, args)
+    table.remove(W.data().decoys, args.index)
+    save()
+end
+
+-- Forum des survivants (ordinateurs).
+function H.forumNew(player, args)
+    table.insert(W.data().forum, { title = args.title, author = LastSignal.playerName(player),
+        posts = { { author = LastSignal.playerName(player), text = args.text, h = LastSignal.hours() } } })
+    trim(W.data().forum, 30)
+    save()
+end
+
+function H.forumReply(player, args)
+    local t = W.data().forum[args.index]
+    if not t then return end
+    table.insert(t.posts, { author = LastSignal.playerName(player), text = args.text, h = LastSignal.hours() })
+    trim(t.posts, 40)
+    save()
+end
+
+-- Instants : photos partagées.
+function H.feedPost(player, args)
+    table.insert(W.data().feed, { author = LastSignal.playerName(player), caption = args.caption,
+        x = args.x, y = args.y, zombies = args.zombies, place = args.place, h = LastSignal.hours(), likes = {} })
+    trim(W.data().feed, 40)
+    save()
+end
+
+function H.feedLike(player, args)
+    local p = W.data().feed[args.index]
+    if not p then return end
+    p.likes[LastSignal.playerName(player)] = true
+    save()
+end
+
+-- Route : signalements partagés (horde, danger, ravitaillement, refuge).
+function H.reportAdd(player, args)
+    table.insert(W.data().reports, { kind = args.kind, note = args.note, x = args.x, y = args.y,
+        author = LastSignal.playerName(player), h = LastSignal.hours() })
+    trim(W.data().reports, 30)
+    save()
+end
+
+-- Troc : petites annonces.
+function H.marketAdd(player, args)
+    table.insert(W.data().market, { author = LastSignal.playerName(player), text = args.text, h = LastSignal.hours() })
+    trim(W.data().market, 30)
+    save()
+end
+
+function H.marketRemove(player, args)
+    local m = W.data().market[args.index]
+    if m and m.author == LastSignal.playerName(player) then
+        table.remove(W.data().market, args.index)
+        save()
+    end
+end
+
+-- Partage d'une clé de voiture numérique.
+function H.keyShare(player, args)
+    local target = S.findPlayer(args.to)
+    if not target then notify(player, "Joueur introuvable") return end
+    if isServer() then
+        sendServerCommand(target, "LastSignal", "key", { keyId = args.keyId, name = args.name, from = LastSignal.playerName(player) })
+    elseif LastSignal.Keys then
+        LastSignal.Keys.receive(target, args.keyId, args.name, LastSignal.playerName(player))
+    end
+    S.deliver(target, LastSignal.playerName(player), "Je t'ai partagé la clé : " .. args.name)
+end
+
+-- Démarrer une voiture avec la clé du téléphone (sans clé physique).
+function H.hotwire(player, args)
+    local vehicle = getVehicleById and getVehicleById(args.vehicle)
+    if vehicle then
+        LastSignal.try(function() vehicle:setHotwired(true) end)
+    end
+end
+
+-- "Dernier signal" : quand un joueur meurt avec un téléphone, tout le monde reçoit sa position.
+function H.lastSignal(player, args)
+    local name = args.name or LastSignal.playerName(player)
+    for _, p in ipairs(allPlayers()) do
+        if LastSignal.playerName(p) ~= name then
+            S.deliver(p, name, "Dernier signal de " .. name .. " : position " .. math.floor(args.x) .. ", " .. math.floor(args.y) .. ".")
         end
     end
 end
 
+function S.handle(player, command, args)
+    local fn = H[command]
+    if fn then fn(player, args or {}) end
+end
+
+local function onClientCommand(module, command, player, args)
+    if module ~= "LastSignal" then return end
+    S.handle(player, command, args)
+end
 Events.OnClientCommand.Add(onClientCommand)
+
+-- ---------- Tâches régulières du serveur ----------
+local function onInit()
+    W.data()
+    W.ensureKnownRelays()
+end
+Events.OnInitGlobalModData.Add(onInit)
+
+local function cleanup()
+    if isClient() then return end
+    local d = W.data()
+    local now = LastSignal.hours()
+    for id, j in pairs(d.jammers) do
+        if j.untilH < now then d.jammers[id] = nil end
+    end
+    for i = #d.reports, 1, -1 do
+        if now - d.reports[i].h > 48 then table.remove(d.reports, i) end
+    end
+end
+Events.EveryHours.Add(cleanup)

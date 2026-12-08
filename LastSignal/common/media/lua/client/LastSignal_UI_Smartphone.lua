@@ -2,29 +2,18 @@
 -- Les deux partagent les mêmes applications ; seul le "style" change :
 -- formes des icônes, couleurs, disposition de l'accueil, boutons sur le côté.
 -- Tout est dessiné par nous (images dans media/ui/LastSignal), sans logo ni icône officielle.
+--
+-- Les applications sont rangées dans LastSignal.SmartApps : chaque fichier LastSignal_Apps_*.lua
+-- en ajoute. Ce fichier-ci contient le cadre (accueil, barre d'état, boutons) et les apps de base.
 require "LastSignal_PhoneUI"
+
+LastSignal.SmartApps = LastSignal.SmartApps or {}
+local APPS = LastSignal.SmartApps
 
 -- ---------- Couleurs ----------
 local function c(r, g, b, a) return { r = r, g = g, b = b, a = a or 1 } end
 local WHITE = c(1, 1, 1)
-local BLACK = c(0, 0, 0)
-
--- Les applications de l'écran d'accueil, dans l'ordre des maquettes.
-local APPS = {
-    messages   = { label = "Messages" },
-    contacts   = { label = "Contacts" },
-    clock      = { label = "Horloge" },
-    lamp       = { label = "Lampe" },
-    audiobooks = { label = "Livres audio", soon = "Écoute des cassettes pour apprendre (lot 3)." },
-    weather    = { label = "Météo",        soon = "Prévisions du jeu pour 3 jours (lot 4)." },
-    route      = { label = "Route",        soon = "Carte et itinéraire GPS (lot 4)." },
-    instants   = { label = "Instants",     soon = "Photos partagées entre survivants (lot 4)." },
-    signal     = { label = "Signal" },
-    antennas   = { label = "Mes antennes", soon = "État et carburant des relais du groupe (lot 2)." },
-    music      = { label = "Musique",      soon = "Lecteur de musique avec écouteurs (lot 3)." },
-    settings   = { label = "Paramètres" },
-    phone      = { label = "Téléphone",    soon = "Appels vocaux entre joueurs (plus tard)." },
-}
+local RED = c(0.85, 0.2, 0.2)
 
 -- ---------- Les deux styles ----------
 local IOS = {
@@ -35,8 +24,8 @@ local IOS = {
     bgLight = "ios_light", bgDark = "ios_dark", bgChatLight = "ios_white", bgChatDark = "ios_dark",
     icon = "ios_ic_", iconSize = 58,
     grid = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants",
-             "signal", "antennas", "music", "settings" },
-    gridTop = 70, rowStep = 92,
+             "signal", "antennas", "music", "settings", "games", "home", "keys", "notes", "health", "market" },
+    gridTop = 64, rowStep = 90,
     dock = { "phone", "messages", "instants", "music" },
     accent = c(0.18, 0.49, 0.96),
     light = { text = c(0.07, 0.07, 0.07), sub = c(0.42, 0.42, 0.44), card = "ios_card", line = c(0.9, 0.9, 0.92) },
@@ -61,7 +50,10 @@ local PIXEL = {
     wallDarkText = { true, false, false },
     bgLight = "px_light", bgDark = "px_dark", bgChatLight = "px_light", bgChatDark = "px_dark",
     icon = "px_ic_", iconSize = 54,
-    grid = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants", "settings" },
+    -- Accueil : 8 apps + le tiroir "Toutes les apps" (comme sur Android).
+    grid = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants", "apps" },
+    drawer = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants",
+               "signal", "antennas", "music", "settings", "games", "home", "keys", "notes", "health", "market" },
     rowStep = 84,
     accent = c(0.25, 0.42, 0.29),
     light = { text = c(0.12, 0.16, 0.12), sub = c(0.29, 0.35, 0.29), card = "px_card", line = c(0.84, 0.89, 0.81) },
@@ -77,11 +69,129 @@ local PIXEL = {
     },
 }
 
--- ---------- Outils ----------
-local function palette(win, st)
+-- =====================================================================
+-- Outils de dessin partagés par toutes les apps (LastSignal.SmartUI)
+-- =====================================================================
+local U = {}
+LastSignal.SmartUI = U
+U.c = c
+U.WHITE = WHITE
+U.RED = RED
+
+function U.bottom(st)
+    return st.sy + st.sh - 40
+end
+
+function U.openApp(win, id)
+    win:open(id)
+end
+
+-- En-tête : bouton retour + grand titre (+ bouton à droite facultatif).
+function U.header(win, st, pal, title, rightLabel, rightFn)
+    local X, Y = st.sx, st.sy
+    local backLabel = st.name == "iphone" and "< Retour" or "<-"
+    win:text(backLabel, X + 16, Y + 44, st.name == "iphone" and st.accent or pal.text, UIFont.Medium)
+    win:zone(X + 8, Y + 38, 100, 30, function(w2) w2:back() end)
+    win:text(title, X + 18, Y + 70, pal.text, UIFont.Large)
+    if rightLabel then
+        win:text(rightLabel, X + st.sw - 22, Y + 70, st.accent, UIFont.Large, "right")
+        win:zone(X + st.sw - 60, Y + 64, 52, 34, rightFn)
+    end
+    return Y + 70 + win:fontHeight(UIFont.Large) + 12
+end
+
+function U.card(win, st, pal, y, h)
+    win:img(pal.card, st.sx + 14, y, st.sw - 28, h)
+end
+
+function U.toggle(win, st, x, y, on)
+    win:img(on and st.toggleOn or st.toggleOff, x, y, st.toggleW, st.toggleH)
+end
+
+-- Une ligne cliquable dans une carte : titre, sous-titre, valeur à droite.
+function U.row(win, st, pal, y, title, sub, right, fn, arg)
+    local h = sub and 54 or 40
+    U.card(win, st, pal, y, h)
+    local maxW = st.sw - 60 - (right and win:textWidth(right) + 10 or 0)
+    win:text(win:ellipsis(title, UIFont.Small, maxW), st.sx + 28, y + 11, pal.text, UIFont.Small)
+    if sub then win:text(win:ellipsis(sub, UIFont.Small, st.sw - 60), st.sx + 28, y + 30, pal.sub, UIFont.Small) end
+    if right then win:text(right, st.sx + st.sw - 28, y + 11, pal.sub, UIFont.Small, "right") end
+    if fn then win:zone(st.sx + 14, y, st.sw - 28, h, fn, arg) end
+    return y + h + 6
+end
+
+-- Une ligne avec un interrupteur.
+function U.toggleRow(win, st, pal, y, label, on, fn)
+    U.card(win, st, pal, y, 40)
+    win:text(win:ellipsis(label, UIFont.Small, st.sw - 70 - st.toggleW), st.sx + 28, y + 11, pal.text, UIFont.Small)
+    U.toggle(win, st, st.sx + st.sw - 28 - st.toggleW, y + 7, on)
+    win:zone(st.sx + 14, y, st.sw - 28, 40, fn)
+    return y + 46
+end
+
+-- Un gros bouton.
+function U.button(win, st, pal, y, label, fn, arg, color)
+    U.card(win, st, pal, y, 40)
+    win:text(label, st.sx + st.sw / 2, y + 11, color or st.accent, UIFont.Small, "center")
+    win:zone(st.sx + 14, y, st.sw - 28, 40, fn, arg)
+    return y + 46
+end
+
+-- Petit texte gris, coupé sur plusieurs lignes.
+function U.note(win, st, pal, y, text, centre)
+    for _, l in ipairs(win:wrap(text, UIFont.Small, st.sw - 56)) do
+        if centre then
+            win:text(l, st.sx + st.sw / 2, y, pal.sub, UIFont.Small, "center")
+        else
+            win:text(l, st.sx + 28, y, pal.sub, UIFont.Small)
+        end
+        y = y + 17
+    end
+    return y + 4
+end
+
+function U.section(win, st, pal, y, text)
+    win:text(text, st.sx + 22, y, st.accent, UIFont.Small)
+    return y + 20
+end
+
+-- Liste qui défile (molette de la souris). rows = { {title, sub, right, fn, arg}, ... }
+function U.list(win, st, pal, y, rows, emptyText)
+    if #rows == 0 then
+        return U.note(win, st, pal, y + 10, emptyText or "Rien pour l'instant.", true)
+    end
+    if win.scroll > #rows - 1 then win.scroll = math.max(0, #rows - 1) end
+    for i = win.scroll + 1, #rows do
+        local r = rows[i]
+        local h = r.sub and 54 or 40
+        if y + h > U.bottom(st) then
+            win:text("molette : voir la suite", st.sx + st.sw / 2, U.bottom(st) - 4, pal.sub, UIFont.Small, "center")
+            break
+        end
+        y = U.row(win, st, pal, y, r.title, r.sub, r.right, r.fn, r.arg)
+    end
+    return y
+end
+
+-- Le joueur a-t-il ce type d'objet sur lui ?
+function U.has(win, fullType)
+    return win.player:getInventory():containsTypeRecurse(fullType)
+end
+
+-- Il faut du réseau : affiche un message et renvoie false sinon.
+function U.needNetwork(win, st, pal, y)
+    if LastSignal.isNetworkUp(win.player) then return true end
+    U.note(win, st, pal, y + 20, "Pas de réseau. Approche-toi d'un relais en marche ou d'un réseau privé.", true)
+    return false
+end
+
+function U.palette(win, st)
     return win:settings().dark and st.dark or st.light
 end
 
+-- =====================================================================
+-- Cadre du téléphone
+-- =====================================================================
 local function sideAction(win, act)
     if act == "lock" then win:close()
     elseif act == "silent" then win:toggleSilent()
@@ -90,18 +200,9 @@ local function sideAction(win, act)
     end
 end
 
-local function openApp(win, id)
-    if APPS[id] and APPS[id].soon then
-        win.soonApp = id
-        win:open("soon")
-    else
-        win:open(id)
-    end
-end
-
 -- Barres de réseau dessinées (4 petites barres de hauteur croissante).
 local function drawBars(win, x, y, col)
-    local n = LastSignal.signalBars()
+    local n = LastSignal.signalBars(win.player)
     for i = 1, 4 do
         local h = 2 + i * 2
         local a = i <= n and 1 or 0.3
@@ -116,13 +217,16 @@ local function statusBar(win, st, col)
     local pct = math.floor(LastSignal.getBattery(win.phone) * 100) .. " %"
     win:text(pct, X + W - 22, Y + 16, col, UIFont.Small, "right")
     local barsX = X + W - 30 - win:textWidth(pct) - 16
-    if LastSignal.isNetworkUp() then
+    if win:settings().airplane then
+        win:text("Avion", barsX + 15, Y + 16, col, UIFont.Small, "right")
+    elseif LastSignal.isNetworkUp(win.player) then
         drawBars(win, barsX, Y + 18, col)
     else
         -- Plus de réseau : comme sur un vrai téléphone, "SOS" remplace les barres.
         win:text("SOS", barsX + 15, Y + 16, col, UIFont.Small, "right")
     end
 end
+U.statusBar = statusBar
 
 -- Encoche (iPhone) ou caméra (Pixel), toujours au-dessus de tout.
 local function cameraCutout(win, st)
@@ -142,60 +246,51 @@ local function homeBar(win, st, col)
     win:zone(x - 20, y - 12, w + 40, 24, function(w2) w2:home() end)
 end
 
--- En-tête d'une application : bouton retour + grand titre.
-local function header(win, st, pal, title)
-    local X, Y = st.sx, st.sy
-    local backLabel = st.name == "iphone" and "< Retour" or "<-"
-    win:text(backLabel, X + 16, Y + 46, st.name == "iphone" and st.accent or pal.text, UIFont.Medium)
-    win:zone(X + 8, Y + 40, 100, 30, function(w2) w2:back() end)
-    win:text(title, X + 18, Y + 74, pal.text, UIFont.Large)
-    return Y + 74 + win:fontHeight(UIFont.Large) + 14
-end
-
--- Carte arrondie (rectangle blanc) avec la largeur de l'écran.
-local function card(win, st, pal, y, h)
-    win:img(pal.card, st.sx + 14, y, st.sw - 28, h)
-end
-
-local function toggle(win, st, x, y, on)
-    win:img(on and st.toggleOn or st.toggleOff, x, y, st.toggleW, st.toggleH)
-end
-
 -- ---------- Écran d'accueil ----------
 local function iconWithLabel(win, st, id, x, y, labelCol)
     local s = st.iconSize
+    local app = APPS[id] or { label = id }
     win:img(st.icon .. id, x, y, s, s)
     if labelCol then
         -- Nom trop long ("Mes antennes") : on le coupe sur deux lignes.
-        local label = APPS[id].label
+        local label = app.label
         local space = string.find(label, " ")
         if space and win:textWidth(label) > s + 8 then
             win:text(string.sub(label, 1, space - 1), x + s / 2, y + s + 4, labelCol, UIFont.Small, "center")
-            win:text(string.sub(label, space + 1), x + s / 2, y + s + 4 + win:fontHeight(UIFont.Small) - 2, labelCol, UIFont.Small, "center")
+            win:text(string.sub(label, space + 1), x + s / 2, y + s + 2 + win:fontHeight(UIFont.Small), labelCol, UIFont.Small, "center")
         else
             win:text(label, x + s / 2, y + s + 4, labelCol, UIFont.Small, "center")
         end
     end
-    win:zone(x, y, s, s + 18, openApp, id)
+    -- Petit badge rouge : messages non lus.
+    if id == "messages" then
+        local n = LastSignal.SMS.unreadCount(win.player)
+        if n > 0 then
+            win:rect(x + s - 14, y - 4, 20, 18, RED)
+            win:text(tostring(n), x + s - 4, y - 3, WHITE, UIFont.Small, "center")
+        end
+    end
+    win:zone(x, y, s, s + 18, U.openApp, id)
 end
 
-local function gridApps(win, st, top, labelCol)
+local function gridApps(win, st, list, top, labelCol, rowStep)
     local colW = (st.sw - 36) / 4
-    for i, id in ipairs(st.grid) do
+    for i, id in ipairs(list) do
         local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
         local x = st.sx + 18 + col * colW + (colW - st.iconSize) / 2
-        local y = top + row * (st.rowStep or 90)
+        local y = top + row * (rowStep or st.rowStep or 90)
         iconWithLabel(win, st, id, x, y, labelCol)
     end
 end
+U.gridApps = gridApps
 
 local function homeIOS(win, st)
     local s = win:settings()
     win:img(st.walls[s.wallpaper] or st.walls[1], st.sx, st.sy, st.sw, st.sh)
     statusBar(win, st, WHITE)
-    gridApps(win, st, st.sy + st.gridTop, WHITE)
+    gridApps(win, st, st.grid, st.sy + st.gridTop, WHITE)
     -- "Rechercher" et le dock en bas.
-    win:img("ios_search", st.sx + st.sw / 2 - 48, st.sy + st.sh - 130, 96, 26)
+    win:img("ios_search", st.sx + st.sw / 2 - 48, st.sy + st.sh - 128, 96, 26)
     local dockY = st.sy + st.sh - 96
     win:img("ios_dock", st.sx + 18, dockY, st.sw - 36, 82)
     local colW = (st.sw - 36) / 4
@@ -214,33 +309,40 @@ local function homePixel(win, st)
     local X, Y = st.sx + 20, st.sy
     -- Grosse horloge et date.
     win:text(LastSignal.clockText(), X, Y + 52, col, UIFont.Massive)
-    local net = LastSignal.isNetworkUp() and "AmeriGlobe" or "Aucun réseau"
+    local net = LastSignal.networkName(win.player) or "Aucun réseau"
     win:text(LastSignal.dateText(false) .. " · " .. net, X, Y + 52 + win:fontHeight(UIFont.Massive), sub, UIFont.Small)
     -- Widget réseau (cliquable : ouvre Signal).
     local wy = Y + 165
-    win:img(win:settings().dark and "px_widget_dark" or "px_widget", X, wy, 270, 88)
-    local wcol = win:settings().dark and st.dark or st.light
+    win:img(s.dark and "px_widget_dark" or "px_widget", X, wy, 270, 88)
+    local wcol = s.dark and st.dark or st.light
     win:text("Réseau", X + 16, wy + 12, st.accent, UIFont.Small)
-    if LastSignal.isNetworkUp() then
-        win:text("AmeriGlobe : en service", X + 16, wy + 32, wcol.text, UIFont.Medium)
-        win:text(LastSignal.signalBars() .. " barres · relais de la ville", X + 16, wy + 56, wcol.sub, UIFont.Small)
+    local bars = LastSignal.signalBars(win.player)
+    if bars > 0 then
+        win:text(LastSignal.networkName(win.player) .. " : en service", X + 16, wy + 32, wcol.text, UIFont.Medium)
+        win:text(bars .. " barres sur 4", X + 16, wy + 56, wcol.sub, UIFont.Small)
     else
         win:text("Aucun réseau", X + 16, wy + 32, wcol.text, UIFont.Medium)
-        win:text("Les relais ne répondent plus", X + 16, wy + 56, wcol.sub, UIFont.Small)
+        win:text("Trouve un relais en marche", X + 16, wy + 56, wcol.sub, UIFont.Small)
     end
-    win:zone(X, wy, 270, 88, openApp, "signal")
+    win:zone(X, wy, 270, 88, U.openApp, "signal")
     -- Icônes rondes, barre de recherche, barre de navigation.
-    gridApps(win, st, Y + st.sh - 360, col)
+    gridApps(win, st, st.grid, Y + st.sh - 360, col)
     win:img("px_search", X, Y + st.sh - 92, 270, 48)
     homeBar(win, st, col)
 end
 
--- ---------- Applications ----------
-local function appMessages(win, st, pal)
-    local y = header(win, st, pal, "Messages")
-    -- Bouton "nouveau message" en haut à droite.
-    win:text("+", st.sx + st.sw - 24, st.sy + 70, st.accent, UIFont.Large, "right")
-    win:zone(st.sx + st.sw - 50, st.sy + 66, 40, 34, function(w2) w2:open("contacts") end)
+-- =====================================================================
+-- Applications de base
+-- =====================================================================
+
+-- Tiroir "Toutes les apps" du Pixel.
+APPS.apps = { label = "Toutes", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Toutes les apps")
+    gridApps(win, st, st.drawer or st.grid, y, pal.text, 84)
+end }
+
+APPS.messages = { label = "Messages", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Messages", "+", function(w2) w2:open("contacts") end)
     local convs = LastSignal.SMS.conversations(win.player)
     if #convs == 0 then
         win:text("Aucun message", st.sx + st.sw / 2, y + 40, pal.sub, UIFont.Medium, "center")
@@ -250,7 +352,7 @@ local function appMessages(win, st, pal)
     for i = first, #convs do
         if y > st.sy + st.sh - 90 then break end
         local conv = convs[i]
-        card(win, st, pal, y, 62)
+        U.card(win, st, pal, y, 62)
         win:img(st.avatar, st.sx + 24, y + 13, 36, 36)
         win:text(string.sub(conv.name, 1, 1), st.sx + 42, y + 21, WHITE, UIFont.Medium, "center")
         win:text(win:ellipsis(conv.name, UIFont.Medium, 170), st.sx + 70, y + 10, pal.text, UIFont.Medium)
@@ -265,12 +367,12 @@ local function appMessages(win, st, pal)
         end, conv.name)
         y = y + 70
     end
-end
+end }
 
-local function appThread(win, st, pal, dark)
+-- Conversation (bulles). Dessine son propre fond.
+APPS.thread = { label = "Conversation", ownBackground = true, draw = function(win, st, pal, dark)
     win:img(dark and st.bgChatDark or st.bgChatLight, st.sx, st.sy, st.sw, st.sh)
     statusBar(win, st, pal.text)
-    -- En-tête : retour + avatar + nom.
     local X, Y = st.sx, st.sy
     win:text(st.name == "iphone" and "<" or "<-", X + 16, Y + 50, st.name == "iphone" and st.accent or pal.text, UIFont.Large)
     win:zone(X + 6, Y + 44, 50, 36, function(w2) w2:back() end)
@@ -291,7 +393,8 @@ local function appThread(win, st, pal, dark)
     local inputH = st.name == "iphone" and 34 or 44
     local inputW = st.sw - 40 - inputH
     win:img(st.input, X + 12, inputY, inputW, inputH)
-    win:img(st.send, X + 20 + inputW, inputY, inputH - (st.name == "iphone" and 2 or 0), inputH - (st.name == "iphone" and 2 or 0))
+    local sendSize = inputH - (st.name == "iphone" and 2 or 0)
+    win:img(st.send, X + 20 + inputW, inputY, sendSize, sendSize)
     win:zone(X + 12, inputY, st.sw - 24, inputH, function(w2) w2:writeTo(w2.contact) end)
 
     -- Bulles, de bas en haut (les plus récentes en bas).
@@ -318,150 +421,169 @@ local function appThread(win, st, pal, dark)
         end
         y = y - 8
     end
-    if not LastSignal.isNetworkUp() then
-        win:text("Pas de réseau : envoi impossible", X + st.sw / 2, inputY - 22, pal.sub, UIFont.Small, "center")
+    if not LastSignal.isNetworkUp(win.player) then
+        win:text("Pas de réseau : mode direct (300 m)", X + st.sw / 2, inputY - 22, pal.sub, UIFont.Small, "center")
     end
-end
+end }
 
-local function appContacts(win, st, pal)
-    local y = header(win, st, pal, "Contacts")
-    local list = LastSignal.SMS.contacts(win.player)
-    for i = win.scroll + 1, #list do
-        if y > st.sy + st.sh - 70 then break end
-        local name = list[i]
-        card(win, st, pal, y, 52)
-        win:img(st.avatar, st.sx + 24, y + 8, 36, 36)
-        win:text(string.sub(name, 1, 1), st.sx + 42, y + 16, WHITE, UIFont.Medium, "center")
-        win:text(name, st.sx + 72, y + 15, pal.text, UIFont.Medium)
-        win:zone(st.sx + 14, y, st.sw - 28, 52, function(w2, n)
-            w2.contact = n
-            w2:open("thread")
-        end, name)
-        y = y + 58
+APPS.contacts = { label = "Contacts", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Contacts")
+    local rows = {}
+    for _, name in ipairs(LastSignal.SMS.contacts(win.player)) do
+        table.insert(rows, { title = name, fn = function(w2, n) w2.contact = n ; w2:open("thread") end, arg = name })
     end
+    y = U.list(win, st, pal, y, rows)
     if not isClient() then
-        win:text("En multijoueur, les autres", st.sx + st.sw / 2, y + 16, pal.sub, UIFont.Small, "center")
-        win:text("joueurs apparaissent ici.", st.sx + st.sw / 2, y + 34, pal.sub, UIFont.Small, "center")
+        U.note(win, st, pal, y + 10, "En multijoueur, les autres joueurs connectés apparaissent ici.", true)
     end
-end
+end }
 
-local function appClock(win, st, pal)
-    local y = header(win, st, pal, "Horloge")
-    card(win, st, pal, y, 44)
+APPS.clock = { label = "Horloge", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Horloge")
+    U.card(win, st, pal, y, 44)
     win:text("Jour de survie " .. LastSignal.survivalDays() .. " · " .. LastSignal.dateText(true),
         st.sx + 28, y + 12, pal.text, UIFont.Small)
-    win:text(LastSignal.clockText(), st.sx + st.sw / 2, y + 80, pal.text, UIFont.Massive, "center")
-    win:text("Réveils, minuteur et chrono : bientôt", st.sx + st.sw / 2, y + 190, pal.sub, UIFont.Small, "center")
-end
+    win:text(LastSignal.clockText(), st.sx + st.sw / 2, y + 66, pal.text, UIFont.Massive, "center")
+    y = y + 150
+    -- Réveil : il réveille le personnage s'il dort.
+    local s = win:settings()
+    local alarm = LastSignal.twoDigits(s.alarmH or 6) .. ":" .. LastSignal.twoDigits(s.alarmM or 30)
+    y = U.section(win, st, pal, y, "Réveil (réveille le personnage)")
+    y = U.toggleRow(win, st, pal, y, "Réveil à " .. alarm, s.alarmOn == true,
+        function(w2) w2:settings().alarmOn = not w2:settings().alarmOn end)
+    local half = (st.sw - 28) / 2 - 3
+    U.card(win, st, pal, y, 40)
+    win:text("Heure -", st.sx + 14 + half / 2, y + 11, st.accent, UIFont.Small, "center")
+    win:text("Heure +", st.sx + 20 + half * 1.5, y + 11, st.accent, UIFont.Small, "center")
+    win:zone(st.sx + 14, y, half, 40, function(w2) local t = w2:settings() ; t.alarmH = ((t.alarmH or 6) + 23) % 24 end)
+    win:zone(st.sx + 20 + half, y, half, 40, function(w2) local t = w2:settings() ; t.alarmH = ((t.alarmH or 6) + 1) % 24 end)
+    y = y + 46
+    U.card(win, st, pal, y, 40)
+    win:text("Minutes -", st.sx + 14 + half / 2, y + 11, st.accent, UIFont.Small, "center")
+    win:text("Minutes +", st.sx + 20 + half * 1.5, y + 11, st.accent, UIFont.Small, "center")
+    win:zone(st.sx + 14, y, half, 40, function(w2) local t = w2:settings() ; t.alarmM = ((t.alarmM or 30) + 45) % 60 end)
+    win:zone(st.sx + 20 + half, y, half, 40, function(w2) local t = w2:settings() ; t.alarmM = ((t.alarmM or 30) + 15) % 60 end)
+end }
 
-local function appLamp(win, st, pal)
-    local y = header(win, st, pal, "Lampe")
+APPS.lamp = { label = "Lampe", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Lampe")
     local on = win.phone:isActivated()
     local cx = st.sx + st.sw / 2
     win:img(on and "circle_big_on" or "circle_big_off", cx - 60, y + 60, 120, 120)
     win:text(on and "ON" or "OFF", cx, y + 106, WHITE, UIFont.Large, "center")
     win:zone(cx - 60, y + 60, 120, 120, function(w2) w2:toggleLamp() end)
     win:text(on and "Allumée" or "Éteinte", cx, y + 200, pal.text, UIFont.Medium, "center")
-    win:text("Appuie sur le cercle. Le téléphone", cx, y + 236, pal.sub, UIFont.Small, "center")
-    win:text("se met dans ta main pour éclairer.", cx, y + 254, pal.sub, UIFont.Small, "center")
-end
+    U.note(win, st, pal, y + 236, "Appuie sur le cercle. Le téléphone se met dans ta main pour éclairer.", true)
+end }
 
-local function appSignal(win, st, pal)
-    local y = header(win, st, pal, "Signal")
-    local n = LastSignal.signalBars()
-    card(win, st, pal, y, 150)
-    for i = 1, 4 do
-        local h = 14 + i * 14
-        win:rect(st.sx + 40 + (i - 1) * 22, y + 90 - h, 16, h, i <= n and st.accent or pal.line)
-    end
-    win:text(n > 0 and "AmeriGlobe" or "Aucun réseau", st.sx + 150, y + 30, pal.text, UIFont.Medium)
-    win:text(n > 0 and (n .. " barres sur 4") or "Les relais ne répondent plus", st.sx + 150, y + 56, pal.sub, UIFont.Small)
-    win:text("Relais le plus proche : à localiser (lot 2)", st.sx + 28, y + 116, pal.sub, UIFont.Small)
-end
-
-local function settingsRow(win, st, pal, y, label, value)
-    win:text(label, st.sx + 28, y + 12, pal.text, UIFont.Small)
-    if value then win:text(value, st.sx + st.sw - 28, y + 12, pal.sub, UIFont.Small, "right") end
-end
-
-local function appSettings(win, st, pal)
+APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
     local s = win:settings()
-    local y = header(win, st, pal, "Paramètres")
-    -- Opérateur et batterie.
-    card(win, st, pal, y, 80)
-    settingsRow(win, st, pal, y, "Opérateur", LastSignal.isNetworkUp() and "AmeriGlobe" or "Aucun")
-    win:rect(st.sx + 28, y + 40, st.sw - 56, 1, pal.line)
-    settingsRow(win, st, pal, y + 40, "Batterie", math.floor(LastSignal.getBattery(win.phone) * 100) .. " %")
-    y = y + 92
-    -- Fonds d'écran (cliquer pour choisir).
-    card(win, st, pal, y, 130)
-    win:text("Fond d'écran", st.sx + 28, y + 10, pal.text, UIFont.Small)
-    for i, wall in ipairs(st.walls) do
-        local tx = st.sx + 28 + (i - 1) * 66
-        if s.wallpaper == i then win:rect(tx - 3, y + 33, 54, 92, st.accent) end
-        win:img(wall, tx, y + 36, 48, 86)
-        win:zone(tx, y + 36, 48, 86, function(w2, n) w2:settings().wallpaper = n end, i)
+    local top = U.header(win, st, pal, "Paramètres")
+    -- Liste qui défile : chaque ligne est une fonction qui dessine à la hauteur y.
+    local tones = { "Réveil 93", "Carillon", "Bip bip" }
+    local canHide = U.has(win, "LastSignal.FlipperZero") and LastSignal.perkLevel(win.player, Perks.Electricity) >= 5
+    local items = {
+        function(y) return U.row(win, st, pal, y, "Opérateur", nil, LastSignal.networkName(win.player) or "Aucun") end,
+        function(y) return U.row(win, st, pal, y, "Batterie", nil, math.floor(LastSignal.getBattery(win.phone) * 100)
+            .. " % · santé " .. math.floor(LastSignal.getCapacity(win.phone) * 100) .. " %") end,
+        function(y) return U.toggleRow(win, st, pal, y, "Mode avion", s.airplane == true,
+            function(w2) w2:settings().airplane = not w2:settings().airplane end) end,
+        function(y) return U.toggleRow(win, st, pal, y, "Économie d'énergie", s.saver == true,
+            function(w2) w2:settings().saver = not w2:settings().saver end) end,
+        function(y)
+            U.card(win, st, pal, y, 130)
+            win:text("Fond d'écran", st.sx + 28, y + 10, pal.text, UIFont.Small)
+            for i, wall in ipairs(st.walls) do
+                local tx = st.sx + 28 + (i - 1) * 66
+                if s.wallpaper == i then win:rect(tx - 3, y + 33, 54, 92, st.accent) end
+                win:img(wall, tx, y + 36, 48, 86)
+                win:zone(tx, y + 36, 48, 86, function(w2, n) w2:settings().wallpaper = n end, i)
+            end
+            return y + 136
+        end,
+        function(y) return U.toggleRow(win, st, pal, y, "Mode sombre", s.dark,
+            function(w2) w2:settings().dark = not w2:settings().dark end) end,
+        function(y) return U.toggleRow(win, st, pal, y, "Mode silencieux", s.silent, function(w2) w2:toggleSilent() end) end,
+        function(y)
+            U.card(win, st, pal, y, 50)
+            win:text("Volume de la sonnerie", st.sx + 28, y + 8, pal.text, UIFont.Small)
+            local barX, barW = st.sx + 28, st.sw - 56
+            win:rect(barX, y + 34, barW, 4, pal.line)
+            win:rect(barX, y + 34, barW * s.volume, 4, st.accent)
+            win:zone(barX, y + 26, barW, 20, function(w2)
+                w2:settings().volume = math.max(0, math.min(1, (w2:getMouseX() - barX) / barW))
+            end)
+            return y + 56
+        end,
+        function(y) return U.row(win, st, pal, y, "Sonnerie", nil, tones[s.ringtone or 1], function(w2)
+            local t = w2:settings() ; t.ringtone = ((t.ringtone or 1) % 3) + 1
+        end) end,
+        function(y) return U.row(win, st, pal, y, "Code de verrouillage", nil, s.code and "Activé" or "Aucun", function(w2)
+            LastSignal.askText(w2.player, "Nouveau code (écrire 0 pour aucun) :", "", function(code)
+                if code == "0" then w2:settings().code = nil else w2:settings().code = code end
+            end)
+        end) end,
+    }
+    if canHide then
+        table.insert(items, function(y) return U.toggleRow(win, st, pal, y, "Numéro masqué (Flipper)", s.hiddenNumber == true,
+            function(w2) w2:settings().hiddenNumber = not w2:settings().hiddenNumber end) end)
     end
-    y = y + 142
-    -- Mode sombre, silencieux, volume.
-    card(win, st, pal, y, 132)
-    settingsRow(win, st, pal, y, "Mode sombre")
-    toggle(win, st, st.sx + st.sw - 28 - st.toggleW, y + 7, s.dark)
-    win:zone(st.sx + 14, y, st.sw - 28, 40, function(w2) w2:settings().dark = not w2:settings().dark end)
-    win:rect(st.sx + 28, y + 42, st.sw - 56, 1, pal.line)
-    settingsRow(win, st, pal, y + 44, "Mode silencieux")
-    toggle(win, st, st.sx + st.sw - 28 - st.toggleW, y + 51, s.silent)
-    win:zone(st.sx + 14, y + 44, st.sw - 28, 40, function(w2) w2:toggleSilent() end)
-    win:rect(st.sx + 28, y + 86, st.sw - 56, 1, pal.line)
-    win:text("Volume de la sonnerie", st.sx + 28, y + 92, pal.text, UIFont.Small)
-    local barX, barW = st.sx + 28, st.sw - 56
-    win:rect(barX, y + 116, barW, 4, pal.line)
-    win:rect(barX, y + 116, barW * s.volume, 4, st.accent)
-    win:zone(barX, y + 108, barW, 20, function(w2)
-        local mx = w2:getMouseX() - barX
-        w2:settings().volume = math.max(0, math.min(1, mx / barW))
+    table.insert(items, function(y) return U.button(win, st, pal, y, "Éteindre le téléphone", function(w2) w2:close() end, nil, RED) end)
+
+    if win.scroll > #items - 1 then win.scroll = #items - 1 end
+    local y = top
+    for i = win.scroll + 1, #items do
+        if y + 50 > U.bottom(st) then
+            win:text("molette : voir la suite", st.sx + st.sw / 2, U.bottom(st) - 4, pal.sub, UIFont.Small, "center")
+            break
+        end
+        y = items[i](y)
+    end
+end }
+
+APPS.phone = { label = "Téléphone", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Téléphone")
+    U.note(win, st, pal, y + 20, "Les appels ne passent plus : les centraux sont saturés. Utilise Messages, ça passe mieux.", true)
+end }
+
+-- Écran verrouillé (code demandé à l'ouverture).
+APPS.lock = { label = "Verrouillé", ownBackground = true, draw = function(win, st, pal)
+    local s = win:settings()
+    win:img(st.walls[s.wallpaper] or st.walls[1], st.sx, st.sy, st.sw, st.sh)
+    -- Un fond clair demande un texte foncé.
+    local ink = (st.wallDarkText and st.wallDarkText[s.wallpaper or 1]) and c(0.11, 0.16, 0.12) or WHITE
+    statusBar(win, st, ink)
+    win:text(LastSignal.clockText(), st.sx + st.sw / 2, st.sy + 90, ink, UIFont.Massive, "center")
+    win:text("Touche pour entrer le code", st.sx + st.sw / 2, st.sy + st.sh - 80, ink, UIFont.Small, "center")
+    win:zone(st.sx, st.sy + 60, st.sw, st.sh - 60, function(w2)
+        LastSignal.askText(w2.player, "Code :", "", function(code)
+            if code == w2:settings().code then w2:home() else w2:toast("Code incorrect") end
+        end)
     end)
-    y = y + 144
-    -- Éteindre.
-    card(win, st, pal, y, 40)
-    win:text("Éteindre le téléphone", st.sx + st.sw / 2, y + 11, c(0.85, 0.2, 0.2), UIFont.Small, "center")
-    win:zone(st.sx + 14, y, st.sw - 28, 40, function(w2) w2:close() end)
-end
+end }
 
-local function appSoon(win, st, pal)
-    local app = APPS[win.soonApp] or { label = "?", soon = "" }
-    local y = header(win, st, pal, app.label)
-    win:img(st.icon .. win.soonApp, st.sx + st.sw / 2 - 40, y + 40, 80, 80)
-    win:text("Bientôt disponible", st.sx + st.sw / 2, y + 140, pal.text, UIFont.Medium, "center")
-    local lines = win:wrap(app.soon, UIFont.Small, st.sw - 60)
-    for i, l in ipairs(lines) do
-        win:text(l, st.sx + st.sw / 2, y + 168 + (i - 1) * 18, pal.sub, UIFont.Small, "center")
-    end
-end
-
--- ---------- Dessin complet ----------
+-- =====================================================================
+-- Dessin complet
+-- =====================================================================
 local function makeDraw(st)
     return function(win)
         win:img(st.body, 0, 0, st.width, st.height)
         local dark = win:settings().dark
-        local pal = palette(win, st)
+        local pal = U.palette(win, st)
         local app = win.app
         if app == "home" then
             if st.name == "iphone" then homeIOS(win, st) else homePixel(win, st) end
-        elseif app == "thread" then
-            appThread(win, st, pal, dark)
-            homeBar(win, st, pal.text)
         else
-            win:img(dark and st.bgDark or st.bgLight, st.sx, st.sy, st.sw, st.sh)
-            statusBar(win, st, pal.text)
-            if app == "messages" then appMessages(win, st, pal)
-            elseif app == "contacts" then appContacts(win, st, pal)
-            elseif app == "clock" then appClock(win, st, pal)
-            elseif app == "lamp" then appLamp(win, st, pal)
-            elseif app == "signal" then appSignal(win, st, pal)
-            elseif app == "settings" then appSettings(win, st, pal)
-            else appSoon(win, st, pal) end
-            homeBar(win, st, pal.text)
+            local def = APPS[app]
+            if def and def.ownBackground then
+                def.draw(win, st, pal, dark)
+            else
+                win:img(dark and st.bgDark or st.bgLight, st.sx, st.sy, st.sw, st.sh)
+                statusBar(win, st, pal.text)
+                if def then def.draw(win, st, pal, dark)
+                else U.header(win, st, pal, tostring(app)) end
+            end
+            if app ~= "lock" then homeBar(win, st, pal.text) end
         end
         cameraCutout(win, st)
 

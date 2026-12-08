@@ -1,25 +1,221 @@
--- Last Signal : les options du clic droit sur le téléphone.
+-- Last Signal : les options du clic droit sur les objets du mod (dans l'inventaire).
 require "LastSignal_Config"
-require "ISUI/ISToolTip"
+require "LastSignal_World"
 require "LastSignal_SMS"
+require "ISUI/ISToolTip"
+require "ISUI/ISTextBox"
+require "TimedActions/LS_Action"
+
+local W = LastSignal.World
+
+-- ---------- Outils ----------
 
 -- Y a-t-il de l'électricité là où se trouve le joueur ? (réseau de la ville ou générateur)
-local function hasPower(player)
-    local square = player:getCurrentSquare()
+function LastSignal.hasPower(square)
     if square and square:haveElectricity() then return true end
     if square and square:getRoom() and getWorld():isHydroPowerOn() then return true end
     return false
 end
 
-local function onTurnOn(phone, playerNum)
-    LastSignal.openPhone(phone, getSpecificPlayer(playerNum))
+local function disable(option, text)
+    option.notAvailable = true
+    local tooltip = ISToolTip:new()
+    tooltip:initialise()
+    tooltip.description = text
+    option.toolTip = tooltip
 end
 
-local function onCharge(phone, playerNum)
-    local player = getSpecificPlayer(playerNum)
-    -- Version provisoire : la recharge est instantanée.
-    LastSignal.setBattery(phone, 1.0)
-    player:Say("Téléphone rechargé.")
+-- Boîte de texte : demande un texte au joueur puis appelle callback(texte).
+function LastSignal.askText(player, title, default, callback)
+    local function onDone(_, button)
+        if button.internal ~= "OK" then return end
+        local text = button.parent.entry:getText()
+        if text and text ~= "" then callback(text) end
+    end
+    local box = ISTextBox:new(getCore():getScreenWidth() / 2 - 160, getCore():getScreenHeight() / 2 - 80,
+        320, 160, title, default or "", nil, onDone, player:getPlayerNum())
+    box:initialise()
+    box:addToUIManager()
+end
+
+-- Charge d'une batterie de voiture (le nom de la fonction a changé avec la Build 42).
+local function carBatteryCharge(item)
+    return LastSignal.try(function() return item:getCurrentUsesFloat() end)
+        or LastSignal.try(function() return item:getUsedDelta() end) or 0
+end
+
+local function setCarBatteryCharge(item, value)
+    if not pcall(function() item:setCurrentUsesFloat(value) end) then
+        pcall(function() item:setUsedDelta(value) end)
+    end
+end
+
+local function findCarBattery(player)
+    for _, t in ipairs({ "Base.CarBattery1", "Base.CarBattery2", "Base.CarBattery3" }) do
+        local b = player:getInventory():getFirstTypeRecurse(t)
+        if b and carBatteryCharge(b) > 0.05 then return b end
+    end
+    return nil
+end
+
+-- Recharge : remplit la batterie et use un peu la capacité (1 % par recharge, minimum 60 %).
+local function recharge(phone, amount)
+    local data = phone:getModData()
+    local before = LastSignal.getBattery(phone)
+    if amount >= 1 then
+        data.capacity = math.max(0.6, LastSignal.getCapacity(phone) - 0.01)
+    end
+    LastSignal.setBattery(phone, before + amount)
+end
+
+-- Pose un objet par terre, aux pieds du joueur.
+local function dropHere(player, item)
+    player:getInventory():Remove(item)
+    local sq = player:getCurrentSquare()
+    if sq then sq:AddWorldInventoryItem(item, 0.5, 0.5, 0) end
+end
+
+-- ---------- Démontage (tous les appareils du mod) ----------
+local PARTS = {
+    ["LastSignal.Nokia2110"] = 2, ["LastSignal.IPhone"] = 3, ["LastSignal.PixelPhone"] = 3,
+    ["LastSignal.PhoneCharger"] = 1, ["LastSignal.CrankCharger"] = 2, ["LastSignal.Earphones"] = 1,
+    ["LastSignal.PrivateRelay"] = 5, ["LastSignal.FlipperZero"] = 3, ["LastSignal.Jammer"] = 3,
+    ["LastSignal.MotionSensor"] = 1, ["LastSignal.SmartPlug"] = 1, ["LastSignal.GPSTracker"] = 2,
+}
+
+local function dismantle(item, player)
+    local hasTool = player:getInventory():containsTypeRecurse("Base.Screwdriver")
+    if not hasTool then player:Say("Il me faut un tournevis.") return end
+    LastSignal.doAction(player, 250, "Craft", function(p)
+        local inv = p:getInventory()
+        local n = PARTS[item:getFullType()] or 1
+        inv:Remove(item)
+        for _ = 1, n do inv:AddItem("Base.ElectronicsScrap") end
+        if LastSignal.getModel(item) then inv:AddItem("Base.Battery") end
+        LastSignal.addXP(p, Perks.Electricity, 4 * n)
+        p:Say("Démonté : " .. n .. " ferraille(s) électronique(s).")
+    end)
+end
+
+-- ---------- Téléphones ----------
+local function phoneOptions(item, player, context)
+    local playerNum = player:getPlayerNum()
+    local percent = math.floor(LastSignal.getBattery(item) * 100)
+    context:addOption("Allumer le téléphone (" .. percent .. " %)", item, function(phone) LastSignal.openPhone(phone, player) end)
+
+    -- Recharge au chargeur (prend un peu de temps).
+    local opt = context:addOption("Recharger le téléphone", item, function(phone)
+        LastSignal.doAction(player, 400, "Craft", function() recharge(phone, 1) ; player:Say("Téléphone rechargé.") end)
+    end)
+    if not player:getInventory():containsTypeRecurse(LastSignal.CHARGER_TYPE) or not LastSignal.hasPower(player:getCurrentSquare()) then
+        disable(opt, "Il faut un chargeur et de l'électricité.")
+    end
+
+    -- Chargeur à manivelle : lent mais marche partout.
+    if player:getInventory():containsTypeRecurse("LastSignal.CrankCharger") then
+        context:addOption("Recharger à la manivelle (+15 %)", item, function(phone)
+            LastSignal.doAction(player, 600, "Craft", function() recharge(phone, 0.15) end)
+        end)
+    end
+
+    -- Batterie de voiture : recharge complète, vide un peu la batterie de voiture.
+    local carBattery = findCarBattery(player)
+    if carBattery then
+        context:addOption("Recharger avec la batterie de voiture", item, function(phone)
+            LastSignal.doAction(player, 300, "Craft", function()
+                recharge(phone, 1)
+                setCarBatteryCharge(carBattery, math.max(0, carBatteryCharge(carBattery) - 0.05))
+            end)
+        end)
+    end
+
+    -- Leurre : poser le téléphone avec une sonnerie programmée dans 30 minutes.
+    context:addOption("Poser en leurre (sonne dans 30 min)", item, function(phone)
+        local sq = player:getCurrentSquare()
+        if not sq then return end
+        LastSignal.send(player, "decoyAdd", { x = sq:getX(), y = sq:getY(), z = sq:getZ(), atH = LastSignal.hours() + 0.5 })
+        dropHere(player, phone)
+        player:Say("Il sonnera dans 30 minutes.")
+    end)
+
+    -- Options de test, visibles seulement en mode debug (-debug au lancement).
+    if isDebugEnabled() then
+        local label = LastSignal.debugNetworkDown and "[Test] Rétablir le réseau" or "[Test] Couper le réseau"
+        context:addOption(label, nil, function() LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown end)
+        context:addOption("[Test] Recevoir un SMS", nil, function()
+            LastSignal.SMS.add(player, "Marc", "Tu as du réseau ? Le relais de Pigtail Road tourne encore.", false)
+        end)
+        context:addOption("[Test] Batterie à 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
+    end
+end
+
+-- ---------- Autres objets ----------
+local function otherOptions(item, player, context)
+    local ft = item:getFullType()
+    local sq = player:getCurrentSquare()
+
+    if ft == "LastSignal.PrivateRelay" then
+        context:addOption("Installer le relais privé ici", item, function(relay)
+            LastSignal.askText(player, "Nom de ton réseau privé :", "Réseau de " .. LastSignal.playerName(player), function(name)
+                LastSignal.askText(player, "Mot de passe du réseau :", "", function(password)
+                    LastSignal.send(player, "relayPrivate", { x = sq:getX(), y = sq:getY(), z = sq:getZ(),
+                        name = name, password = password, powered = LastSignal.hasPower(sq) })
+                    dropHere(player, relay)
+                end)
+            end)
+        end)
+    elseif ft == "LastSignal.MotionSensor" then
+        context:addOption("Installer le capteur ici", item, function(sensor)
+            LastSignal.askText(player, "Nom du capteur :", "Entrée", function(name)
+                LastSignal.send(player, "sensorAdd", { x = sq:getX(), y = sq:getY(), z = sq:getZ(), name = name })
+                dropHere(player, sensor)
+            end)
+        end)
+    elseif ft == "LastSignal.Jammer" then
+        local on = item:getModData().on
+        context:addOption(on and "Éteindre le brouilleur" or "Allumer le brouilleur", item, function(j)
+            local data = j:getModData()
+            data.on = not data.on
+            if not data.id then data.id = "brouilleur" .. ZombRand(1000000) end
+            LastSignal.send(player, "jammer", { id = data.id, on = data.on, x = player:getX(), y = player:getY() })
+            player:Say(data.on and "Brouilleur allumé : plus aucun signal autour." or "Brouilleur éteint.")
+        end)
+    elseif ft == "LastSignal.GPSTracker" then
+        local vehicle = LastSignal.nearestVehicle(player, 4)
+        local opt = context:addOption("Cacher le traceur dans ce véhicule", item, function(tracker)
+            local v = LastSignal.nearestVehicle(player, 4)
+            if not v then return end
+            LastSignal.askText(player, "Nom du traceur :", "Voiture", function(name)
+                LastSignal.send(player, "trackerAdd", { vehicle = LastSignal.vehicleKey(v), name = name, x = v:getX(), y = v:getY() })
+                player:getInventory():Remove(tracker)
+            end)
+        end)
+        if not vehicle then disable(opt, "Approche-toi d'un véhicule.") end
+    elseif ft == "LastSignal.FlipperZero" then
+        local opt = context:addOption("Flipper Zero : voir les réseaux (app Signal)", item, function() end)
+        disable(opt, "Ouvre l'app Signal d'un smartphone. Électricité 3 : écouter, 5 : s'infiltrer, 7 : couper une antenne.")
+    end
+
+    if PARTS[ft] then
+        context:addOption("Démonter (ferraille + Électricité)", item, dismantle, player)
+    end
+end
+
+-- Véhicule le plus proche du joueur (ou nil).
+function LastSignal.nearestVehicle(player, maxDist)
+    local best, bestD = nil, maxDist
+    local vehicles = getCell():getVehicles()
+    for i = 0, vehicles:size() - 1 do
+        local v = vehicles:get(i)
+        local d = LastSignal.distance(player:getX(), player:getY(), v:getX(), v:getY())
+        if d <= bestD then best, bestD = v, d end
+    end
+    return best
+end
+
+-- Identifiant stable d'un véhicule (garde le même numéro après une sauvegarde).
+function LastSignal.vehicleKey(v)
+    return LastSignal.try(function() return v:getSqlId() end) or v:getId()
 end
 
 local function onFillMenu(playerNum, context, items)
@@ -28,31 +224,17 @@ local function onFillMenu(playerNum, context, items)
         -- "items" mélange des objets seuls et des piles d'objets : on récupère l'objet.
         local item = entry
         if not instanceof(entry, "InventoryItem") then item = entry.items[1] end
-
-        if item and LastSignal.getModel(item) then
-            local percent = math.floor(LastSignal.getBattery(item) * 100)
-            context:addOption("Allumer le téléphone (" .. percent .. " %)", item, onTurnOn, playerNum)
-
-            local hasCharger = player:getInventory():containsTypeRecurse(LastSignal.CHARGER_TYPE)
-            local option = context:addOption("Recharger le téléphone", item, onCharge, playerNum)
-            if not hasCharger or not hasPower(player) then
-                option.notAvailable = true
-                local tooltip = ISToolTip:new()
-                tooltip:initialise()
-                tooltip.description = "Il faut un chargeur et de l'électricité."
-                option.toolTip = tooltip
+        if item then
+            if LastSignal.getModel(item) then
+                phoneOptions(item, player, context)
+                if PARTS[item:getFullType()] then
+                    context:addOption("Démonter (ferraille + Électricité)", item, dismantle, player)
+                end
+                return
+            elseif string.sub(item:getFullType(), 1, 11) == "LastSignal." then
+                otherOptions(item, player, context)
+                return
             end
-
-            -- Options de test, visibles seulement en mode debug (-debug au lancement).
-            if isDebugEnabled() then
-                local label = LastSignal.debugNetworkDown and "[Test] Rétablir le réseau" or "[Test] Couper le réseau"
-                context:addOption(label, nil, function() LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown end)
-                context:addOption("[Test] Recevoir un SMS", nil, function()
-                    LastSignal.SMS.add(player, "Marc", "Tu as du réseau ? Le relais de Pigtail Road tourne encore.", false)
-                end)
-                context:addOption("[Test] Batterie à 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
-            end
-            return
         end
     end
 end

@@ -23,6 +23,7 @@ local MENU = {
     { label = "Horloge",  app = "clock" },
     { label = "Lampe",    app = "lamp" },
     { label = "Signal",   app = "signal" },
+    { label = "Serpent",  app = "snake" },
     { label = "Réglages", app = "settings" },
     { label = "Éteindre", app = "off" },
 }
@@ -80,10 +81,10 @@ end
 
 -- ---------- Écrans ----------
 local function drawHome(win)
-    local up = LastSignal.isNetworkUp()
-    bars(win, SX + 2, LastSignal.signalBars(), false)
+    local up = LastSignal.isNetworkUp(win.player)
+    bars(win, SX + 2, LastSignal.signalBars(win.player), false)
     bars(win, SX + SW - 2, math.ceil(LastSignal.getBattery(win.phone) * 4), true)
-    line(win, up and "AmeriGlobe" or "Pas de réseau", 0, "center")
+    line(win, up and (LastSignal.networkName(win.player) or "AmeriGlobe") or "Pas de réseau", 0, "center")
     win:text(LastSignal.clockText(), SX + SW / 2, SY + 40, INK, UIFont.Large, "center")
     local unread = LastSignal.SMS.unreadCount(win.player)
     if unread > 0 then line(win, unread .. " message(s)", 4, "center") end
@@ -148,16 +149,32 @@ local function draw(win)
         softLabels(win, win.phone:isActivated() and "Éteindre" or "Allumer", "Retour")
     elseif app == "signal" then
         line(win, "SIGNAL", 0, "center")
-        local b = LastSignal.signalBars()
+        local b = LastSignal.signalBars(win.player)
         if b > 0 then
-            line(win, "Réseau : AmeriGlobe", 1)
+            line(win, "Réseau : " .. (LastSignal.networkName(win.player) or "?"), 1)
             line(win, "Force : " .. string.rep("#", b) .. string.rep(".", 4 - b), 2)
-            line(win, "En service", 3)
         else
-            line(win, "Aucun réseau", 2, "center")
-            line(win, "Antenne : inconnue", 3, "center")
+            line(win, "Aucun réseau", 1)
+        end
+        -- Relais le plus proche : distance et direction (pour aller le réparer).
+        local list = LastSignal.relaysByDistance and LastSignal.relaysByDistance(win.player) or {}
+        if list[1] then
+            local r, d = list[1].r, list[1].d
+            line(win, "Relais :", 3)
+            line(win, LastSignal.distanceText(d) .. " " .. LastSignal.direction(win.player:getX(), win.player:getY(), r.x, r.y), 4)
         end
         softLabels(win, nil, "Retour")
+    elseif app == "snake" then
+        -- Serpent sur l'écran vert : 18 x 10 cases de 10 pixels.
+        if not win.snake then win.snake = LastSignal.Snake.new(18, 10) end
+        local s = win.snake
+        LastSignal.Snake.update(s, win.player)
+        local gx, gy = SX + 3, SY + 24
+        win:rect(gx - 1, gy - 1, 182, 102, INK, 0.15)
+        if s.food then win:rect(gx + s.food.x * 10 + 3, gy + s.food.y * 10 + 3, 4, 4, INK) end
+        for _, c in ipairs(s.cells) do win:rect(gx + c.x * 10 + 1, gy + c.y * 10 + 1, 8, 8, INK) end
+        line(win, "SERPENT  " .. s.score, 0, "center")
+        softLabels(win, s.alive and nil or "Rejouer", "Retour")
     elseif app == "settings" then
         local s = win:settings()
         list(win, "RÉGLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
@@ -216,6 +233,8 @@ function Nokia.softLeft(win)
         if name then win:writeTo(name) end
     elseif app == "lamp" then
         win:toggleLamp()
+    elseif app == "snake" then
+        if win.snake and not win.snake.alive then win.snake = LastSignal.Snake.new(18, 10) end
     elseif app == "settings" then
         if win.sel == 1 then win:toggleSilent() end
     end
@@ -230,6 +249,11 @@ function Nokia.softRight(win)
 end
 
 function Nokia.key(win, key)
+    -- Dans le Serpent : 2 = haut, 8 = bas, 4 = gauche, 6 = droite.
+    if win.app == "snake" and win.snake then
+        local dirs = { ["2"] = "N", ["8"] = "S", ["4"] = "O", ["6"] = "E" }
+        if dirs[key] then LastSignal.Snake.turn(win.snake, dirs[key]) return end
+    end
     if key == "2" then
         win.sel = math.max(1, win.sel - 1)
     elseif key == "8" then

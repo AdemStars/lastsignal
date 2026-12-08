@@ -9,8 +9,13 @@ local function drainPhones()
     for _, phone in ipairs(LastSignal.findPhones(player)) do
         local data = phone:getModData()
         local info = LastSignal.getModel(phone)
+        local settings = LastSignal.getSettings(phone)
         local drain = LastSignal.DRAIN_STANDBY
-        if data.screenOn then drain = drain + info.screenDrain end
+        if settings.airplane then drain = drain / 2 end
+        if data.screenOn then
+            -- Économie d'énergie : l'écran consomme deux fois moins.
+            drain = drain + (settings.saver and info.screenDrain / 2 or info.screenDrain)
+        end
         if phone:isActivated() then drain = drain + LastSignal.DRAIN_LAMP_ON end
 
         LastSignal.setBattery(phone, LastSignal.getBattery(phone) - drain)
@@ -24,3 +29,21 @@ local function drainPhones()
 end
 
 Events.EveryOneMinute.Add(drainPhones)
+
+-- Réveil : à l'heure choisie, le téléphone sonne et réveille le personnage s'il dort.
+local function checkAlarms()
+    local player = getPlayer()
+    if not player then return end
+    local gt = getGameTime()
+    for _, phone in ipairs(LastSignal.findPhones(player)) do
+        local s = LastSignal.getSettings(phone)
+        if s.alarmOn and LastSignal.getBattery(phone) > 0
+            and gt:getHour() == (s.alarmH or 6) and gt:getMinutes() == (s.alarmM or 30) then
+            if player:isAsleep() then pcall(function() player:forceAwake() end) end
+            if not s.silent then getSoundManager():playUISound("UIToggleTickBox") end
+            LastSignal.notify(player, "Réveil ! " .. LastSignal.clockText())
+            return
+        end
+    end
+end
+Events.EveryOneMinute.Add(checkAlarms)

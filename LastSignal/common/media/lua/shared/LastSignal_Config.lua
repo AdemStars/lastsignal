@@ -47,9 +47,15 @@ function LastSignal.getBattery(phone)
     return data.battery
 end
 
+-- Usure : la batterie perd un peu de capacité à chaque recharge complète (minimum 60 %).
+function LastSignal.getCapacity(item)
+    return item:getModData().capacity or 1.0
+end
+
 function LastSignal.setBattery(phone, value)
+    local cap = LastSignal.getCapacity(phone)
     if value < 0 then value = 0 end
-    if value > 1 then value = 1 end
+    if value > cap then value = cap end
     phone:getModData().battery = value
 end
 
@@ -69,6 +75,83 @@ function LastSignal.getSettings(phone)
     if data.volume == nil then data.volume = 0.6 end
     if data.silent == nil then data.silent = false end
     return data
+end
+
+-- ===================== OUTILS =====================
+
+-- Lance une fonction "sans planter" : si une fonction du jeu a changé de nom entre deux
+-- versions, on récupère false au lieu d'une erreur rouge.
+function LastSignal.try(fn, ...)
+    local ok, result = pcall(fn, ...)
+    if ok then return result end
+    return nil
+end
+
+-- Options de la partie (menu "Options de bac à sable"). Valeurs par défaut si absentes.
+function LastSignal.option(name, default)
+    local vars = SandboxVars and SandboxVars.LastSignal
+    if vars and vars[name] ~= nil then return vars[name] end
+    return default
+end
+
+-- Heures de jeu écoulées depuis le début du monde.
+function LastSignal.hours()
+    return getGameTime():getWorldAgeHours()
+end
+
+-- Distance entre deux points (en cases, 1 case = environ 1 mètre).
+function LastSignal.distance(x1, y1, x2, y2)
+    return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
+end
+
+-- Direction (N, NE, E...) pour aller de (x1, y1) vers (x2, y2). Dans le jeu, le nord est vers y négatif.
+local DIRS = { "E", "SE", "S", "SO", "O", "NO", "N", "NE" }
+-- atan2 existe dans le Lua du jeu (Kahlua) ; repli au cas où.
+LastSignal.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
+function LastSignal.direction(x1, y1, x2, y2)
+    local angle = LastSignal.atan2(y2 - y1, x2 - x1)
+    local index = math.floor((angle / (2 * math.pi)) * 8 + 0.5) % 8
+    return DIRS[index + 1]
+end
+
+function LastSignal.distanceText(d)
+    if d < 1000 then return math.floor(d) .. " m" end
+    return string.format("%.1f km", d / 1000)
+end
+
+-- Gagner de l'XP dans une compétence (le nom de la fonction a changé avec la Build 42).
+function LastSignal.addXP(player, perk, amount)
+    if addXp and pcall(addXp, player, perk, amount) then return end
+    pcall(function() player:getXp():AddXP(perk, amount) end)
+end
+
+-- Faire baisser l'ennui (et un peu la tristesse). amount : environ 0 à 100.
+function LastSignal.reduceBoredom(player, amount)
+    local stats = player:getStats()
+    if CharacterStat and pcall(function()
+        stats:remove(CharacterStat.BOREDOM, amount)
+        stats:remove(CharacterStat.UNHAPPINESS, amount / 2)
+    end) then return end
+    pcall(function()
+        local bd = player:getBodyDamage()
+        bd:setBoredomLevel(math.max(0, bd:getBoredomLevel() - amount))
+        bd:setUnhappynessLevel(math.max(0, bd:getUnhappynessLevel() - amount / 2))
+    end)
+end
+
+-- Niveau d'une compétence (0 à 10).
+function LastSignal.perkLevel(player, perk)
+    return LastSignal.try(function() return player:getPerkLevel(perk) end) or 0
+end
+
+-- Nom du joueur tel qu'il apparaît chez les autres.
+function LastSignal.playerName(player)
+    local name = player:getUsername()
+    if not name or name == "" then
+        name = player:getDescriptor():getForename() .. " " .. player:getDescriptor():getSurname()
+    end
+    return name
 end
 
 -- Petit outil : "07" au lieu de "7" pour l'affichage de l'heure.
@@ -102,25 +185,6 @@ end
 
 function LastSignal.survivalDays()
     return math.floor(getGameTime():getWorldAgeHours() / 24)
-end
-
--- ===================== RÉSEAU AMERIGLOBE =====================
--- Le réseau marche au début, puis tombe en panne au bout de quelques jours.
--- Plus tard, les joueurs pourront le réparer avec les antennes relais.
-LastSignal.NETWORK_CUT_DAYS = 4   -- le réseau tombe après 4 jours de jeu
-
--- Le réseau marche-t-il en ce moment ?
-function LastSignal.isNetworkUp()
-    -- En mode debug, on peut forcer la panne pour tester (menu clic droit).
-    if LastSignal.debugNetworkDown then return false end
-    return getGameTime():getWorldAgeHours() / 24 < LastSignal.NETWORK_CUT_DAYS
-end
-
--- Nombre de barres de réseau (0 à 4). Ça varie un peu avec l'heure, comme en vrai.
-function LastSignal.signalBars()
-    if not LastSignal.isNetworkUp() then return 0 end
-    local hour = getGameTime():getHour()
-    return 2 + (hour % 3)
 end
 
 -- Découpe un texte en lignes courtes pour qu'il tienne sur l'écran.

@@ -1,28 +1,81 @@
--- Last Signal : où trouver les téléphones et les chargeurs dans le monde.
--- Chaque ligne ajoute un objet dans un type de meuble (tiroirs de chambre, bureaux, magasins...).
+-- Last Signal : où trouver les objets du mod dans le monde.
+-- Chaque ligne ajoute des objets dans un type de meuble (tiroirs de chambre, bureaux, magasins...).
 -- Le nombre est la chance d'apparition (plus il est grand, plus c'est fréquent).
+-- Options de partie (sandbox) prises en compte :
+--   "Époque stricte 1993" : pas d'iPhone, de Pixel Phone ni de Flipper Zero.
+--   "Multiplicateur de butin" : multiplie toutes les chances (0 = rien dans le monde).
 require "Items/ProceduralDistributions"
 
+local PHONES = { "LastSignal.Nokia2110", 2, "LastSignal.IPhone", 1.5, "LastSignal.PixelPhone", 1.5, "LastSignal.PhoneCharger", 3, "LastSignal.Earphones", 1.5 }
+
+local BOOKS = {}
+for _, b in ipairs({ "Carpentry", "Cooking", "Farming", "FirstAid", "Electricity", "Mechanics",
+                     "Tailoring", "Fishing", "Trapping", "Foraging", "Metalwork" }) do
+    table.insert(BOOKS, "LastSignal.AudioBook_" .. b)
+    table.insert(BOOKS, 0.6)
+end
+
 local LOOT = {
-    { "BedroomDresser",      "LastSignal.Nokia2110", 2,   "LastSignal.IPhone", 1.5, "LastSignal.PixelPhone", 1.5, "LastSignal.PhoneCharger", 3 },
-    { "BedroomSideTable",    "LastSignal.Nokia2110", 2,   "LastSignal.IPhone", 1.5, "LastSignal.PixelPhone", 1.5, "LastSignal.PhoneCharger", 3 },
-    { "LivingRoomSideTable", "LastSignal.Nokia2110", 1,   "LastSignal.IPhone", 0.8, "LastSignal.PixelPhone", 0.8, "LastSignal.PhoneCharger", 2 },
-    { "DeskGeneric",         "LastSignal.Nokia2110", 1.5, "LastSignal.IPhone", 1,   "LastSignal.PixelPhone", 1,   "LastSignal.PhoneCharger", 2 },
-    { "OfficeDesk",          "LastSignal.Nokia2110", 2,   "LastSignal.IPhone", 1.5, "LastSignal.PixelPhone", 1.5, "LastSignal.PhoneCharger", 3 },
-    { "OfficeDeskHome",      "LastSignal.Nokia2110", 2,   "LastSignal.IPhone", 1.5, "LastSignal.PixelPhone", 1.5, "LastSignal.PhoneCharger", 3 },
-    { "ElectronicStoreMisc", "LastSignal.Nokia2110", 8,   "LastSignal.IPhone", 6,   "LastSignal.PixelPhone", 6,   "LastSignal.PhoneCharger", 10 },
-    { "CrateElectronics",    "LastSignal.Nokia2110", 6,   "LastSignal.IPhone", 4,   "LastSignal.PixelPhone", 4,   "LastSignal.PhoneCharger", 8 },
+    -- Maisons
+    { "BedroomDresser",      PHONES },
+    { "BedroomSideTable",    PHONES, { "LastSignal.AudioBook_Cooking", 0.5, "LastSignal.AudioBook_Farming", 0.5 } },
+    { "LivingRoomSideTable", { "LastSignal.Nokia2110", 1, "LastSignal.IPhone", 0.8, "LastSignal.PixelPhone", 0.8, "LastSignal.PhoneCharger", 2 } },
+    { "LivingRoomShelf",     BOOKS },
+    { "DeskGeneric",         { "LastSignal.Nokia2110", 1.5, "LastSignal.IPhone", 1, "LastSignal.PixelPhone", 1, "LastSignal.PhoneCharger", 2, "LastSignal.Earphones", 1 } },
+    { "OfficeDesk",          PHONES },
+    { "OfficeDeskHome",      PHONES, { "LastSignal.SmartPlug", 0.5 } },
+    -- Livres audio : librairies et bibliothèques
+    { "BookstoreBooks",      BOOKS },
+    { "LibraryBooks",        BOOKS },
+    { "CrateBooks",          BOOKS },
+    -- Magasins et caisses d'électronique
+    { "ElectronicStoreMisc", { "LastSignal.Nokia2110", 8, "LastSignal.IPhone", 6, "LastSignal.PixelPhone", 6, "LastSignal.PhoneCharger", 10,
+                               "LastSignal.Earphones", 8, "LastSignal.CrankCharger", 3, "LastSignal.MotionSensor", 3, "LastSignal.SmartPlug", 4,
+                               "LastSignal.GPSTracker", 1.5, "LastSignal.PrivateRelay", 1, "LastSignal.Jammer", 0.5, "LastSignal.FlipperZero", 0.3 } },
+    { "CrateElectronics",    { "LastSignal.Nokia2110", 6, "LastSignal.IPhone", 4, "LastSignal.PixelPhone", 4, "LastSignal.PhoneCharger", 8,
+                               "LastSignal.Earphones", 5, "LastSignal.CrankCharger", 2, "LastSignal.MotionSensor", 2, "LastSignal.SmartPlug", 3,
+                               "LastSignal.GPSTracker", 1, "LastSignal.PrivateRelay", 0.8, "LastSignal.Jammer", 0.4, "LastSignal.FlipperZero", 0.2 } },
+    -- Camping, outils, armée, police
+    { "CampingStoreGear",    { "LastSignal.CrankCharger", 4, "LastSignal.PrivateRelay", 1 } },
+    { "GarageTools",         { "LastSignal.CrankCharger", 1, "LastSignal.GPSTracker", 0.5 } },
+    { "ArmyStorageElectronics", { "LastSignal.PrivateRelay", 3, "LastSignal.Jammer", 2, "LastSignal.CrankCharger", 3 } },
+    { "PoliceStorageGuns",   { "LastSignal.GPSTracker", 1, "LastSignal.Jammer", 0.5 } },
+    { "SecurityLockers",     { "LastSignal.MotionSensor", 3, "LastSignal.Nokia2110", 1 } },
 }
 
-local found = {}
-for _, row in ipairs(LOOT) do
-    local list = ProceduralDistributions.list[row[1]]
-    if list and list.items then
-        for i = 2, #row, 2 do
-            table.insert(list.items, row[i])
-            table.insert(list.items, row[i + 1])
-        end
-        table.insert(found, row[1])
+-- Objets impossibles en 1993 (retirés si l'option "Époque stricte" est cochée).
+local MODERN = { ["LastSignal.IPhone"] = true, ["LastSignal.PixelPhone"] = true, ["LastSignal.FlipperZero"] = true }
+
+local function addLoot()
+    local vars = SandboxVars and SandboxVars.LastSignal
+    local strict = vars and vars.StrictEra == true
+    local mult = (vars and vars.LootMultiplier) or 1.0
+    if mult <= 0 then
+        print("[LastSignal] Multiplicateur de butin à 0 : aucun objet ajouté.")
+        return
     end
+    local found = {}
+    for _, row in ipairs(LOOT) do
+        local list = ProceduralDistributions.list[row[1]]
+        if list and list.items then
+            for r = 2, #row do
+                local entries = row[r]
+                for i = 1, #entries, 2 do
+                    if not (strict and MODERN[entries[i]]) then
+                        table.insert(list.items, entries[i])
+                        table.insert(list.items, entries[i + 1] * mult)
+                    end
+                end
+            end
+            table.insert(found, row[1])
+        end
+    end
+    print("[LastSignal] Butin ajouté dans : " .. table.concat(found, ", ") .. (strict and " (époque stricte 1993)" or ""))
 end
-print("[LastSignal] Butin ajouté dans : " .. table.concat(found, ", "))
+
+-- Les options de partie ne sont connues qu'au moment de la fusion des listes de butin.
+if Events.OnPreDistributionMerge then
+    Events.OnPreDistributionMerge.Add(addLoot)
+else
+    addLoot()
+end
