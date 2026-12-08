@@ -174,8 +174,53 @@ function LS_Phone:toggleSilent()
 end
 
 -- ---------- Boucle d'affichage ----------
+-- ---------- Animation : le téléphone monte du bas de l'écran, et redescend quand on le range ----------
+local SLIDE_MS = 260
+
+local function easeOut(t)
+    return 1 - (1 - t) * (1 - t) * (1 - t)
+end
+
+function LS_Phone:slideIn(targetY)
+    self.slideToY = targetY
+    self.slideDist = getCore():getScreenHeight() - targetY + 20
+    self.sliding = "in"
+    self.slideStart = getTimestampMs()
+    self:setY(targetY + self.slideDist)
+end
+
+-- Ranger le téléphone : il redescend, puis la fenêtre se ferme.
+function LS_Phone:slideAway()
+    if self.sliding == "out" then return end
+    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
+    self.sliding = "out"
+    self.slideStart = getTimestampMs()
+    self.slideFromY = self:getY()
+    self.slideDist = getCore():getScreenHeight() - self.slideFromY + 20
+    getSoundManager():playUISound("UIToggleTickBox")
+end
+
+-- Renvoie true si la fenêtre vient d'être fermée.
+function LS_Phone:updateSlide()
+    if not self.sliding then return false end
+    local t = math.min(1, (getTimestampMs() - (self.slideStart or 0)) / SLIDE_MS)
+    local e = easeOut(t)
+    if self.sliding == "in" then
+        self:setY(self.slideToY + (1 - e) * self.slideDist)
+        if t >= 1 then self.sliding = nil end
+    else
+        self:setY(self.slideFromY + e * self.slideDist)
+        if t >= 1 then
+            self:close()
+            return true
+        end
+    end
+    return false
+end
+
 function LS_Phone:prerender()
     self.zones = {}
+    if self:updateSlide() then return end
     -- Téléphone vide ou plus dans l'inventaire : on ferme.
     if LastSignal.getBattery(self.phone) <= 0 or not self.player:getInventory():containsRecursive(self.phone) then
         self:close()
@@ -243,12 +288,16 @@ function LastSignal.openPhone(phone, player)
     if LastSignal.SMS and LastSignal.SMS.fetch then LastSignal.SMS.fetch(player) end
     local ui = LastSignal.UI[info.model]
     phone:getModData().screenOn = true
-    local x = getCore():getScreenWidth() - ui.width - 60
-    local y = math.max(20, (getCore():getScreenHeight() - ui.height) / 2)
+    phone:getModData().lastOpen = LastSignal.hours()
+    -- En bas à gauche de l'écran, comme un téléphone qu'on sort de sa poche.
+    local x = 70
+    local y = math.max(10, getCore():getScreenHeight() - ui.height - 24)
     local win = LS_Phone:new(x, y, phone, player, info.model)
     -- Code de verrouillage (smartphones) : on commence par l'écran verrouillé.
     if info.model ~= "nokia" and LastSignal.getSettings(phone).code then win.app = "lock" end
     win:initialise()
     win:addToUIManager()
+    win:slideIn(y)
+    getSoundManager():playUISound("UIToggleTickBox")
     LastSignal.window = win
 end

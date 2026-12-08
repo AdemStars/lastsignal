@@ -50,6 +50,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 9 | Clic droit sur un camion de télévision (van avec parabole) | « Déployer l'antenne (relais mobile) » : réseau à 1,2 km tant que le moteur tourne ou que la batterie tient. Le relais s'arrête si le camion bouge |
 | 9 | Clic droit près d'un relais > « Panneau du relais » | Baie télécom avec voyants (courant, signal, alarme, accès privé), interrupteur Marche/Arrêt et 5 touches : État, Réglages (puissance faible / normale / forte, renommer), Accès (mot de passe, membres, admin, pare-feu), Journal, Entretien (réparer, vérifier le courant, démonter). Celui qui répare un relais en devient responsable |
 | 9 | App Mes antennes (iPhone, Pixel) ; console de l'ordinateur | Toucher un relais que tu gères ouvre son panneau à distance (il faut du réseau) |
+| 9 | Flèche du haut (touche à changer dans Options > Mods > Last Signal) | Le téléphone monte en bas à gauche de l'écran ; la même touche le range (il redescend). Le bouton de verrouillage et « Éteindre » le rangent aussi |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
