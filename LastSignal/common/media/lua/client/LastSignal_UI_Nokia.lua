@@ -1,0 +1,244 @@
+-- Last Signal : l'interface du Nokia 2110 (écran vert, menus en liste, clavier).
+-- Navigation comme sur le vrai : touche de gauche = Choisir, touche de droite = Retour,
+-- 2 et 8 = monter / descendre, 5 = valider, les chiffres = accès direct dans le menu.
+require "LastSignal_PhoneUI"
+
+local INK    = { r = 0.10, g = 0.16, b = 0.06 }   -- texte de l'écran
+local SCREEN = { r = 0.62, g = 0.75, b = 0.42 }   -- vert de l'écran
+local WHITE  = { r = 1, g = 1, b = 1 }
+
+-- Zone d'affichage à l'intérieur de l'écran vert (coordonnées de la fenêtre).
+local SX, SY, SW, SH = 32, 116, 186, 164
+local LINE = 21
+
+-- Positions des touches dessinées sur l'image nokia_body.png
+local SOFT_L = { x = 55, y = 306, w = 64, h = 26 }
+local SOFT_R = { x = 131, y = 306, w = 64, h = 26 }
+local KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" }
+local KEY_W, KEY_H, KEY_GAP, KEY_X, KEY_Y = 61.3, 30, 9, 24, 350
+
+local MENU = {
+    { label = "Messages", app = "messages" },
+    { label = "Noms",     app = "contacts" },
+    { label = "Horloge",  app = "clock" },
+    { label = "Lampe",    app = "lamp" },
+    { label = "Signal",   app = "signal" },
+    { label = "Réglages", app = "settings" },
+    { label = "Éteindre", app = "off" },
+}
+
+local Nokia = { width = 250, height = 640 }
+LastSignal.UI.nokia = Nokia
+
+-- ---------- Petits outils ----------
+local function line(win, str, n, align)
+    local y = SY + 4 + n * LINE
+    if align == "center" then
+        win:text(str, SX + SW / 2, y, INK, UIFont.Medium, "center")
+    else
+        win:text(str, SX + 4, y, INK, UIFont.Medium)
+    end
+end
+
+-- Ligne sélectionnée : fond foncé, texte vert (comme l'écran inversé du Nokia).
+local function selectedLine(win, str, n)
+    local y = SY + 4 + n * LINE
+    win:rect(SX, y - 1, SW, LINE, INK)
+    win:text(str, SX + 4, y, SCREEN, UIFont.Medium)
+end
+
+local function softLabels(win, left, right)
+    local y = SY + SH - LINE
+    if left then win:text(left, SX + 4, y, INK, UIFont.Medium) end
+    if right then win:text(right, SX + SW - 4, y, INK, UIFont.Medium, "right") end
+end
+
+-- Liste avec défilement : 5 lignes visibles sous le titre.
+local function list(win, title, items, emptyText)
+    line(win, title, 0, "center")
+    if #items == 0 then
+        line(win, emptyText or "(vide)", 2, "center")
+        return
+    end
+    if win.sel > #items then win.sel = #items end
+    local first = math.max(1, math.min(win.sel - 2, #items - 4))
+    for i = first, math.min(#items, first + 4) do
+        local n = i - first + 1
+        if i == win.sel then selectedLine(win, items[i], n) else line(win, items[i], n) end
+    end
+end
+
+-- Barres verticales (réseau à gauche, batterie à droite), comme sur l'écran du 2110.
+local function bars(win, x, count, alignRight)
+    for i = 1, 4 do
+        local w = 4 + i * 3
+        local y = SY + 90 - i * 8
+        local bx = alignRight and (x - w) or x
+        if i <= count then win:rect(bx, y, w, 5, INK) end
+    end
+end
+
+-- ---------- Écrans ----------
+local function drawHome(win)
+    local up = LastSignal.isNetworkUp()
+    bars(win, SX + 2, LastSignal.signalBars(), false)
+    bars(win, SX + SW - 2, math.ceil(LastSignal.getBattery(win.phone) * 4), true)
+    line(win, up and "AmeriGlobe" or "Pas de réseau", 0, "center")
+    win:text(LastSignal.clockText(), SX + SW / 2, SY + 40, INK, UIFont.Large, "center")
+    local unread = LastSignal.SMS.unreadCount(win.player)
+    if unread > 0 then line(win, unread .. " message(s)", 4, "center") end
+    softLabels(win, "Menu", "Noms")
+end
+
+local function menuItems()
+    local t = {}
+    for i, m in ipairs(MENU) do t[i] = i .. " " .. m.label end
+    return t
+end
+
+local function conversations(win)
+    return LastSignal.SMS.conversations(win.player)
+end
+
+local function draw(win)
+    -- Le corps du téléphone (image) puis l'écran.
+    win:img("nokia_body", 0, 0, Nokia.width, Nokia.height)
+
+    local app = win.app
+    if app == "home" then
+        drawHome(win)
+    elseif app == "menu" then
+        list(win, "MENU", menuItems())
+        softLabels(win, "Choisir", "Retour")
+    elseif app == "messages" then
+        local items = {}
+        for i, c in ipairs(conversations(win)) do
+            items[i] = c.name .. (c.unread > 0 and (" (" .. c.unread .. ")") or "")
+        end
+        list(win, "MESSAGES", items, "Aucun message")
+        softLabels(win, #items > 0 and "Lire" or nil, "Retour")
+    elseif app == "read" then
+        -- Texte de la conversation, du plus ancien au plus récent, en lignes courtes.
+        local lines = {}
+        for _, m in ipairs(LastSignal.SMS.thread(win.player, win.contact)) do
+            table.insert(lines, m.me and "> Moi :" or (m.c .. " :"))
+            for _, l in ipairs(win:wrap(m.x, UIFont.Medium, SW - 8)) do table.insert(lines, l) end
+        end
+        local maxFirst = math.max(1, #lines - 5)
+        if win.sel > maxFirst then win.sel = maxFirst end
+        for i = 0, 5 do
+            local l = lines[win.sel + i]
+            if l then line(win, l, i) end
+        end
+        softLabels(win, "Répondre", "Retour")
+    elseif app == "contacts" then
+        list(win, "NOMS", LastSignal.SMS.contacts(win.player))
+        softLabels(win, "Écrire", "Retour")
+    elseif app == "clock" then
+        local gt = getGameTime()
+        line(win, "HORLOGE", 0, "center")
+        win:text(LastSignal.clockText(), SX + SW / 2, SY + 30, INK, UIFont.Large, "center")
+        line(win, LastSignal.twoDigits(gt:getDay() + 1) .. "/" .. LastSignal.twoDigits(gt:getMonth() + 1)
+            .. "/" .. gt:getYear(), 3, "center")
+        line(win, "Jour de survie " .. LastSignal.survivalDays(), 4, "center")
+        softLabels(win, nil, "Retour")
+    elseif app == "lamp" then
+        line(win, "LAMPE", 0, "center")
+        line(win, win.phone:isActivated() and "Allumée" or "Éteinte", 2, "center")
+        softLabels(win, win.phone:isActivated() and "Éteindre" or "Allumer", "Retour")
+    elseif app == "signal" then
+        line(win, "SIGNAL", 0, "center")
+        local b = LastSignal.signalBars()
+        if b > 0 then
+            line(win, "Réseau : AmeriGlobe", 1)
+            line(win, "Force : " .. string.rep("#", b) .. string.rep(".", 4 - b), 2)
+            line(win, "En service", 3)
+        else
+            line(win, "Aucun réseau", 2, "center")
+            line(win, "Antenne : inconnue", 3, "center")
+        end
+        softLabels(win, nil, "Retour")
+    elseif app == "settings" then
+        local s = win:settings()
+        list(win, "RÉGLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
+            "Batterie : " .. math.floor(LastSignal.getBattery(win.phone) * 100) .. " %" })
+        softLabels(win, "Changer", "Retour")
+    end
+
+    local toast = win:currentToast()
+    if toast then
+        win:rect(SX, SY + SH / 2 - 14, SW, 28, INK)
+        win:text(toast, SX + SW / 2, SY + SH / 2 - 10, SCREEN, UIFont.Medium, "center")
+    end
+
+    -- Zones cliquables : les deux touches du haut et le clavier.
+    win:zone(SOFT_L.x, SOFT_L.y, SOFT_L.w, SOFT_L.h, Nokia.softLeft)
+    win:zone(SOFT_R.x, SOFT_R.y, SOFT_R.w, SOFT_R.h, Nokia.softRight)
+    for i, key in ipairs(KEYS) do
+        local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+        win:zone(KEY_X + col * (KEY_W + KEY_GAP), KEY_Y + row * (KEY_H + KEY_GAP), KEY_W, KEY_H, Nokia.key, key)
+    end
+
+    -- Touche enfoncée : petit éclair blanc.
+    if win.pressed and getTimestampMs() < (win.pressedUntil or 0) then
+        local z = win.pressed
+        if z.y >= SOFT_L.y then win:rect(z.x, z.y, z.w, z.h, WHITE, 0.25) end
+    end
+end
+Nokia.draw = draw
+
+-- ---------- Touches ----------
+local function openMenuEntry(win, index)
+    local entry = MENU[index]
+    if not entry then return end
+    if entry.app == "off" then win:close() return end
+    win:open(entry.app)
+end
+
+function Nokia.softLeft(win)
+    local app = win.app
+    if app == "home" then
+        win:open("menu")
+    elseif app == "menu" then
+        openMenuEntry(win, win.sel)
+    elseif app == "messages" then
+        local conv = conversations(win)[win.sel]
+        if conv then
+            win.contact = conv.name
+            LastSignal.SMS.markRead(win.player, conv.name)
+            win:open("read")
+            win.sel = 99999 -- on commence en bas (messages les plus récents)
+        end
+    elseif app == "read" then
+        win:writeTo(win.contact)
+    elseif app == "contacts" then
+        local name = LastSignal.SMS.contacts(win.player)[win.sel]
+        if name then win:writeTo(name) end
+    elseif app == "lamp" then
+        win:toggleLamp()
+    elseif app == "settings" then
+        if win.sel == 1 then win:toggleSilent() end
+    end
+end
+
+function Nokia.softRight(win)
+    if win.app == "home" then
+        win:open("contacts")
+    else
+        win:back()
+    end
+end
+
+function Nokia.key(win, key)
+    if key == "2" then
+        win.sel = math.max(1, win.sel - 1)
+    elseif key == "8" then
+        win.sel = win.sel + 1
+    elseif key == "5" then
+        Nokia.softLeft(win)
+    elseif key == "*" then
+        win:toggleLamp()
+    elseif win.app == "menu" and tonumber(key) then
+        openMenuEntry(win, tonumber(key))
+    end
+end

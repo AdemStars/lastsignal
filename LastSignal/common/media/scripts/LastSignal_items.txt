@@ -22,6 +22,39 @@ module LastSignal
         TorchDot = 0.9,
     }
 
+    /* Les smartphones : à peine plus rares que le Nokia. Dessins originaux, sans logo. */
+    item IPhone
+    {
+        DisplayName = iPhone,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.2,
+        Icon = IPhone,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 0.9,
+        LightDistance = 12,
+        TorchCone = TRUE,
+        TorchDot = 0.9,
+    }
+
+    item PixelPhone
+    {
+        DisplayName = Pixel Phone,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.2,
+        Icon = PixelPhone,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 0.9,
+        LightDistance = 12,
+        TorchCone = TRUE,
+        TorchDot = 0.9,
+    }
+
     /* Le chargeur : il faut l'avoir sur soi et être dans un endroit avec de l'électricité. */
     item PhoneCharger
     {

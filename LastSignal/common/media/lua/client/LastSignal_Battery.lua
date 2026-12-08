@@ -1,22 +1,19 @@
--- Last Signal : la batterie se vide toutes les minutes de jeu.
+-- Last Signal : la batterie des téléphones se vide toutes les minutes de jeu.
 require "LastSignal_Config"
 
 local function drainPhones()
     local player = getPlayer()
     if not player then return end
 
-    -- On cherche tous les téléphones dans l'inventaire (y compris dans les sacs).
-    local phones = player:getInventory():getAllTypeRecurse(LastSignal.PHONE_TYPE)
-    for i = 0, phones:size() - 1 do
-        local phone = phones:get(i)
+    -- Tous nos téléphones dans l'inventaire (y compris dans les sacs).
+    for _, phone in ipairs(LastSignal.findPhones(player)) do
         local data = phone:getModData()
-        local battery = LastSignal.getBattery(phone)
-
+        local info = LastSignal.getModel(phone)
         local drain = LastSignal.DRAIN_STANDBY
-        if data.screenOn then drain = drain + LastSignal.DRAIN_SCREEN_ON end
+        if data.screenOn then drain = drain + info.screenDrain end
         if phone:isActivated() then drain = drain + LastSignal.DRAIN_LAMP_ON end
 
-        LastSignal.setBattery(phone, battery - drain)
+        LastSignal.setBattery(phone, LastSignal.getBattery(phone) - drain)
 
         -- Batterie vide : tout s'éteint.
         if LastSignal.getBattery(phone) <= 0 then

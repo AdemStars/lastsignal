@@ -1,145 +1,250 @@
--- Last Signal : la fenêtre du téléphone (style Nokia 2110, dessinée par nous).
+-- Last Signal : la fenêtre commune aux trois téléphones.
+-- Chaque modèle (Nokia, iPhone, Pixel) a son propre fichier de dessin :
+--   LastSignal_UI_Nokia.lua et LastSignal_UI_Smartphone.lua
+-- Ce fichier-ci gère ce qui est pareil partout : ouvrir/fermer, les clics,
+-- la lampe, l'écriture d'un SMS, les petits messages en bas de l'écran.
 require "ISUI/ISPanel"
-require "ISUI/ISButton"
-require "LastSignal_Config"
+require "ISUI/ISTextBox"
 require "TimedActions/ISTimedActionQueue"
 require "TimedActions/ISEquipWeaponAction"
+require "LastSignal_Config"
+require "LastSignal_SMS"
 
-LS_PhoneWindow = ISPanel:derive("LS_PhoneWindow")
+LS_Phone = ISPanel:derive("LS_Phone")
 
--- Couleurs (rouge, vert, bleu entre 0 et 1)
-local BODY   = { r = 0.13, g = 0.14, b = 0.16 }  -- coque gris foncé
-local SCREEN = { r = 0.55, g = 0.70, b = 0.35 }  -- écran vert rétroéclairé
-local INK    = { r = 0.10, g = 0.16, b = 0.08 }  -- texte de l'écran
+-- Les "dessinateurs" de chaque modèle s'enregistrent ici : LastSignal.UI.nokia, .iphone, .pixel
+LastSignal.UI = LastSignal.UI or {}
 
-local SCREEN_X, SCREEN_Y, SCREEN_W, SCREEN_H = 20, 50, 180, 150
+-- ---------- Images ----------
+local texCache = {}
+function LastSignal.tex(name)
+    local t = texCache[name]
+    if t == nil then
+        t = getTexture("media/ui/LastSignal/" .. name .. ".png") or false
+        texCache[name] = t
+    end
+    return t or nil
+end
 
-function LS_PhoneWindow:new(x, y, phone, player)
-    local o = ISPanel.new(self, x, y, 220, 380)
+-- ---------- Création ----------
+function LS_Phone:new(x, y, phone, player, model)
+    local ui = LastSignal.UI[model]
+    local o = ISPanel.new(self, x, y, ui.width, ui.height)
     o.phone = phone
     o.player = player
-    o.app = "home"         -- l'écran affiché : "home", "clock" ou "lamp"
-    o.moveWithMouse = true -- on peut déplacer la fenêtre à la souris
+    o.model = model
+    o.ui = ui
+    o.app = "home"     -- l'application affichée
+    o.history = {}     -- pour le bouton retour
+    o.sel = 1          -- ligne sélectionnée (menus du Nokia)
+    o.scroll = 0       -- défilement des listes
+    o.contact = nil    -- conversation ouverte
+    o.zones = {}       -- zones cliquables, recalculées à chaque image
+    o.moveWithMouse = true
     o.background = false
     return o
 end
 
-function LS_PhoneWindow:createChildren()
-    ISPanel.createChildren(self)
-    local y = 215
-    self.btnClock = ISButton:new(20, y, 85, 28, "Horloge", self, LS_PhoneWindow.onClock)
-    self.btnLamp  = ISButton:new(115, y, 85, 28, "Lampe", self, LS_PhoneWindow.onLamp)
-    self.btnBack  = ISButton:new(20, y + 38, 85, 28, "Retour", self, LS_PhoneWindow.onBack)
-    self.btnOff   = ISButton:new(115, y + 38, 85, 28, "Éteindre", self, LS_PhoneWindow.onPowerOff)
-    for _, b in ipairs({ self.btnClock, self.btnLamp, self.btnBack, self.btnOff }) do
-        b:initialise()
-        self:addChild(b)
-    end
+-- ---------- Outils de dessin (utilisés par les fichiers de chaque modèle) ----------
+function LS_Phone:img(name, x, y, w, h, alpha)
+    local t = LastSignal.tex(name)
+    if not t then return end
+    self:drawTextureScaled(t, x, y, w or t:getWidth(), h or t:getHeight(), alpha or 1, 1, 1, 1)
 end
 
--- Dessin de la coque et de l'écran, appelé à chaque image.
-function LS_PhoneWindow:prerender()
-    self:drawRect(0, 0, self.width, self.height, 1, BODY.r, BODY.g, BODY.b)
-    self:drawRectBorder(0, 0, self.width, self.height, 1, 0.3, 0.3, 0.3)
-    self:drawTextCentre("LAST SIGNAL", self.width / 2, 18, 0.7, 0.7, 0.7, 1, UIFont.Small)
-    self:drawRect(SCREEN_X, SCREEN_Y, SCREEN_W, SCREEN_H, 1, SCREEN.r, SCREEN.g, SCREEN.b)
+function LS_Phone:rect(x, y, w, h, c, alpha)
+    self:drawRect(x, y, w, h, alpha or c.a or 1, c.r, c.g, c.b)
 end
 
-local function screenText(self, text, line, centre)
-    local y = SCREEN_Y + 8 + line * 18
-    if centre then
-        self:drawTextCentre(text, SCREEN_X + SCREEN_W / 2, y, INK.r, INK.g, INK.b, 1, UIFont.Small)
+-- align : "left" (par défaut), "center" ou "right"
+function LS_Phone:text(str, x, y, c, font, align)
+    font = font or UIFont.Small
+    local a = c.a or 1
+    if align == "center" then
+        self:drawTextCentre(str, x, y, c.r, c.g, c.b, a, font)
+    elseif align == "right" then
+        self:drawTextRight(str, x, y, c.r, c.g, c.b, a, font)
     else
-        self:drawText(text, SCREEN_X + 8, y, INK.r, INK.g, INK.b, 1, UIFont.Small)
+        self:drawText(str, x, y, c.r, c.g, c.b, a, font)
     end
 end
 
-function LS_PhoneWindow:render()
-    ISPanel.render(self)
-    local battery = LastSignal.getBattery(self.phone)
+function LS_Phone:textWidth(str, font)
+    return getTextManager():MeasureStringX(font or UIFont.Small, str)
+end
 
-    -- Téléphone vide ou plus dans l'inventaire : on ferme.
-    if battery <= 0 or not self.player:getInventory():containsRecursive(self.phone) then
-        self:close()
-        return
-    end
+function LS_Phone:fontHeight(font)
+    return getTextManager():getFontHeight(font or UIFont.Small)
+end
 
-    -- Barre d'état : réseau (pas encore géré) et batterie.
-    local gt = getGameTime()
-    local clock = LastSignal.twoDigits(gt:getHour()) .. ":" .. LastSignal.twoDigits(gt:getMinutes())
-    screenText(self, "Réseau ?", 0, false)
-    self:drawTextRight(math.floor(battery * 100) .. " %", SCREEN_X + SCREEN_W - 8, SCREEN_Y + 8,
-        INK.r, INK.g, INK.b, 1, UIFont.Small)
-
-    if self.app == "home" then
-        screenText(self, clock, 2, true)
-        screenText(self, "AmeriGlobe", 4, true)
-        screenText(self, "Menu : choisis une app", 6, true)
-    elseif self.app == "clock" then
-        local date = LastSignal.twoDigits(gt:getDay() + 1) .. "/" .. LastSignal.twoDigits(gt:getMonth() + 1)
-            .. "/" .. tostring(gt:getYear())
-        local days = math.floor(gt:getWorldAgeHours() / 24)
-        screenText(self, "HORLOGE", 1, true)
-        screenText(self, clock, 3, true)
-        screenText(self, date, 4, true)
-        screenText(self, "Jours de survie : " .. days, 6, true)
-    elseif self.app == "lamp" then
-        screenText(self, "LAMPE", 1, true)
-        if self.phone:isActivated() then
-            screenText(self, "Allumée", 3, true)
+-- Coupe un texte pour qu'il tienne dans "maxW" pixels.
+function LS_Phone:wrap(str, font, maxW)
+    local lines, current = {}, ""
+    for word in string.gmatch(str, "%S+") do
+        local test = current == "" and word or (current .. " " .. word)
+        if current ~= "" and self:textWidth(test, font) > maxW then
+            table.insert(lines, current)
+            current = word
         else
-            screenText(self, "Éteinte", 3, true)
+            current = test
         end
-        screenText(self, "Appuie sur Lampe", 5, true)
-        screenText(self, "pour allumer/éteindre", 6, true)
     end
+    if current ~= "" then table.insert(lines, current) end
+    return lines
 end
 
-function LS_PhoneWindow:onClock()
-    self.app = "clock"
+-- Raccourcit un texte trop long avec "..."
+function LS_Phone:ellipsis(str, font, maxW)
+    if self:textWidth(str, font) <= maxW then return str end
+    while #str > 1 and self:textWidth(str .. "...", font) > maxW do
+        str = string.sub(str, 1, #str - 1)
+    end
+    return str .. "..."
+end
+
+-- Ajoute une zone cliquable : quand on clique dedans, fn(self, arg) est appelée.
+function LS_Phone:zone(x, y, w, h, fn, arg)
+    table.insert(self.zones, { x = x, y = y, w = w, h = h, fn = fn, arg = arg })
+end
+
+-- ---------- Navigation ----------
+function LS_Phone:open(app)
+    table.insert(self.history, self.app)
+    self.app = app
+    self.sel = 1
+    self.scroll = 0
+end
+
+function LS_Phone:back()
+    if #self.history > 0 then
+        self.app = table.remove(self.history)
+    else
+        self.app = "home"
+    end
+    self.sel = 1
+    self.scroll = 0
+end
+
+function LS_Phone:home()
+    self.history = {}
+    self.app = "home"
+    self.sel = 1
+    self.scroll = 0
+end
+
+-- Petit message temporaire (2 secondes) affiché par le modèle.
+function LS_Phone:toast(text)
+    self.toastText = text
+    self.toastUntil = getTimestampMs() + 2000
+end
+
+function LS_Phone:currentToast()
+    if self.toastText and getTimestampMs() < self.toastUntil then return self.toastText end
+    return nil
+end
+
+-- ---------- Actions communes ----------
+function LS_Phone:settings()
+    return LastSignal.getSettings(self.phone)
 end
 
 -- Dans Project Zomboid, une lampe n'éclaire que si l'objet est tenu en main.
--- Donc quand on allume la lampe, on met le téléphone dans la main secondaire
--- (comme une lampe torche), sauf s'il est déjà dans une main.
-local function isInHand(player, item)
-    return player:getPrimaryHandItem() == item or player:getSecondaryHandItem() == item
-end
-
-function LS_PhoneWindow:onLamp()
-    self.app = "lamp"
+-- Quand on allume la lampe, on met donc le téléphone dans la main secondaire.
+function LS_Phone:toggleLamp()
     local turnOn = not self.phone:isActivated()
     self.phone:setActivated(turnOn)
     getSoundManager():playUISound("UIToggleTickBox")
-    if turnOn and not isInHand(self.player, self.phone) then
-        ISTimedActionQueue.add(ISEquipWeaponAction:new(self.player, self.phone, 50, false, false))
+    local p = self.player
+    if turnOn and p:getPrimaryHandItem() ~= self.phone and p:getSecondaryHandItem() ~= self.phone then
+        ISTimedActionQueue.add(ISEquipWeaponAction:new(p, self.phone, 50, false, false))
     end
 end
 
-function LS_PhoneWindow:onBack()
-    self.app = "home"
+-- Ouvre une boîte de texte pour écrire un SMS à "contact".
+function LS_Phone:writeTo(contact)
+    if not LastSignal.isNetworkUp() then
+        self:toast("Pas de réseau")
+        return
+    end
+    local win = self
+    local function onDone(_, button)
+        if button.internal ~= "OK" then return end
+        local text = button.parent.entry:getText()
+        local ok, reason = LastSignal.SMS.send(win.player, contact, text)
+        if ok then win:toast("Message envoyé") else win:toast(reason) end
+    end
+    local box = ISTextBox:new(getCore():getScreenWidth() / 2 - 150, getCore():getScreenHeight() / 2 - 75,
+        300, 150, "Message à " .. contact .. " :", "", nil, onDone, self.player:getPlayerNum())
+    box:initialise()
+    box:addToUIManager()
 end
 
-function LS_PhoneWindow:onPowerOff()
-    self:close()
+function LS_Phone:changeVolume(delta)
+    local s = self:settings()
+    s.volume = math.max(0, math.min(1, s.volume + delta))
+    s.silent = false
+    self:toast("Volume " .. math.floor(s.volume * 100 + 0.5) .. " %")
 end
 
-function LS_PhoneWindow:close()
+function LS_Phone:toggleSilent()
+    local s = self:settings()
+    s.silent = not s.silent
+    self:toast(s.silent and "Mode silencieux" or "Sonnerie activée")
+end
+
+-- ---------- Boucle d'affichage ----------
+function LS_Phone:prerender()
+    self.zones = {}
+    -- Téléphone vide ou plus dans l'inventaire : on ferme.
+    if LastSignal.getBattery(self.phone) <= 0 or not self.player:getInventory():containsRecursive(self.phone) then
+        self:close()
+        return
+    end
+    self.ui.draw(self)
+end
+
+function LS_Phone:render()
+end
+
+function LS_Phone:onMouseDown(x, y)
+    for i = #self.zones, 1, -1 do
+        local z = self.zones[i]
+        if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then
+            self.pressed = z
+            self.pressedUntil = getTimestampMs() + 150
+            z.fn(self, z.arg)
+            return true
+        end
+    end
+    return ISPanel.onMouseDown(self, x, y)
+end
+
+function LS_Phone:onMouseWheel(del)
+    self.scroll = math.max(0, self.scroll + del)
+    return true
+end
+
+function LS_Phone:close()
     self.phone:getModData().screenOn = false
     self:setVisible(false)
     self:removeFromUIManager()
-    LastSignal.window = nil
+    if LastSignal.window == self then LastSignal.window = nil end
 end
 
 -- Ouvre l'écran du téléphone. Appelé par le menu clic droit.
 function LastSignal.openPhone(phone, player)
     if LastSignal.window then LastSignal.window:close() end
+    local info = LastSignal.getModel(phone)
+    if not info then return end
     if LastSignal.getBattery(phone) <= 0 then
         player:Say("Le téléphone est déchargé.")
         return
     end
+    local ui = LastSignal.UI[info.model]
     phone:getModData().screenOn = true
-    local win = LS_PhoneWindow:new(getCore():getScreenWidth() - 300, 150, phone, player)
+    local x = getCore():getScreenWidth() - ui.width - 60
+    local y = math.max(20, (getCore():getScreenHeight() - ui.height) / 2)
+    local win = LS_Phone:new(x, y, phone, player, info.model)
     win:initialise()
     win:addToUIManager()
     LastSignal.window = win

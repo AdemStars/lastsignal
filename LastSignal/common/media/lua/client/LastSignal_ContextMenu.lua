@@ -1,6 +1,7 @@
 -- Last Signal : les options du clic droit sur le téléphone.
 require "LastSignal_Config"
 require "ISUI/ISToolTip"
+require "LastSignal_SMS"
 
 -- Y a-t-il de l'électricité là où se trouve le joueur ? (réseau de la ville ou générateur)
 local function hasPower(player)
@@ -28,7 +29,7 @@ local function onFillMenu(playerNum, context, items)
         local item = entry
         if not instanceof(entry, "InventoryItem") then item = entry.items[1] end
 
-        if item and item:getFullType() == LastSignal.PHONE_TYPE then
+        if item and LastSignal.getModel(item) then
             local percent = math.floor(LastSignal.getBattery(item) * 100)
             context:addOption("Allumer le téléphone (" .. percent .. " %)", item, onTurnOn, playerNum)
 
@@ -40,6 +41,16 @@ local function onFillMenu(playerNum, context, items)
                 tooltip:initialise()
                 tooltip.description = "Il faut un chargeur et de l'électricité."
                 option.toolTip = tooltip
+            end
+
+            -- Options de test, visibles seulement en mode debug (-debug au lancement).
+            if isDebugEnabled() then
+                local label = LastSignal.debugNetworkDown and "[Test] Rétablir le réseau" or "[Test] Couper le réseau"
+                context:addOption(label, nil, function() LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown end)
+                context:addOption("[Test] Recevoir un SMS", nil, function()
+                    LastSignal.SMS.add(player, "Marc", "Tu as du réseau ? Le relais de Pigtail Road tourne encore.", false)
+                end)
+                context:addOption("[Test] Batterie à 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
             end
             return
         end
