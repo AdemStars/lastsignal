@@ -125,7 +125,13 @@ function OPS.remove(player, r, args, name)
     if r.owner ~= name then return end
     if r.kind ~= "private" and r.kind ~= "antenna" and r.kind ~= "satellite" then return end
     W.data().relays[r.id] = nil
-    notify(player, r.name .. (r.kind == "private" and " : r\195\169seau supprim\195\169" or " : d\195\169mont\195\169"))
+    -- Appareil posé dans le monde : l'objet disparaît et revient dans l'inventaire.
+    if r.placed and S.removePlaced then
+        S.removePlaced(r, r.id)
+        local def = S.PLACE_REG and S.PLACE_REG[r.kind]
+        if def and S.giveItem then S.giveItem(player, def.item) end
+    end
+    notify(player, r.name .. (r.kind == "private" and not r.placed and " : r\195\169seau supprim\195\169" or " : d\195\169mont\195\169"))
 end
 
 -- Ce qui se fait seulement sur place (devant l'armoire ou l'antenne).

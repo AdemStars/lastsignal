@@ -440,7 +440,7 @@ function LS_RelayPanel:drawService(r, y)
 
     -- Démonter / supprimer (installations des joueurs).
     if r.owner == me and (r.kind == "antenna" or r.kind == "satellite" or r.kind == "private") then
-        local label = r.kind == "private" and "Supprimer le r\195\169seau" or "D\195\169monter et reprendre le kit"
+        local label = (r.kind == "private" and not r.placed) and "Supprimer le r\195\169seau" or "D\195\169monter et reprendre"
         if not site then
             self:lcdButton(LX, y, label, nil, nil, FAINT)
         elseif self.confirm == "remove" then
@@ -448,8 +448,16 @@ function LS_RelayPanel:drawService(r, y)
                 win.confirm = nil
                 local relay = win:relay()
                 if not relay then return end
-                if relay.kind == "private" then
+                if relay.kind == "private" and not relay.placed then
                     win:send("remove")
+                    return
+                end
+                -- Appareil posé : le serveur retire l'objet du monde et le rend.
+                if relay.placed then
+                    local rid = relay.id
+                    LastSignal.doAction(win.player, 300, "Craft", function(p)
+                        LastSignal.send(p, "relayAdmin", { id = rid, op = "remove" })
+                    end)
                     return
                 end
                 local kit = relay.kind == "satellite" and "LastSignal.SatelliteDish" or "LastSignal.AntennaKit"

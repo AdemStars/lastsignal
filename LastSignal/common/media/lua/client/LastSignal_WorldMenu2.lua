@@ -128,8 +128,9 @@ local function addInstallMenu(context, player, e)
     sub:addOption("D\195\169monter et reprendre", nil, function()
         LastSignal.doAction(player, 300, "Craft", function(p)
             LastSignal.send(p, "installRemove", { tbl = e.tbl, id = e.id })
+            -- Un appareil posé dans le monde est rendu par le serveur.
             local ft = LastSignal.INSTALL_ITEMS and LastSignal.INSTALL_ITEMS[e.tbl]
-            if ft then p:getInventory():AddItem(ft) end
+            if ft and not e.t.placed then p:getInventory():AddItem(ft) end
         end)
     end)
 end

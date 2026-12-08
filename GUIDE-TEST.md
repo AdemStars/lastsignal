@@ -48,6 +48,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 9 | iPhone : icône Messages avec un SMS non lu | Pastille rouge ronde |
 | 9 | Nouvelle partie (ou partie existante) | Tous les locaux techniques, salles de contrôle et stations de radio de la carte deviennent des relais (en panne au départ). En mode debug, la liste des pièces trouvées est écrite dans `Zomboid\Lua\LastSignal_pieces.txt` |
 | 9 | Clic droit sur un camion de télévision (van avec parabole) | « Déployer l'antenne (relais mobile) » : réseau à 1,2 km tant que le moteur tourne ou que la batterie tient. Le relais s'arrête si le camion bouge |
+| 9 | Clic droit sur le serveur de données, le kit d'antenne, la parabole, le pont radio, le brouilleur fixe ou le relais privé > « Poser : … (choisir l'endroit) » | Un fantôme de l'objet suit la souris (rouge = impossible ici ; R pour tourner ; antenne et parabole seulement dehors). Clic gauche : le personnage va l'installer, l'objet apparaît pour de vrai. Clic droit dessus > « Ramasser » pour le reprendre. Les dessins viennent des meubles du jeu : la liste trouvée est dans `Zomboid\Lua\LastSignal_tuiles.txt` |
 | 9 | Clic droit près d'un relais > « Panneau du relais » | Baie télécom avec voyants (courant, signal, alarme, accès privé), interrupteur Marche/Arrêt et 5 touches : État, Réglages (puissance faible / normale / forte, renommer), Accès (mot de passe, membres, admin, pare-feu), Journal, Entretien (réparer, vérifier le courant, démonter). Celui qui répare un relais en devient responsable |
 | 9 | App Mes antennes (iPhone, Pixel) ; console de l'ordinateur | Toucher un relais que tu gères ouvre son panneau à distance (il faut du réseau) |
 | 9 | Bas gauche de l'écran ; flèche du haut (touche à changer dans Options > Mods > Last Signal) | Rangé, le téléphone laisse dépasser son haut (heure, réseau, batterie). Un clic dessus ou la flèche du haut le sort ; la même touche ou le bouton de verrouillage le range. « Éteindre » le fait disparaître jusqu'à ce qu'on le rallume. Un appel entrant le fait sortir tout seul |
@@ -59,6 +60,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Les coordonnées du siège AmeriGlobe, de Pigtail Road et du central d'Otter Creek : à noter en jeu (menu `[Test]`).
 - Les portes de garage, alarmes de maison et générateurs : les noms de fonctions de la Build 42 sont protégés par `pcall`.
 - Les noms des pièces des autres locaux réseau : envoie `LastSignal_pieces.txt` pour en ajouter.
+- Les dessins des objets posables : s'ils ne te plaisent pas, envoie `LastSignal_tuiles.txt` pour en choisir d'autres. Sans dessin trouvé (la caméra par exemple), l'ancienne installation invisible reste utilisée.
 - Le clavier : si une touche du vrai clavier ne s'écrit plus après un clic, clique à nouveau dans le téléphone.
 - Le multijoueur : tout est prévu côté serveur, mais il faut un test à deux joueurs.
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.

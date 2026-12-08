@@ -197,7 +197,12 @@ local function otherOptions(item, player, context)
     local ft = item:getFullType()
     local sq = player:getCurrentSquare()
 
-    if ft == "LastSignal.PrivateRelay" then
+    if ft == "LastSignal.PrivateRelay" and LastSignal.Place and LastSignal.Place.sprites("private") then
+        -- Un vrai objet posé : le nom et le mot de passe se règlent ensuite dans le panneau du relais.
+        context:addOption("Poser : relais priv\195\169 (choisir l'endroit)", item, function(relay)
+            LastSignal.Place.start(player, relay, "private")
+        end)
+    elseif ft == "LastSignal.PrivateRelay" then
         context:addOption("Installer le relais priv\195\169 ici", item, function(relay)
             LastSignal.askText(player, "Nom de ton r\195\169seau priv\195\169 :", "R\195\169seau de " .. LastSignal.playerName(player), function(name)
                 LastSignal.askText(player, "Mot de passe du r\195\169seau :", "", function(password)

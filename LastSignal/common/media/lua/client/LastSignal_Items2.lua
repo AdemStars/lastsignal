@@ -331,9 +331,20 @@ local INSTALLS = {
         tip = "Coupe tout signal dans 150 m tant qu'il a du courant." },
 }
 
+-- Un dessin a-t-il été trouvé pour poser cet objet comme un vrai meuble ? (LastSignal_Placeables.lua)
+local function placeKind(item)
+    local P = LastSignal.Place
+    local kind = P and P.BY_ITEM[item:getFullType()]
+    if kind and P.sprites(kind) then return kind end
+    return nil
+end
+
 local function installMenu(item, player, context, inst)
     local sq = player:getCurrentSquare()
-    local opt = context:addOption(inst.label, item, function(it)
+    local kind = placeKind(item)
+    local label = kind and ("Poser : " .. string.lower(inst.name) .. " (choisir l'endroit)") or inst.label
+    local opt = context:addOption(label, item, function(it)
+        if kind and LastSignal.Place.start(player, it, kind) then return end
         LastSignal.askText(player, "Nom :", inst.name, function(name)
             LastSignal.doAction(player, 500, "Craft", function(p)
                 local s = p:getCurrentSquare()
@@ -365,11 +376,16 @@ end
 local function relayKitMenu(item, player, context, kind)
     local perk = kind == "satellite" and 5 or 4
     local label = kind == "satellite" and "Installer la parabole satellite ici" or "Monter l'antenne relais ici"
+    local placeable = placeKind(item)
+    if placeable then
+        label = kind == "satellite" and "Poser : parabole satellite (choisir l'endroit)" or "Poser : antenne relais (choisir l'endroit)"
+    end
     local opt = context:addOption(label, item, function(it)
         if kind == "satellite" and hqBlocksSatellite() then
             player:Say("La parabole ne trouve aucun satellite. Il faut d'abord remettre en marche le si\195\168ge AmeriGlobe.")
             return
         end
+        if placeable and LastSignal.Place.start(player, it, placeable) then return end
         LastSignal.askText(player, "Nom :", kind == "satellite" and "Parabole" or "Antenne de " .. LastSignal.playerName(player), function(name)
             LastSignal.doAction(player, 1500, "Craft", function(p)
                 local s = p:getCurrentSquare()
