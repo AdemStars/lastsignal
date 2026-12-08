@@ -205,7 +205,7 @@ end
 -- Cadre du téléphone
 -- =====================================================================
 local function sideAction(win, act)
-    if act == "lock" then win:slideAway()
+    if act == "lock" then win:tuck()
     elseif act == "silent" then win:toggleSilent()
     elseif act == "volUp" then win:changeVolume(0.1)
     elseif act == "volDown" then win:changeVolume(-0.1)
@@ -635,7 +635,7 @@ APPS.settings = { label = "Param\195\168tres", draw = function(win, st, pal)
         table.insert(items, function(y) return U.toggleRow(win, st, pal, y, "Num\195\169ro masqu\195\169 (Flipper)", s.hiddenNumber == true,
             function(w2) w2:settings().hiddenNumber = not w2:settings().hiddenNumber end) end)
     end
-    table.insert(items, function(y) return U.button(win, st, pal, y, "\195\137teindre le t\195\169l\195\169phone", function(w2) w2:slideAway() end, nil, RED) end)
+    table.insert(items, function(y) return U.button(win, st, pal, y, "\195\137teindre le t\195\169l\195\169phone", function(w2) w2:powerOff() end, nil, RED) end)
 
     if win.scroll > #items - 1 then win.scroll = #items - 1 end
     local y = top

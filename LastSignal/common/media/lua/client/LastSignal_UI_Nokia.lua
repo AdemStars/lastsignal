@@ -222,7 +222,7 @@ Nokia.draw = draw
 local function openMenuEntry(win, index)
     local entry = MENU[index]
     if not entry then return end
-    if entry.app == "off" then win:slideAway() return end
+    if entry.app == "off" then win:powerOff() return end
     win:open(entry.app)
 end
 

@@ -123,6 +123,8 @@ function Calls.receive(player, p)
         ring(player)
         LastSignal.notify(player, "Appel de " .. label(player, p.from))
         if LastSignal.window then
+            -- Un appel fait sortir le téléphone de la poche.
+            if LastSignal.window.tucked then LastSignal.window:untuck() end
             LastSignal.window:open(LastSignal.window.model == "nokia" and "n_call" or "phone")
         end
     elseif c and c.who == p.from then

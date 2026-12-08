@@ -174,48 +174,89 @@ function LS_Phone:toggleSilent()
 end
 
 -- ---------- Boucle d'affichage ----------
--- ---------- Animation : le téléphone monte du bas de l'écran, et redescend quand on le range ----------
+-- ---------- Le téléphone en bas à gauche : sorti, ou rangé avec seulement le haut qui dépasse ----------
+-- Rangé, on voit le haut du téléphone (heure et réseau). Un clic dessus, ou la touche, le fait remonter.
 local SLIDE_MS = 260
+-- Hauteur visible quand le téléphone est rangé (jusqu'à l'heure et aux barres de réseau).
+LS_Phone.PEEK = { iphone = 62, pixel = 62, nokia = 204 }
 
 local function easeOut(t)
     return 1 - (1 - t) * (1 - t) * (1 - t)
 end
 
-function LS_Phone:slideIn(targetY)
-    self.slideToY = targetY
-    self.slideDist = getCore():getScreenHeight() - targetY + 20
-    self.sliding = "in"
-    self.slideStart = getTimestampMs()
-    self:setY(targetY + self.slideDist)
+local function screenH() return getCore():getScreenHeight() end
+
+function LS_Phone:upY()
+    return math.max(10, screenH() - self.height - 24)
 end
 
--- Ranger le téléphone : il redescend, puis la fenêtre se ferme.
-function LS_Phone:slideAway()
-    if self.sliding == "out" then return end
-    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
-    self.sliding = "out"
+function LS_Phone:tuckY()
+    return screenH() - (LS_Phone.PEEK[self.model] or 62)
+end
+
+-- Glisse jusqu'à la hauteur "y" ; closeAfter = fermer la fenêtre à l'arrivée.
+function LS_Phone:moveTo(y, closeAfter)
+    self.slideFrom = self:getY()
+    self.slideTo = y
     self.slideStart = getTimestampMs()
-    self.slideFromY = self:getY()
-    self.slideDist = getCore():getScreenHeight() - self.slideFromY + 20
-    getSoundManager():playUISound("UIToggleTickBox")
+    self.sliding = true
+    self.closeAfterSlide = closeAfter
 end
 
 -- Renvoie true si la fenêtre vient d'être fermée.
 function LS_Phone:updateSlide()
     if not self.sliding then return false end
     local t = math.min(1, (getTimestampMs() - (self.slideStart or 0)) / SLIDE_MS)
-    local e = easeOut(t)
-    if self.sliding == "in" then
-        self:setY(self.slideToY + (1 - e) * self.slideDist)
-        if t >= 1 then self.sliding = nil end
-    else
-        self:setY(self.slideFromY + e * self.slideDist)
-        if t >= 1 then
+    self:setY(self.slideFrom + (self.slideTo - self.slideFrom) * easeOut(t))
+    if t >= 1 then
+        self.sliding = false
+        if self.closeAfterSlide then
             self:close()
             return true
         end
     end
     return false
+end
+
+-- Ranger : le téléphone redescend, seul le haut dépasse. L'écran se met en veille.
+function LS_Phone:tuck()
+    if self.tucked then return end
+    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
+    self.tucked = true
+    self.phone:getModData().screenOn = false
+    -- Dans la poche, le téléphone se verrouille (code) ; le Nokia revient à l'écran d'accueil.
+    if self.model == "nokia" then
+        self:home()
+    elseif self:settings().code then
+        self.history = {}
+        self.app = "lock"
+    end
+    self:moveTo(self:tuckY())
+    getSoundManager():playUISound("UIToggleTickBox")
+end
+
+-- Sortir : le téléphone remonte en entier.
+function LS_Phone:untuck()
+    self.tucked = false
+    self.phone:getModData().screenOn = true
+    self.phone:getModData().lastOpen = LastSignal.hours()
+    self:setX(70)
+    self:moveTo(self:upY())
+    getSoundManager():playUISound("UIToggleTickBox")
+end
+
+-- Ancien nom (bouton de verrouillage) : ranger.
+function LS_Phone:slideAway()
+    self:tuck()
+end
+
+-- Éteindre : le téléphone disparaît complètement (il ne dépasse plus jusqu'à ce qu'on le rallume).
+function LS_Phone:powerOff()
+    if self.asking and LastSignal.Keyboard then LastSignal.Keyboard.finish(self, false) end
+    self.phone:getModData().off = true
+    self.phone:getModData().screenOn = false
+    self:moveTo(screenH() + 20, true)
+    getSoundManager():playUISound("UIToggleTickBox")
 end
 
 function LS_Phone:prerender()
@@ -243,6 +284,11 @@ function LS_Phone:render()
 end
 
 function LS_Phone:onMouseDown(x, y)
+    -- Rangé : un clic n'importe où sur le haut qui dépasse fait remonter le téléphone.
+    if self.tucked then
+        self:untuck()
+        return true
+    end
     for i = #self.zones, 1, -1 do
         local z = self.zones[i]
         if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then
@@ -269,8 +315,15 @@ function LS_Phone:close()
 end
 
 -- Ouvre l'écran du téléphone. Appelé par le menu clic droit.
-function LastSignal.openPhone(phone, player)
-    if LastSignal.window then LastSignal.window:close() end
+-- tucked = true : le téléphone apparaît rangé (seul le haut dépasse), sans s'allumer.
+function LastSignal.openPhone(phone, player, tucked)
+    local current = LastSignal.window
+    if current and current.phone == phone and not tucked then
+        phone:getModData().off = nil
+        if current.tucked then current:untuck() end
+        return
+    end
+    if current then current:close() end
     local info = LastSignal.getModel(phone)
     if not info then return end
     if LastSignal.getBattery(phone) <= 0 then
@@ -286,18 +339,23 @@ function LastSignal.openPhone(phone, player)
     -- Chaque téléphone a son numéro ; à l'ouverture, on relève sa messagerie.
     if LastSignal.phoneNumber then LastSignal.phoneNumber(phone, player) end
     if LastSignal.SMS and LastSignal.SMS.fetch then LastSignal.SMS.fetch(player) end
-    local ui = LastSignal.UI[info.model]
-    phone:getModData().screenOn = true
-    phone:getModData().lastOpen = LastSignal.hours()
-    -- En bas à gauche de l'écran, comme un téléphone qu'on sort de sa poche.
-    local x = 70
-    local y = math.max(10, getCore():getScreenHeight() - ui.height - 24)
-    local win = LS_Phone:new(x, y, phone, player, info.model)
+    if not tucked then
+        phone:getModData().off = nil
+        phone:getModData().screenOn = true
+        phone:getModData().lastOpen = LastSignal.hours()
+    end
+    -- En bas à gauche de l'écran, comme un téléphone qu'on sort de sa poche : il monte depuis le bas.
+    local win = LS_Phone:new(70, screenH() + 10, phone, player, info.model)
     -- Code de verrouillage (smartphones) : on commence par l'écran verrouillé.
     if info.model ~= "nokia" and LastSignal.getSettings(phone).code then win.app = "lock" end
     win:initialise()
     win:addToUIManager()
-    win:slideIn(y)
-    getSoundManager():playUISound("UIToggleTickBox")
     LastSignal.window = win
+    if tucked then
+        win.tucked = true
+        win:moveTo(win:tuckY())
+    else
+        win:moveTo(win:upY())
+        getSoundManager():playUISound("UIToggleTickBox")
+    end
 end
