@@ -1,0 +1,204 @@
+-- Last Signal : les appels (lot 8).
+-- Le chat vocal du jeu n'est pas accessible depuis un mod : un appel est donc "simulé".
+--   * Vers un numéro enregistré (AmeriGlobe, numéros cachés trouvés dans le monde) : on entend un message.
+--   * Vers un joueur : ça sonne chez lui ; s'il décroche, les paroles s'écrivent à l'écran des deux côtés.
+-- Sans écouteurs ni mode silencieux, une sonnerie attire les zombies proches.
+require "LastSignal_UI_Smartphone"
+require "LastSignal_World"
+
+local U = LastSignal.SmartUI
+local W = LastSignal.World
+
+LastSignal.Calls = LastSignal.Calls or {}
+local Calls = LastSignal.Calls
+
+-- ---------- Numéros enregistrés ----------
+-- Les numéros cachés se trouvent sur des cartes de visite et des post-it (voir LastSignal_Story.lua).
+Calls.NUMBERS = {
+    ["555-0100"] = { label = "AmeriGlobe", text = "AmeriGlobe, bonjour. Tous nos conseillers sont occupés. En cas de panne de réseau, nos techniciens interviennent depuis le siège de Lower River Road. Merci de votre patience.", always = true },
+    ["911"]      = { label = "Urgences", text = "Vous êtes bien au 911. Toutes les lignes sont saturées. Restez chez vous, fermez vos portes. Ne vous approchez pas des personnes malades.", always = true },
+    ["555-0142"] = { label = "Linda", text = "Ici Linda. Si tu entends ça, on est partis vers le nord. J'ai laissé des conserves dans la cave, la clé est sous le pot de fleurs. Prends tout." },
+    ["555-0177"] = { label = "Garage Harlan", text = "Garage Harlan, Muldraugh. Nous sommes fermés jusqu'à nouvel ordre. Les pièces de rechange sont dans l'atelier derrière, servez-vous si c'est la fin du monde." },
+    ["555-0193"] = { label = "Bob (radio)", text = "Bob à l'appareil, enfin, mon répondeur. Fréquences encore actives au jour 3 : 91.2 et 103.5. Le relais de Riverside tient. Le siège d'AmeriGlobe a un générateur, il paraît." },
+    ["555-0118"] = { label = "Ray (AmeriGlobe)", text = "C'est Ray, technicien AmeriGlobe. Le générateur du siège tiendra deux jours. Après, plus rien. Les armoires des locaux techniques repartent avec un tournevis et un peu de ferraille. Si quelqu'un entend ça…" },
+}
+
+-- Numéros que le joueur connaît (trouvés dans le monde, plus les numéros publics).
+function Calls.knownNumbers(player)
+    local md = player:getModData()
+    md.LastSignalNumbers = md.LastSignalNumbers or {}
+    local list = {}
+    for num, n in pairs(Calls.NUMBERS) do
+        if n.always or md.LastSignalNumbers[num] then list[num] = n.label end
+    end
+    return list
+end
+
+function Calls.learn(player, num)
+    local md = player:getModData()
+    md.LastSignalNumbers = md.LastSignalNumbers or {}
+    md.LastSignalNumbers[num] = true
+end
+
+function Calls.recorded(num)
+    local n = Calls.NUMBERS[num]
+    return n and n.text or nil
+end
+
+-- ---------- État de l'appel en cours (un seul à la fois) ----------
+-- Calls.current = { who, state = "out" | "incoming" | "talk" | "ended", start, lines = {}, recorded }
+local function now() return getTimestampMs() end
+
+local function ring(player)
+    local phone = LastSignal.hasChargedPhone(player)
+    if not phone then return end
+    local s = LastSignal.getSettings(phone)
+    if s.silent then return end
+    getSoundManager():playUISound("UIToggleTickBox")
+    -- Sans écouteurs, la sonnerie s'entend autour : les zombies viennent voir.
+    if not player:getInventory():containsTypeRecurse("LastSignal.Earphones") then
+        pcall(function() addSound(player, player:getX(), player:getY(), player:getZ(), 12, 12 * (s.volume or 0.6) + 4) end)
+    end
+end
+Calls.ring = ring
+
+function Calls.start(player, who)
+    local rec = Calls.NUMBERS[who]
+    if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
+        Calls.current = { who = who, state = "ended", start = now(), lines = { "Pas de réseau." } }
+        return
+    end
+    if rec then
+        Calls.current = { who = rec.label .. " (" .. who .. ")", state = "out", start = now(), lines = {}, recorded = rec.text }
+    else
+        Calls.current = { who = who, state = "out", start = now(), lines = {} }
+        LastSignal.send(player, "call", { to = who, state = "ring" })
+    end
+end
+
+function Calls.say(player, text)
+    local c = Calls.current
+    if not c or c.state ~= "talk" then return end
+    table.insert(c.lines, "Moi : " .. text)
+    LastSignal.send(player, "call", { to = c.who, state = "text", text = text })
+end
+
+function Calls.hangup(player)
+    local c = Calls.current
+    if not c then return end
+    if not c.recorded and c.state ~= "ended" then
+        LastSignal.send(player, "call", { to = c.who, state = "hangup" })
+    end
+    Calls.current = nil
+end
+
+function Calls.answer(player)
+    local c = Calls.current
+    if not c or c.state ~= "incoming" then return end
+    c.state, c.start = "talk", now()
+    LastSignal.send(player, "call", { to = c.who, state = "answer" })
+end
+
+-- Ce qui arrive de l'autre joueur (par le serveur).
+function Calls.receive(player, p)
+    local c = Calls.current
+    if p.state == "ring" then
+        if c and c.state ~= "ended" then
+            LastSignal.send(player, "call", { to = p.from, state = "busy" })
+            return
+        end
+        Calls.current = { who = p.from, state = "incoming", start = now(), lines = {} }
+        ring(player)
+        LastSignal.notify(player, "Appel de " .. p.from)
+        if LastSignal.window then
+            LastSignal.window:open(LastSignal.window.model == "nokia" and "n_call" or "phone")
+        end
+    elseif c and c.who == p.from then
+        if p.state == "answer" then c.state, c.start = "talk", now()
+        elseif p.state == "text" then table.insert(c.lines, p.from .. " : " .. (p.text or ""))
+        elseif p.state == "hangup" then c.state = "ended" ; table.insert(c.lines, "Appel terminé.")
+        elseif p.state == "busy" then c.state = "ended" ; table.insert(c.lines, "Ligne occupée.")
+        end
+    end
+end
+
+local function duration(c)
+    local secs = math.floor((now() - c.start) / 1000)
+    return LastSignal.twoDigits(math.floor(secs / 60)) .. ":" .. LastSignal.twoDigits(secs % 60)
+end
+
+-- Un appel sortant sans réponse au bout de 20 secondes : personne ne décroche.
+-- Un numéro enregistré "décroche" au bout de 3 secondes.
+local function advance(c)
+    if c.state == "out" then
+        local waited = now() - c.start
+        if c.recorded and waited > 3000 then
+            c.state, c.start = "talk", now()
+            table.insert(c.lines, c.recorded)
+        elseif not c.recorded and waited > 20000 then
+            c.state = "ended"
+            table.insert(c.lines, "Pas de réponse.")
+        end
+    end
+end
+
+Calls.advance, Calls.duration = advance, duration
+
+-- ---------- L'app Téléphone des smartphones ----------
+function Calls.draw(win, st, pal)
+    local c = Calls.current
+    if c then advance(c) end
+    if c then
+        local X = st.sx
+        local y = st.sy + 70
+        win:text(c.who, X + st.sw / 2, y, pal.text, UIFont.Large, "center")
+        local status = ({ out = "Appel…", incoming = "Appel entrant", talk = "En cours " .. duration(c), ended = "Terminé" })[c.state]
+        win:text(status, X + st.sw / 2, y + 34, pal.sub, UIFont.Medium, "center")
+        y = y + 74
+        for i = math.max(1, #c.lines - 8), #c.lines do
+            y = U.note(win, st, pal, y, c.lines[i])
+            if y > U.bottom(st) - 120 then break end
+        end
+        local by = U.bottom(st) - 100
+        if c.state == "incoming" then
+            U.button(win, st, pal, by, "Décrocher", function(w2) Calls.answer(w2.player) end, nil, U.c(0.2, 0.7, 0.3))
+            U.button(win, st, pal, by + 46, "Refuser", function(w2) Calls.hangup(w2.player) end, nil, U.RED)
+        else
+            if c.state == "talk" and not c.recorded then
+                U.button(win, st, pal, by, "Parler", function(w2)
+                    LastSignal.askText(w2.player, "Tu dis :", "", function(t) Calls.say(w2.player, t) end)
+                end)
+            end
+            U.button(win, st, pal, by + 46, c.state == "ended" and "Fermer" or "Raccrocher", function(w2) Calls.hangup(w2.player) end, nil, U.RED)
+        end
+        return
+    end
+    local y = U.header(win, st, pal, "Téléphone", "#", function(w2)
+        LastSignal.askText(w2.player, "Composer un numéro :", "555-", function(num) Calls.start(w2.player, num) end)
+    end)
+    local rows = {}
+    local nums = {}
+    for num, label in pairs(Calls.knownNumbers(win.player)) do table.insert(nums, { num = num, label = label }) end
+    table.sort(nums, function(a, b) return a.num < b.num end)
+    for _, n in ipairs(nums) do
+        table.insert(rows, { title = n.label, sub = n.num, fn = function(w2, num) Calls.start(w2.player, num) end, arg = n.num })
+    end
+    for _, name in ipairs(LastSignal.SMS.contacts(win.player)) do
+        if name ~= "AmeriGlobe" then
+            table.insert(rows, { title = name, sub = "Joueur", fn = function(w2, who) Calls.start(w2.player, who) end, arg = name })
+        end
+    end
+    y = U.list(win, st, pal, y, rows)
+    U.note(win, st, pal, y + 6, "# : composer un numéro. Les numéros cachés se trouvent sur des cartes de visite et des post-it.", true)
+end
+
+-- Réponses du serveur en multijoueur.
+local function onServerCommand(module, command, args)
+    if module ~= "LastSignal" then return end
+    local player = getPlayer()
+    if not player then return end
+    if command == "call" then Calls.receive(player, args)
+    elseif command == "keyRevoke" and LastSignal.Keys and LastSignal.Keys.revoke then LastSignal.Keys.revoke(player, args.keyId)
+    end
+end
+Events.OnServerCommand.Add(onServerCommand)

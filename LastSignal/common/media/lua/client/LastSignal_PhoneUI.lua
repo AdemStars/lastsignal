@@ -197,7 +197,15 @@ function LS_Phone:prerender()
         return
     end
     self.ui.draw(self)
+    -- Écran fissuré (coup reçu pendant un combat) : on dessine les fissures par-dessus.
+    if self.phone:getModData().cracked then
+        local r = LS_Phone.SCREENS[self.model]
+        if r then self:img("screen_crack", r[1], r[2], r[3], r[4]) end
+    end
 end
+
+-- Position de l'écran dans chaque fenêtre (pour les fissures).
+LS_Phone.SCREENS = { nokia = { 32, 116, 186, 164 }, iphone = { 17, 17, 306, 666 }, pixel = { 15, 15, 310, 670 } }
 
 function LS_Phone:render()
 end
@@ -236,6 +244,12 @@ function LastSignal.openPhone(phone, player)
         player:Say("Le téléphone est déchargé.")
         return
     end
+    local works, why = LastSignal.phoneWorks(phone)
+    if not works then
+        player:Say(why)
+        return
+    end
+    if LastSignal.onPhoneOpen then LastSignal.onPhoneOpen(phone, player) end
     local ui = LastSignal.UI[info.model]
     phone:getModData().screenOn = true
     local x = getCore():getScreenWidth() - ui.width - 60

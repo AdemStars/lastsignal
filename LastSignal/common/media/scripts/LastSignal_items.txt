@@ -228,4 +228,191 @@ module LastSignal
         Weight = 0.1,
         Icon = GPSTracker,
     }
+
+    /* ===== Gadgets du lot 8 : bipeur, détecteur, recharges de survie ===== */
+    item Pager
+    {
+        DisplayName = Bipeur,
+        DisplayCategory = Communications,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = Pager,
+    }
+
+    item SignalDetector
+    {
+        DisplayName = Détecteur de signal,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = SignalDetector,
+    }
+
+    item PowerBank
+    {
+        DisplayName = Batterie externe,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.3,
+        Icon = PowerBank,
+    }
+
+    item SolarCharger
+    {
+        DisplayName = Petit panneau solaire,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.6,
+        Icon = SolarCharger,
+    }
+
+    item BikeDynamo
+    {
+        DisplayName = Dynamo de vélo,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = BikeDynamo,
+    }
+
+    item PhoneCase
+    {
+        DisplayName = Coque étanche,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneCase,
+    }
+
+
+    /* ===== Pièces de démontage (réparation et fabrication) ===== */
+    item PhoneScreen
+    {
+        DisplayName = Écran de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneScreen,
+    }
+
+    item PhoneBattery
+    {
+        DisplayName = Batterie de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneBattery,
+    }
+
+    item CircuitBoard
+    {
+        DisplayName = Carte électronique,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = CircuitBoard,
+    }
+
+    item SmallAntenna
+    {
+        DisplayName = Petite antenne,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = SmallAntenna,
+    }
+
+
+    /* ===== Installations ===== */
+    item DoorSensor
+    {
+        DisplayName = Capteur d'ouverture,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = DoorSensor,
+    }
+
+    item SecurityCamera
+    {
+        DisplayName = Caméra de surveillance,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.6,
+        Icon = SecurityCamera,
+    }
+
+    item RadioBridge
+    {
+        DisplayName = Pont radio,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.0,
+        Icon = RadioBridge,
+    }
+
+    item DataServer
+    {
+        DisplayName = Serveur de données,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 8.0,
+        Icon = DataServer,
+    }
+
+    item JammerStation
+    {
+        DisplayName = Brouilleur fixe,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 5.0,
+        Icon = JammerStation,
+    }
+
+    item AntennaKit
+    {
+        DisplayName = Kit d'antenne relais,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 10.0,
+        Icon = AntennaKit,
+    }
+
+    item SatelliteDish
+    {
+        DisplayName = Parabole satellite,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 6.0,
+        Icon = SatelliteDish,
+    }
+
+
+    /* ===== Histoire : répondeurs, cartes de visite, post-it ===== */
+    item AnsweringMachine
+    {
+        DisplayName = Répondeur,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = AnsweringMachine,
+    }
+
+    item BusinessCard
+    {
+        DisplayName = Carte de visite,
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = BusinessCard,
+    }
+
+    item PostIt
+    {
+        DisplayName = Post-it,
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = PostIt,
+    }
 }

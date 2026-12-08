@@ -19,6 +19,12 @@ SMS.STORY = {
     { id = "traffic",  h = 26,  from = "AmeriGlobe", text = "Le réseau est très chargé. Vos appels et messages peuvent échouer. Merci de votre patience." },
     { id = "army",     h = 50,  from = "ALERTE KNOX", text = "Zone de quarantaine militaire. Personne n'entre, personne ne sort. Rationnez l'eau." },
     { id = "maint",    h = 84,  from = "AmeriGlobe", text = "Maintenance d'urgence : le service peut s'arrêter. Gardez votre téléphone chargé. Nous reviendrons." },
+    -- Alertes de la conception (jour 1 18:00, jour 2 09:30, jour 3 22:10 ; la partie commence vers 9 h).
+    { id = "rush",     h = 9,   from = "AmeriGlobe", text = "AmeriGlobe : forte affluence sur le réseau. Merci de limiter vos appels aux urgences." },
+    { id = "official", h = 24.5, from = "ALERTE OFFICIELLE", text = "ALERTE OFFICIELLE : restez chez vous. Ne vous approchez pas des personnes malades. Attendez les consignes." },
+    { id = "disturb",  h = 61,  from = "AmeriGlobe", text = "AmeriGlobe : le service est perturbé dans tout le comté. Nos équipes sont mobilisées." },
+    -- Le dernier message, coupé en plein milieu, juste avant la grande panne.
+    { id = "cutoff",   cut = true, from = "AmeriGlobe", text = "AmeriGlobe : le réseau va être interrom…" },
 }
 
 -- Messages qui arrivent APRÈS la grande panne, dès que le téléphone capte de nouveau
@@ -41,6 +47,10 @@ local function playBeep(player)
     local phone = LastSignal.hasChargedPhone(player)
     if phone and not LastSignal.getSettings(phone).silent then
         getSoundManager():playUISound("UIToggleTickBox")
+        -- Sans écouteurs, la sonnerie s'entend autour (les zombies proches viennent voir).
+        if not player:getInventory():containsTypeRecurse("LastSignal.Earphones") then
+            pcall(function() addSound(player, player:getX(), player:getY(), player:getZ(), 8, 8) end)
+        end
     end
 end
 
@@ -170,8 +180,10 @@ local function deliverStory()
     if not player then return end
     local data = SMS.getData(player)
     local hours = player:getHoursSurvived()
+    local cutH = LastSignal.option("NetworkCutDays", 4) * 24
     for _, s in ipairs(SMS.STORY) do
-        if not data.story[s.id] and hours >= s.h then
+        local due = s.cut and (LastSignal.hours() >= cutH - 0.3) or (not s.cut and hours >= s.h)
+        if not data.story[s.id] and due then
             if not LastSignal.World.ameriGlobeUp() then
                 data.story[s.id] = "perdu" -- le réseau est tombé : ce message n'arrivera jamais
             elseif LastSignal.hasChargedPhone(player) then
@@ -183,7 +195,6 @@ local function deliverStory()
     end
     -- Messages d'après la panne.
     local W = LastSignal.World
-    local cutH = LastSignal.option("NetworkCutDays", 4) * 24
     for _, s in ipairs(SMS.LATE) do
         if not data.story[s.id] and LastSignal.hasChargedPhone(player) then
             local ok = false

@@ -44,6 +44,12 @@ local function checkAlarms()
             LastSignal.notify(player, "Réveil ! " .. LastSignal.clockText())
             return
         end
+        -- Minuteur terminé.
+        if s.timerEndH and LastSignal.hours() >= s.timerEndH then
+            s.timerEndH = nil
+            if not s.silent then getSoundManager():playUISound("UIToggleTickBox") end
+            LastSignal.notify(player, "Minuteur terminé !")
+        end
     end
 end
 Events.EveryOneMinute.Add(checkAlarms)

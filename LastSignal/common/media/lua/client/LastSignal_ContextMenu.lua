@@ -67,21 +67,53 @@ local function recharge(phone, amount)
     end
     LastSignal.setBattery(phone, before + amount)
 end
+LastSignal.rechargePhone = recharge
+LastSignal.disableOption = disable
 
 -- Pose un objet par terre, aux pieds du joueur.
 local function dropHere(player, item)
-    player:getInventory():Remove(item)
+    if item:getContainer() then item:getContainer():Remove(item) else player:getInventory():Remove(item) end
     local sq = player:getCurrentSquare()
     if sq then sq:AddWorldInventoryItem(item, 0.5, 0.5, 0) end
 end
 
 -- ---------- Démontage (tous les appareils du mod) ----------
+-- Nombre de ferrailles électroniques rendues par appareil.
 local PARTS = {
     ["LastSignal.Nokia2110"] = 2, ["LastSignal.IPhone"] = 3, ["LastSignal.PixelPhone"] = 3,
     ["LastSignal.PhoneCharger"] = 1, ["LastSignal.CrankCharger"] = 2, ["LastSignal.Earphones"] = 1,
     ["LastSignal.PrivateRelay"] = 5, ["LastSignal.FlipperZero"] = 3, ["LastSignal.Jammer"] = 3,
     ["LastSignal.MotionSensor"] = 1, ["LastSignal.SmartPlug"] = 1, ["LastSignal.GPSTracker"] = 2,
+    ["LastSignal.Pager"] = 1, ["LastSignal.SignalDetector"] = 2, ["LastSignal.PowerBank"] = 1,
+    ["LastSignal.SolarCharger"] = 2, ["LastSignal.BikeDynamo"] = 2, ["LastSignal.DoorSensor"] = 1,
+    ["LastSignal.SecurityCamera"] = 2, ["LastSignal.RadioBridge"] = 4, ["LastSignal.DataServer"] = 6,
+    ["LastSignal.JammerStation"] = 4, ["LastSignal.AntennaKit"] = 6, ["LastSignal.SatelliteDish"] = 6,
+    ["LastSignal.AnsweringMachine"] = 2,
 }
+LastSignal.PARTS = PARTS
+
+-- Pièces récupérées en plus (elles servent à réparer et à fabriquer, voir LastSignal_Items2.lua).
+local SPECIAL = {
+    ["LastSignal.Nokia2110"]  = { "LastSignal.PhoneScreen", "LastSignal.PhoneBattery", "LastSignal.SmallAntenna" },
+    ["LastSignal.IPhone"]     = { "LastSignal.PhoneScreen", "LastSignal.PhoneBattery", "LastSignal.CircuitBoard" },
+    ["LastSignal.PixelPhone"] = { "LastSignal.PhoneScreen", "LastSignal.PhoneBattery", "LastSignal.CircuitBoard" },
+    ["LastSignal.PrivateRelay"] = { "LastSignal.CircuitBoard", "LastSignal.SmallAntenna", "LastSignal.SmallAntenna" },
+    ["LastSignal.FlipperZero"] = { "LastSignal.CircuitBoard", "LastSignal.SmallAntenna" },
+    ["LastSignal.Jammer"]      = { "LastSignal.CircuitBoard", "LastSignal.SmallAntenna" },
+    ["LastSignal.GPSTracker"]  = { "LastSignal.CircuitBoard" },
+    ["LastSignal.Pager"]       = { "LastSignal.SmallAntenna" },
+    ["LastSignal.SignalDetector"] = { "LastSignal.CircuitBoard", "LastSignal.SmallAntenna" },
+    ["LastSignal.PowerBank"]   = { "LastSignal.PhoneBattery", "LastSignal.PhoneBattery" },
+    ["LastSignal.SecurityCamera"] = { "LastSignal.CircuitBoard" },
+    ["LastSignal.RadioBridge"] = { "LastSignal.CircuitBoard", "LastSignal.SmallAntenna", "LastSignal.SmallAntenna" },
+    ["LastSignal.DataServer"]  = { "LastSignal.CircuitBoard", "LastSignal.CircuitBoard", "LastSignal.CircuitBoard" },
+    ["LastSignal.JammerStation"] = { "LastSignal.CircuitBoard", "LastSignal.CircuitBoard", "LastSignal.SmallAntenna" },
+    ["LastSignal.AntennaKit"]  = { "LastSignal.SmallAntenna", "LastSignal.SmallAntenna", "LastSignal.SmallAntenna", "LastSignal.CircuitBoard" },
+    ["LastSignal.SatelliteDish"] = { "LastSignal.CircuitBoard", "LastSignal.CircuitBoard", "LastSignal.SmallAntenna" },
+    ["LastSignal.AnsweringMachine"] = { "LastSignal.CircuitBoard" },
+}
+
+LastSignal.dropHere = dropHere
 
 local function dismantle(item, player)
     local hasTool = player:getInventory():containsTypeRecurse("Base.Screwdriver")
@@ -89,11 +121,22 @@ local function dismantle(item, player)
     LastSignal.doAction(player, 250, "Craft", function(p)
         local inv = p:getInventory()
         local n = PARTS[item:getFullType()] or 1
-        inv:Remove(item)
+        local ft = item:getFullType()
+        local data = item:getModData()
+        if item:getContainer() then item:getContainer():Remove(item) else inv:Remove(item) end
         for _ = 1, n do inv:AddItem("Base.ElectronicsScrap") end
-        if LastSignal.getModel(item) then inv:AddItem("Base.Battery") end
-        LastSignal.addXP(p, Perks.Electricity, 4 * n)
-        p:Say("Démonté : " .. n .. " ferraille(s) électronique(s).")
+        local got = 0
+        for _, part in ipairs(SPECIAL[ft] or {}) do
+            -- Un écran fissuré ou une batterie usée ne se récupèrent pas.
+            local skip = (part == "LastSignal.PhoneScreen" and data.cracked)
+                or (part == "LastSignal.PhoneBattery" and (data.capacity or 1) < 0.8)
+            if not skip and (ZombRand(100) < 70 + LastSignal.perkLevel(p, Perks.Electricity) * 5) then
+                inv:AddItem(part)
+                got = got + 1
+            end
+        end
+        LastSignal.addXP(p, Perks.Electricity, 4 * n + 3 * got)
+        p:Say("Démonté : " .. n .. " ferraille(s)" .. (got > 0 and (" et " .. got .. " pièce(s)") or "") .. ".")
     end)
 end
 
@@ -192,8 +235,7 @@ local function otherOptions(item, player, context)
         end)
         if not vehicle then disable(opt, "Approche-toi d'un véhicule.") end
     elseif ft == "LastSignal.FlipperZero" then
-        local opt = context:addOption("Flipper Zero : voir les réseaux (app Signal)", item, function() end)
-        disable(opt, "Ouvre l'app Signal d'un smartphone. Électricité 3 : écouter, 5 : s'infiltrer, 7 : couper une antenne.")
+        context:addOption("Allumer le Flipper Zero", item, function(f) LastSignal.openGadget("flipper", f, player) end)
     end
 
     if PARTS[ft] then

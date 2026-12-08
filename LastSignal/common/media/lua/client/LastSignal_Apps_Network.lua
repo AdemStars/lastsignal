@@ -89,11 +89,12 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
                     local labels = { { "Écouter (3)", 3, "listen" }, { "Infiltrer (5)", 5, "join" }, { "Couper (7)", 7, "cut" } }
                     for i, l in ipairs(labels) do
                         local x = st.sx + 14 + (i - 1) * (half + 6)
-                        local ok = level >= l[2]
+                        local ok = level >= l[2] + (r.firewall or 0)
                         win:text(l[1], x + half / 2, y + 11, ok and U.RED or pal.sub, UIFont.Small, "center")
                         if ok then
                             win:zone(x, y, half, 40, function(w2, a)
                                 if a == "listen" then
+                                    LastSignal.send(w2.player, "relayHack", { id = r.id, action = "listen" })
                                     w2.hackId = r.id
                                     w2:open("hacklog")
                                 else

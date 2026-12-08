@@ -56,6 +56,9 @@ end
 
 -- ---------- Les ordres ----------
 local H = {}
+-- Les autres fichiers serveur (LastSignal_Server2.lua...) ajoutent leurs ordres ici.
+S.H = H
+S.save, S.notify, S.allPlayers, S.trim = save, notify, allPlayers, trim
 
 -- SMS entre joueurs.
 function H.sms(player, args)
@@ -165,15 +168,29 @@ function H.relayHack(player, args)
     local r = W.data().relays[args.id]
     if not r then return end
     local level = LastSignal.perkLevel(player, Perks.Electricity)
-    if args.action == "join" and level >= 5 then
-        r.members[LastSignal.playerName(player)] = true
+    -- Un pare-feu (installé depuis un ordinateur) rend le piratage plus difficile.
+    local extra = r.firewall or 0
+    local need = ({ listen = 3, join = 5, cut = 7 })[args.action] or 99
+    if level < need + extra then
+        notify(player, "Compétence insuffisante (Électricité " .. (need + extra) .. " requise)")
+        return
+    end
+    local name = LastSignal.playerName(player)
+    if args.action == "join" then
+        r.members[name] = true
         notify(player, "Infiltré dans " .. r.name)
-    elseif args.action == "cut" and level >= 7 then
+    elseif args.action == "cut" then
         r.disabledUntil = LastSignal.hours() + 24
         notify(player, r.name .. " coupé pour 24 heures")
-    else
-        notify(player, "Compétence insuffisante")
-        return
+    end
+    -- Le journal du réseau garde la trace, et le propriétaire reçoit une alerte.
+    r.intrusions = r.intrusions or {}
+    table.insert(r.intrusions, { h = LastSignal.hours(), action = args.action })
+    trim(r.intrusions, 10)
+    local owner = r.owner and S.findPlayer(r.owner)
+    if owner and owner ~= player then
+        local what = ({ listen = "écoute", join = "connexion pirate", cut = "coupure à distance" })[args.action] or "intrusion"
+        S.deliver(owner, r.name, "Alerte du réseau : " .. what .. " détectée.")
     end
     save()
 end
@@ -193,7 +210,7 @@ end
 function H.sensorAdd(player, args)
     local id = W.newId("capteur")
     W.data().sensors[id] = { id = id, x = args.x, y = args.y, z = args.z, name = args.name,
-        owner = LastSignal.playerName(player), lastCount = 0, lastH = 0 }
+        owner = LastSignal.playerName(player), lastCount = 0, lastH = 0, kind = args.kind }
     save()
 end
 
@@ -207,7 +224,10 @@ function H.sensorAlert(player, args)
         s.lastH = now
         local owner = S.findPlayer(s.owner)
         if owner then
-            S.deliver(owner, "Maison", s.name .. " : " .. args.count .. " zombie(s) détecté(s) !")
+            local text = s.name .. " : " .. args.count .. " zombie(s) détecté(s) !"
+            if s.kind == "door" then text = s.name .. " : la porte vient de s'ouvrir !" end
+            if s.kind == "alarm" then text = s.name .. " : intrusion ! (" .. args.count .. " présence(s))" end
+            S.deliver(owner, "Maison", text)
         end
     end
     save()
@@ -359,7 +379,7 @@ local function cleanup()
     local d = W.data()
     local now = LastSignal.hours()
     for id, j in pairs(d.jammers) do
-        if j.untilH < now then d.jammers[id] = nil end
+        if not j.fixed and (j.untilH or 0) < now then d.jammers[id] = nil end
     end
     for i = #d.reports, 1, -1 do
         if now - d.reports[i].h > 48 then table.remove(d.reports, i) end

@@ -40,11 +40,30 @@ local LOOT = {
     { "GarageTools",         { "LastSignal.CrankCharger", 1, "LastSignal.GPSTracker", 0.5 } },
     { "ArmyStorageElectronics", { "LastSignal.PrivateRelay", 3, "LastSignal.Jammer", 2, "LastSignal.CrankCharger", 3 } },
     { "PoliceStorageGuns",   { "LastSignal.GPSTracker", 1, "LastSignal.Jammer", 0.5 } },
-    { "SecurityLockers",     { "LastSignal.MotionSensor", 3, "LastSignal.Nokia2110", 1 } },
+    { "SecurityLockers",     { "LastSignal.MotionSensor", 3, "LastSignal.Nokia2110", 1, "LastSignal.DoorSensor", 3, "LastSignal.SecurityCamera", 1.5 } },
+    -- Lot 8 : gadgets, pièces, installations, histoire
+    { "BedroomDresser",      { "LastSignal.Pager", 1, "LastSignal.PhoneCase", 0.8, "LastSignal.PostIt", 1 } },
+    { "LivingRoomSideTable", { "LastSignal.AnsweringMachine", 1.2, "LastSignal.BusinessCard", 1.5, "LastSignal.PostIt", 1.5 } },
+    { "KitchenCounter",      { "LastSignal.PostIt", 1 } },
+    { "DeskGeneric",         { "LastSignal.BusinessCard", 2, "LastSignal.PostIt", 2, "LastSignal.Pager", 1, "LastSignal.PowerBank", 0.8 } },
+    { "OfficeDesk",          { "LastSignal.BusinessCard", 3, "LastSignal.Pager", 1.5, "LastSignal.AnsweringMachine", 0.8 } },
+    { "ElectronicStoreMisc", { "LastSignal.Pager", 6, "LastSignal.PowerBank", 5, "LastSignal.SolarCharger", 2, "LastSignal.PhoneCase", 5,
+                               "LastSignal.PhoneScreen", 3, "LastSignal.PhoneBattery", 4, "LastSignal.CircuitBoard", 4, "LastSignal.SmallAntenna", 3,
+                               "LastSignal.DoorSensor", 3, "LastSignal.SecurityCamera", 2, "LastSignal.SignalDetector", 1.5,
+                               "LastSignal.AnsweringMachine", 3, "LastSignal.RadioBridge", 0.5 } },
+    { "CrateElectronics",    { "LastSignal.PhoneScreen", 3, "LastSignal.PhoneBattery", 3, "LastSignal.CircuitBoard", 5, "LastSignal.SmallAntenna", 4,
+                               "LastSignal.PowerBank", 2, "LastSignal.DataServer", 0.3, "LastSignal.SatelliteDish", 0.2, "LastSignal.AntennaKit", 0.2 } },
+    { "CampingStoreGear",    { "LastSignal.SolarCharger", 3, "LastSignal.PowerBank", 2, "LastSignal.PhoneCase", 2 } },
+    { "BikeStore",           { "LastSignal.BikeDynamo", 5 } },
+    { "GarageTools",         { "LastSignal.BikeDynamo", 0.8, "LastSignal.SmallAntenna", 0.5 } },
+    { "ArmyStorageElectronics", { "LastSignal.SatelliteDish", 1.5, "LastSignal.RadioBridge", 2, "LastSignal.JammerStation", 1,
+                               "LastSignal.SignalDetector", 2, "LastSignal.AntennaKit", 1, "LastSignal.SolarCharger", 2 } },
+    { "PoliceStorageGuns",   { "LastSignal.SignalDetector", 1, "LastSignal.Pager", 2 } },
 }
 
 -- Objets impossibles en 1993 (retirés si l'option "Époque stricte" est cochée).
-local MODERN = { ["LastSignal.IPhone"] = true, ["LastSignal.PixelPhone"] = true, ["LastSignal.FlipperZero"] = true }
+local MODERN = { ["LastSignal.IPhone"] = true, ["LastSignal.PixelPhone"] = true, ["LastSignal.FlipperZero"] = true,
+    ["LastSignal.PowerBank"] = true }
 
 local function addLoot()
     local vars = SandboxVars and SandboxVars.LastSignal

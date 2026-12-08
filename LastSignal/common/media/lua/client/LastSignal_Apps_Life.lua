@@ -62,7 +62,33 @@ function Snake.update(s, player)
     end
 end
 
+-- L'app Jeux : la liste des jeux (Serpent + ceux de LastSignal_Games.lua).
 APPS.games = { label = "Jeux", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Jeux")
+    local rows = { { title = "Serpent", sub = "Mange les points, évite ta queue", fn = function(w2) w2:open("snake") end } }
+    local subs = { blocks = "Complète des lignes", breakout = "Casse toutes les briques", solitaire = "Une patience rapide" }
+    for _, g in ipairs(LastSignal.Games and LastSignal.Games.LIST or {}) do
+        table.insert(rows, { title = g.label, sub = subs[g.id], arg = g.id, fn = function(w2, id)
+            w2.gameId = nil
+            w2.wantGame = id
+            w2:open("minigame")
+        end })
+    end
+    y = U.list(win, st, pal, y, rows)
+    U.note(win, st, pal, y + 6, "Une partie terminée fait baisser l'ennui.", true)
+end }
+
+-- Un des jeux de LastSignal_Games.lua, en plein écran.
+APPS.minigame = { label = "Jeu", hidden = true, draw = function(win, st, pal)
+    local id = win.wantGame or "blocks"
+    local label = "Jeu"
+    for _, g in ipairs(LastSignal.Games.LIST) do if g.id == id then label = g.label end end
+    local y = U.header(win, st, pal, label)
+    local theme = { button = pal.line, buttonText = st.accent, text = pal.text }
+    LastSignal.Games.drawGame(win, id, st.sx + 14, y, st.sw - 28, U.bottom(st) - y - 4, theme)
+end }
+
+APPS.snake = { label = "Serpent", hidden = true, draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Serpent")
     if not win.snake then win.snake = Snake.new(16, 16) end
     local s = win.snake
@@ -111,15 +137,19 @@ local function toggleLight(player, l)
     return false
 end
 
-APPS.home = { label = "Maison", draw = function(win, st, pal)
+APPS.house = { label = "Maison", draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Maison")
     local me = LastSignal.playerName(win.player)
     local rows = {}
     for _, s in pairs(W.data().sensors) do
         if s.owner == me then
             local ago = s.seenH and (math.floor(LastSignal.hours() - s.seenH) .. " h") or "jamais"
-            table.insert(rows, { title = "Capteur : " .. s.name,
-                sub = (s.lastCount or 0) .. " zombie(s) · relevé il y a " .. ago, right = "Retirer",
+            local kindLabel = ({ door = "Porte", alarm = "Alarme" })[s.kind or ""] or "Capteur"
+            local state = (s.lastCount or 0) .. " zombie(s)"
+            if s.kind == "door" then state = (s.lastCount or 0) > 0 and "ouverte" or "fermée" end
+            if s.kind == "alarm" then state = (s.lastCount or 0) > 0 and "INTRUSION" or "calme" end
+            table.insert(rows, { title = kindLabel .. " : " .. s.name,
+                sub = state .. " · relevé il y a " .. ago, right = "Retirer",
                 fn = function(w2, id) LastSignal.send(w2.player, "sensorRemove", { id = id }) end, arg = s.id })
         end
     end
@@ -131,8 +161,33 @@ APPS.home = { label = "Maison", draw = function(win, st, pal)
                 end, arg = l })
         end
     end
-    y = U.list(win, st, pal, y, rows, "Rien de connecté. Pose un capteur de mouvement ou branche une prise connectée sur un interrupteur.")
-    U.note(win, st, pal, U.bottom(st) - 34, "Les capteurs t'envoient un SMS quand des zombies passent.", true)
+    -- Générateurs et portes de garage branchés sur une prise connectée.
+    for id, g in pairs(W.data().generators) do
+        if g.owner == me then
+            table.insert(rows, { title = "Générateur : " .. (g.name or ""), sub = g.running and "en marche" or "à l'arrêt",
+                right = g.running and "Arrêter" or "Démarrer", arg = g, fn = function(w2, gen)
+                    local obj = LastSignal.findWorldObject and LastSignal.findWorldObject(gen, LastSignal.isGeneratorObject)
+                    if not obj then w2:toast("Trop loin : le générateur ne répond pas") return end
+                    local on = not (LastSignal.try(function() return obj:isActivated() end) == true)
+                    if not pcall(function() obj:setActivated(on) end) then w2:toast("Le générateur ne répond pas") return end
+                    pcall(function() obj:sync() end)
+                    LastSignal.send(w2.player, "installState", { tbl = "generators", id = gen.id, running = on })
+                end })
+        end
+    end
+    for id, g in pairs(W.data().garages) do
+        if g.owner == me then
+            table.insert(rows, { title = "Garage : " .. (g.name or ""), sub = g.open and "ouvert" or "fermé",
+                right = "Ouvrir/Fermer", arg = g, fn = function(w2, gar)
+                    local obj = LastSignal.findWorldObject and LastSignal.findWorldObject(gar, LastSignal.isGarageObject)
+                    if not obj or not LastSignal.Gadgets.toggleDoor(w2.player, obj) then w2:toast("Trop loin : la porte ne répond pas") return end
+                    LastSignal.send(w2.player, "installState", { tbl = "garages", id = gar.id,
+                        open = LastSignal.try(function() return obj:IsOpen() end) == true })
+                end })
+        end
+    end
+    y = U.list(win, st, pal, y, rows, "Rien de connecté. Pose un capteur, ou branche une prise connectée sur un interrupteur, un générateur ou une porte de garage.")
+    U.note(win, st, pal, U.bottom(st) - 34, "Les capteurs et alarmes t'envoient un SMS.", true)
 end }
 
 -- =====================================================================
@@ -191,6 +246,16 @@ local function setLocks(player, v, lock)
         end
     end
 end
+Keys.setLocks = setLocks
+
+-- Le propriétaire a retiré une clé qu'il nous avait partagée.
+function Keys.revoke(player, keyId)
+    local md = player:getModData()
+    md.LastSignalSharedKeys = md.LastSignalSharedKeys or {}
+    for i = #md.LastSignalSharedKeys, 1, -1 do
+        if md.LastSignalSharedKeys[i].id == keyId then table.remove(md.LastSignalSharedKeys, i) end
+    end
+end
 
 APPS.keys = { label = "Clés", draw = function(win, st, pal)
     local p = win.player
@@ -240,6 +305,12 @@ APPS.keys = { label = "Clés", draw = function(win, st, pal)
         win:zone(st.sx + st.sw - 100, y + 4, 80, 22, function(w2, key)
             LastSignal.askText(w2.player, "Partager la clé avec (nom du joueur) :", "", function(to)
                 LastSignal.send(w2.player, "keyShare", { to = to, keyId = key.id, name = key.name })
+            end)
+        end, k)
+        win:text("Retirer", st.sx + st.sw - 28, y + 26, U.RED, UIFont.Small, "right")
+        win:zone(st.sx + st.sw - 100, y + 24, 80, 20, function(w2, key)
+            LastSignal.askText(w2.player, "Retirer la clé à (nom du joueur) :", "", function(to)
+                LastSignal.send(w2.player, "keyRevoke", { to = to, keyId = key.id, name = key.name })
             end)
         end, k)
         y = y + 98
@@ -306,7 +377,7 @@ APPS.market = { label = "Troc", draw = function(win, st, pal)
             LastSignal.send(w2.player, "marketAdd", { text = t })
         end)
     end)
-    if not U.needNetwork(win, st, pal, y) then return end
+    if not U.needServer(win, st, pal, y) then return end
     local me = LastSignal.playerName(win.player)
     local rows = {}
     local market = W.data().market

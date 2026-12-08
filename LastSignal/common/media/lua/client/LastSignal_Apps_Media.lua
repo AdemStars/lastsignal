@@ -67,11 +67,10 @@ local function hasEarphones(player)
     return player:getInventory():containsTypeRecurse("LastSignal.Earphones")
 end
 
--- Un smartphone allumable sur le joueur (le Nokia ne lit pas l'audio).
+-- Un téléphone allumable sur le joueur (smartphone, ou Nokia avec une cartouche mémoire).
 local function smartphone(player)
     for _, phone in ipairs(LastSignal.findPhones(player)) do
-        local info = LastSignal.getModel(phone)
-        if info.model ~= "nokia" and LastSignal.getBattery(phone) > 0 then return phone end
+        if LastSignal.getBattery(phone) > 0 and not phone:getModData().broken then return phone end
     end
     return nil
 end

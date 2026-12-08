@@ -24,7 +24,9 @@ local IOS = {
     bgLight = "ios_light", bgDark = "ios_dark", bgChatLight = "ios_white", bgChatDark = "ios_dark",
     icon = "ios_ic_", iconSize = 58,
     grid = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants",
-             "signal", "antennas", "music", "settings", "games", "home", "keys", "notes", "health", "market" },
+             "signal", "antennas", "music", "settings", "games", "house", "keys", "notes", "health", "market", "tools" },
+    -- Le dossier "Outils" (comme un dossier d'apps sur iPhone).
+    tools = { "voice", "locate", "group", "cameras", "coverage" },
     gridTop = 64, rowStep = 90,
     dock = { "phone", "messages", "instants", "music" },
     accent = c(0.18, 0.49, 0.96),
@@ -53,7 +55,9 @@ local PIXEL = {
     -- Accueil : 8 apps + le tiroir "Toutes les apps" (comme sur Android).
     grid = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants", "apps" },
     drawer = { "messages", "contacts", "clock", "lamp", "audiobooks", "weather", "route", "instants",
-               "signal", "antennas", "music", "settings", "games", "home", "keys", "notes", "health", "market" },
+               "signal", "antennas", "music", "settings", "games", "house", "keys", "notes", "health", "market",
+               "phone", "voice", "locate", "group", "cameras", "coverage" },
+    tools = { "voice", "locate", "group", "cameras", "coverage" },
     rowStep = 84,
     accent = c(0.25, 0.42, 0.29),
     light = { text = c(0.12, 0.16, 0.12), sub = c(0.29, 0.35, 0.29), card = "px_card", line = c(0.84, 0.89, 0.81) },
@@ -176,6 +180,14 @@ end
 -- Le joueur a-t-il ce type d'objet sur lui ?
 function U.has(win, fullType)
     return win.player:getInventory():containsTypeRecurse(fullType)
+end
+
+-- Apps qui gardent des données (Instants, Troc, forum) : après la coupure, il faut un serveur de données.
+function U.needServer(win, st, pal, y)
+    if not U.needNetwork(win, st, pal, y) then return false end
+    if LastSignal.World.dataServerUp() then return true end
+    U.note(win, st, pal, y + 20, "Les serveurs d'AmeriGlobe sont tombés. Il faut installer un serveur de données avec du courant.", true)
+    return false
 end
 
 -- Il faut du réseau : affiche un message et renvoie false sinon.
@@ -341,6 +353,12 @@ APPS.apps = { label = "Toutes", draw = function(win, st, pal)
     gridApps(win, st, st.drawer or st.grid, y, pal.text, 84)
 end }
 
+-- Dossier "Outils" de l'iPhone.
+APPS.tools = { label = "Outils", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Outils")
+    gridApps(win, st, st.tools or {}, y, pal.text, 90)
+end }
+
 APPS.messages = { label = "Messages", draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Messages", "+", function(w2) w2:open("contacts") end)
     local convs = LastSignal.SMS.conversations(win.player)
@@ -463,6 +481,46 @@ APPS.clock = { label = "Horloge", draw = function(win, st, pal)
     win:text("Minutes +", st.sx + 20 + half * 1.5, y + 11, st.accent, UIFont.Small, "center")
     win:zone(st.sx + 14, y, half, 40, function(w2) local t = w2:settings() ; t.alarmM = ((t.alarmM or 30) + 45) % 60 end)
     win:zone(st.sx + 20 + half, y, half, 40, function(w2) local t = w2:settings() ; t.alarmM = ((t.alarmM or 30) + 15) % 60 end)
+    y = y + 52
+    -- Minuteur (en minutes de jeu) et chronomètre (en secondes réelles).
+    y = U.section(win, st, pal, y, "Minuteur et chronomètre")
+    local third = (st.sw - 28) / 3
+    U.card(win, st, pal, y, 40)
+    local left
+    if s.timerEndH then
+        left = math.max(0, math.ceil((s.timerEndH - LastSignal.hours()) * 60))
+        win:text("Reste " .. left .. " min", st.sx + 28, y + 11, pal.text, UIFont.Small)
+    else
+        win:text("Minuteur " .. (s.timerMin or 15) .. " min", st.sx + 28, y + 11, pal.text, UIFont.Small)
+    end
+    win:text("+5", st.sx + 14 + third * 2 - 20, y + 11, st.accent, UIFont.Small, "center")
+    win:text(s.timerEndH and "Stop" or "Go", st.sx + 14 + third * 2.6, y + 11, st.accent, UIFont.Small, "center")
+    win:zone(st.sx + 14 + third * 2 - 45, y, 50, 40, function(w2)
+        local t = w2:settings() ; t.timerMin = ((t.timerMin or 15) % 120) + 5
+    end)
+    win:zone(st.sx + 14 + third * 2.2, y, third * 0.8, 40, function(w2)
+        local t = w2:settings()
+        if t.timerEndH then t.timerEndH = nil else t.timerEndH = LastSignal.hours() + (t.timerMin or 15) / 60 end
+    end)
+    y = y + 46
+    U.card(win, st, pal, y, 40)
+    local elapsed = (s.chronoAcc or 0) + (s.chronoStart and (getTimestampMs() - s.chronoStart) or 0)
+    local secs = math.floor(elapsed / 1000)
+    win:text("Chrono " .. LastSignal.twoDigits(math.floor(secs / 60)) .. ":" .. LastSignal.twoDigits(secs % 60),
+        st.sx + 28, y + 11, pal.text, UIFont.Small)
+    win:text(s.chronoStart and "Pause" or "Go", st.sx + 14 + third * 2 - 20, y + 11, st.accent, UIFont.Small, "center")
+    win:text("Zéro", st.sx + 14 + third * 2.6, y + 11, st.accent, UIFont.Small, "center")
+    win:zone(st.sx + 14 + third * 2 - 45, y, 50, 40, function(w2)
+        local t = w2:settings()
+        if t.chronoStart then
+            t.chronoAcc = (t.chronoAcc or 0) + getTimestampMs() - t.chronoStart ; t.chronoStart = nil
+        else
+            t.chronoStart = getTimestampMs()
+        end
+    end)
+    win:zone(st.sx + 14 + third * 2.2, y, third * 0.8, 40, function(w2)
+        local t = w2:settings() ; t.chronoStart = nil ; t.chronoAcc = 0
+    end)
 end }
 
 APPS.lamp = { label = "Lampe", draw = function(win, st, pal)
@@ -474,6 +532,13 @@ APPS.lamp = { label = "Lampe", draw = function(win, st, pal)
     win:zone(cx - 60, y + 60, 120, 120, function(w2) w2:toggleLamp() end)
     win:text(on and "Allumée" or "Éteinte", cx, y + 200, pal.text, UIFont.Medium, "center")
     U.note(win, st, pal, y + 236, "Appuie sur le cercle. Le téléphone se met dans ta main pour éclairer.", true)
+    -- Mode SOS : envoie sa position à tous les joueurs couverts par le réseau.
+    U.button(win, st, pal, y + 300, "Envoyer un SOS (ma position)", function(w2)
+        if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de réseau") return end
+        LastSignal.askText(w2.player, "Message du SOS (facultatif) :", "Besoin d'aide", function(text)
+            LastSignal.send(w2.player, "sos", { x = w2.player:getX(), y = w2.player:getY(), text = text })
+        end)
+    end, nil, RED)
 end }
 
 APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
@@ -542,8 +607,10 @@ APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
 end }
 
 APPS.phone = { label = "Téléphone", draw = function(win, st, pal)
+    -- Les appels sont gérés par LastSignal_Calls.lua.
+    if LastSignal.Calls and LastSignal.Calls.draw then return LastSignal.Calls.draw(win, st, pal) end
     local y = U.header(win, st, pal, "Téléphone")
-    U.note(win, st, pal, y + 20, "Les appels ne passent plus : les centraux sont saturés. Utilise Messages, ça passe mieux.", true)
+    U.note(win, st, pal, y + 20, "Les appels ne passent plus.", true)
 end }
 
 -- Écran verrouillé (code demandé à l'ouverture).

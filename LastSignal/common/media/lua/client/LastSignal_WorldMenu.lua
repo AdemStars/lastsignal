@@ -209,7 +209,7 @@ local function everyTenMinutes()
 
     -- Capteurs proches : on compte les zombies autour.
     for id, s in pairs(d.sensors) do
-        if LastSignal.distance(px, py, s.x, s.y) < 80 then
+        if not s.kind and LastSignal.distance(px, py, s.x, s.y) < 80 then
             local count = countZombies(s.x, s.y, 10)
             if count ~= s.lastCount or count > 0 then
                 LastSignal.send(player, "sensorAlert", { id = id, count = count })

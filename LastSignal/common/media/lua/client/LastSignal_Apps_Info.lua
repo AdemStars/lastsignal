@@ -44,7 +44,7 @@ APPS.weather = { label = "Météo", draw = function(win, st, pal)
 
     -- Prévisions des jours suivants (si le jeu les fournit).
     y = U.section(win, st, pal, y, "Prévisions")
-    local forecaster = LastSignal.try(function() return cm:getClimateForecaster() end)
+    local forecaster = LastSignal.World.forecastUp() and LastSignal.try(function() return cm:getClimateForecaster() end)
     local shown = 0
     if forecaster then
         for day = 1, 3 do
@@ -60,7 +60,7 @@ APPS.weather = { label = "Météo", draw = function(win, st, pal)
             end
         end
     end
-    if shown == 0 then U.note(win, st, pal, y, "Prévisions indisponibles : les stations météo ne répondent plus.") end
+    if shown == 0 then U.note(win, st, pal, y, "Prévisions indisponibles : il faut une parabole satellite ou une station de radio remise en marche.") end
 end }
 
 -- =====================================================================
@@ -159,7 +159,7 @@ APPS.instants = { label = "Instants", draw = function(win, st, pal)
             w2:toast("Photo publiée")
         end)
     end)
-    if not U.needNetwork(win, st, pal, y) then return end
+    if not U.needServer(win, st, pal, y) then return end
     -- Le fil : photos des joueurs (les plus récentes d'abord) puis souvenirs d'avant.
     local posts = {}
     local feed = W.data().feed

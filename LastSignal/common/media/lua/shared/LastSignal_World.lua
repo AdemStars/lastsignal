@@ -18,7 +18,10 @@ W.KNOWN_RELAYS = {
 }
 
 -- Portée de chaque sorte de relais, en cases (1 case = environ 1 m).
-W.RADIUS = { major = 1800, minor = 450, private = 400, hq = 99999 }
+-- antenna = antenne construite par les joueurs, satellite = parabole (partout, mais 1 barre),
+-- exchange = central téléphonique (cabines et téléphones fixes du quartier, pas de mobile).
+-- broadcast = station de radio ou de télévision : elle envoie alertes et météo (pas de mobile).
+W.RADIUS = { major = 1800, minor = 450, private = 400, hq = 99999, antenna = 1200, satellite = 99999, exchange = 600, broadcast = 99999 }
 
 function W.data()
     local d = ModData.getOrCreate(W.KEY)
@@ -33,6 +36,17 @@ function W.data()
     d.reports  = d.reports  or {}
     d.market   = d.market   or {}
     d.sprites  = d.sprites  or {}   -- noms de sprites "appris" comme armoires relais
+    d.paySprites = d.paySprites or {} -- noms de sprites "appris" comme cabines téléphoniques
+    d.sos      = d.sos      or {}   -- appels SOS (vrais et faux)
+    d.voices   = d.voices   or {}   -- messages du dictaphone laissés dans le monde
+    d.groups   = d.groups   or {}   -- groupes de discussion (factions)
+    d.cameras  = d.cameras  or {}   -- caméras de surveillance
+    d.servers  = d.servers  or {}   -- serveurs de données (photos, forum, troc)
+    d.bridges  = d.bridges  or {}   -- ponts radio (talkies-walkies <-> téléphones)
+    d.phones   = d.phones   or {}   -- dernière position connue de chaque téléphone (Localiser)
+    d.machines = d.machines or {}   -- répondeurs
+    d.generators = d.generators or {} -- générateurs pilotés par l'app Maison
+    d.garages  = d.garages  or {}   -- portes de garage pilotées par l'app Maison
     d.nextId   = d.nextId   or 1
     return d
 end
@@ -97,11 +111,41 @@ function W.canUse(r, name)
     return r.members and r.members[name] == true
 end
 
--- Un brouilleur allumé près de (x, y) ?
+-- Un brouilleur allumé près de (x, y) ? Portable : 40 cases. Fixe (sur courant) : 150 cases.
 function W.jammed(x, y)
     local now = LastSignal.hours()
     for _, j in pairs(W.data().jammers) do
-        if j.untilH > now and LastSignal.distance(x, y, j.x, j.y) <= 40 then return true end
+        local on = (j.fixed and j.powered) or (not j.fixed and (j.untilH or 0) > now)
+        if on and LastSignal.distance(x, y, j.x, j.y) <= (j.radius or 40) then return true end
+    end
+    return false
+end
+
+-- Un serveur de données marche-t-il ? (photos, forum, troc après la grande panne)
+function W.dataServerUp()
+    if W.ameriGlobeUp() then return true end
+    for _, sv in pairs(W.data().servers) do
+        if sv.powered then return true end
+    end
+    return false
+end
+
+-- Les prévisions météo arrivent-elles ? (réseau d'origine, parabole ou station de radio en marche)
+function W.forecastUp()
+    if W.ameriGlobeUp() then return true end
+    for _, r in pairs(W.data().relays) do
+        if (r.kind == "satellite" or r.kind == "broadcast") and W.relayActive(r) then return true end
+    end
+    return false
+end
+
+-- Une cabine ou un téléphone fixe marche-t-il en (x, y) ? Au début oui, ensuite il faut un central réparé.
+function W.landlineUp(x, y)
+    if W.ameriGlobeUp() then return true end
+    for _, r in pairs(W.data().relays) do
+        if r.kind == "exchange" and W.relayActive(r) and LastSignal.distance(x, y, r.x, r.y) <= (r.radius or 600) then
+            return true
+        end
     end
     return false
 end
@@ -115,16 +159,19 @@ function W.coverage(x, y, name)
     end
     local bestBars, bestNet, bestRelay = 0, nil, nil
     for _, r in pairs(W.data().relays) do
-        if W.relayActive(r) and W.canUse(r, name) then
+        if r.kind ~= "exchange" and r.kind ~= "broadcast" and W.relayActive(r) and W.canUse(r, name) then
             local d = LastSignal.distance(x, y, r.x, r.y)
             local radius = r.radius or W.RADIUS[r.kind] or 400
             if d <= radius then
                 local bars = math.max(1, math.min(4, math.ceil(4 * (1 - d / radius) + 0.5)))
                 if r.kind == "hq" then bars = 3 end
+                if r.kind == "satellite" then bars = 1 end
                 if bars > bestBars then
                     bestBars = bars
                     bestRelay = r
-                    bestNet = r.kind == "private" and r.name or "AmeriGlobe"
+                    if r.kind == "private" or r.kind == "antenna" then bestNet = r.name
+                    elseif r.kind == "satellite" then bestNet = "Satellite"
+                    else bestNet = "AmeriGlobe" end
                 end
             end
         end

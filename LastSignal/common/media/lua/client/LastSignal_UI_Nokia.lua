@@ -23,13 +23,19 @@ local MENU = {
     { label = "Horloge",  app = "clock" },
     { label = "Lampe",    app = "lamp" },
     { label = "Signal",   app = "signal" },
+    { label = "Appeler",  app = "n_call" },
     { label = "Serpent",  app = "snake" },
+    { label = "Livres audio", app = "n_books" },
+    { label = "Minuteur", app = "n_timer" },
+    { label = "SOS",      app = "n_sos" },
     { label = "Réglages", app = "settings" },
     { label = "Éteindre", app = "off" },
 }
 
 local Nokia = { width = 250, height = 640 }
 LastSignal.UI.nokia = Nokia
+-- Apps ajoutées par d'autres fichiers (LastSignal_Nokia2.lua) : Nokia.apps.x = { draw, left, key }
+Nokia.apps = Nokia.apps or {}
 
 -- ---------- Petits outils ----------
 local function line(win, str, n, align)
@@ -68,6 +74,9 @@ local function list(win, title, items, emptyText)
         if i == win.sel then selectedLine(win, items[i], n) else line(win, items[i], n) end
     end
 end
+
+Nokia.line, Nokia.selectedLine, Nokia.softLabels, Nokia.list = line, selectedLine, softLabels, list
+Nokia.INK, Nokia.SCREEN, Nokia.SX, Nokia.SY, Nokia.SW, Nokia.SH, Nokia.LINE = INK, SCREEN, SX, SY, SW, SH, LINE
 
 -- Barres verticales (réseau à gauche, batterie à droite), comme sur l'écran du 2110.
 local function bars(win, x, count, alignRight)
@@ -180,6 +189,8 @@ local function draw(win)
         list(win, "RÉGLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
             "Batterie : " .. math.floor(LastSignal.getBattery(win.phone) * 100) .. " %" })
         softLabels(win, "Changer", "Retour")
+    elseif Nokia.apps[app] then
+        Nokia.apps[app].draw(win)
     end
 
     local toast = win:currentToast()
@@ -237,6 +248,8 @@ function Nokia.softLeft(win)
         if win.snake and not win.snake.alive then win.snake = LastSignal.Snake.new(18, 10) end
     elseif app == "settings" then
         if win.sel == 1 then win:toggleSilent() end
+    elseif Nokia.apps[app] and Nokia.apps[app].left then
+        Nokia.apps[app].left(win)
     end
 end
 
@@ -249,6 +262,7 @@ function Nokia.softRight(win)
 end
 
 function Nokia.key(win, key)
+    if Nokia.apps[win.app] and Nokia.apps[win.app].key and Nokia.apps[win.app].key(win, key) then return end
     -- Dans le Serpent : 2 = haut, 8 = bas, 4 = gauche, 6 = droite.
     if win.app == "snake" and win.snake then
         local dirs = { ["2"] = "N", ["8"] = "S", ["4"] = "O", ["6"] = "E" }

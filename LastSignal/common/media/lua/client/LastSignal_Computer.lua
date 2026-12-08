@@ -50,9 +50,59 @@ PAGES.portail = { title = "Kentucky En Ligne", body = {
     "",
     "> AmeriGlobe Communications|ameriglobe",
     "> Nouvelles du comté de Knox|knox",
+    "> La Gazette de Knox County|gazette",
+    "> Le coin de Bob (radioamateur)|bob",
     "> Forum des survivants|forum",
     "> Encyclopédie du survivant|encyclo",
 } }
+
+-- La Gazette : trois éditions, puis plus rien (le journal s'arrête au jour 2).
+PAGES.gazette = { title = "La Gazette de Knox County", body = function()
+    local day = LastSignal.survivalDays()
+    local body = {
+        "Édition du jour 1 : GRIPPE : LES AUTORITÉS SE VEULENT RASSURANTES",
+        "Le shérif demande de ne pas céder à la panique. Les hôpitaux de Louisville sont",
+        "« parfaitement en mesure » d'accueillir les malades. Lavez-vous les mains.",
+        "",
+    }
+    if day >= 1 then
+        table.insert(body, "Édition du jour 2 : QUARANTAINE SUR TOUT LE COMTÉ")
+        table.insert(body, "L'armée boucle les routes. Les lignes téléphoniques sont saturées : AmeriGlobe")
+        table.insert(body, "demande de réserver les appels aux urgences. Notre rédaction continue tant qu'elle peut.")
+        table.insert(body, "")
+    end
+    if day >= 2 then
+        table.insert(body, "(Aucune mise à jour depuis. Dernière connexion du serveur : jour 2, 23 h 58.)")
+        table.insert(body, "")
+    end
+    table.insert(body, "> Retour au portail|portail")
+    return body
+end }
+
+-- Le coin de Bob : un radioamateur qui note les fréquences et les relais, jusqu'au jour 3.
+PAGES.bob = { title = "Le coin de Bob, radioamateur", body = function()
+    local day = LastSignal.survivalDays()
+    local body = {
+        "Bienvenue sur ma page ! Ici je note ce que j'entends sur les ondes. 73 à tous.",
+        "Mon répondeur : 555-0193 (je rappelle toujours).",
+        "",
+        "Jour 1 : beaucoup de trafic. Les relais AmeriGlobe saturent le soir.",
+        "  Fréquences actives : 89.4, 91.2, 98.0, 103.5.",
+    }
+    if day >= 1 then
+        table.insert(body, "Jour 2 : le relais de Riverside (4844, 6281) tient bon. Celui de Pigtail Road aussi,")
+        table.insert(body, "  il a sa propre cuve de carburant. Les petits locaux techniques le long des routes")
+        table.insert(body, "  sont des relais secondaires : ils tombent dès que le courant saute.")
+    end
+    if day >= 2 then
+        table.insert(body, "Jour 3 : plus que 91.2 et 103.5. Un technicien, Ray, dit que le siège d'AmeriGlobe")
+        table.insert(body, "  (Lower River Road) a un générateur pour deux jours. Après, plus rien.")
+        table.insert(body, "  Je coupe mon émetteur pour économiser la batterie. Bonne chance.")
+    end
+    table.insert(body, "")
+    table.insert(body, "> Retour au portail|portail")
+    return body
+end }
 
 PAGES.ameriglobe = { title = "AmeriGlobe Communications", body = function()
     local relays, ok = 0, 0
@@ -245,6 +295,11 @@ function LS_Computer:drawBrowser()
             self:lines({ "Impossible de joindre le serveur du forum : pas de réseau.", "", "> Retour au portail|portail" }, openPage, 80)
             return
         end
+        if not W.dataServerUp() then
+            self:lines({ "Le serveur du forum ne répond plus (serveurs AmeriGlobe tombés).",
+                "Installez un serveur de données avec du courant pour le faire revivre.", "", "> Retour au portail|portail" }, openPage, 80)
+            return
+        end
         local forum = W.data().forum
         if self.thread and forum[self.thread] then
             local t = forum[self.thread]
@@ -370,13 +425,67 @@ function LS_Computer:drawConsole()
         table.insert(list, string.format("%-34s %-24s %s", r.name, LastSignal.relayStatus(r), LastSignal.distanceText(n.d)))
     end
     if #list == 0 then list = { "Aucun relais enregistré." } end
+    local GREEN = c(0.3, 1, 0.3)
     local y = CY + 6
-    self:text("RELAIS                             ÉTAT                     DISTANCE", CX + 8, y, c(0.3, 1, 0.3), UIFont.Code or UIFont.Small)
+    self:text("RELAIS                             ÉTAT                     DISTANCE", CX + 8, y, GREEN, UIFont.Code or UIFont.Small)
     y = y + 22
+    local maxY = CY + CH - 120
     for i = self.scroll + 1, #list do
-        if y > CY + CH - 20 then break end
-        self:text(list[i], CX + 8, y, c(0.3, 1, 0.3), UIFont.Code or UIFont.Small)
+        if y > maxY then break end
+        self:text(list[i], CX + 8, y, GREEN, UIFont.Code or UIFont.Small)
         y = y + 18
+    end
+    -- Mes réseaux privés : pare-feu et journal des intrusions.
+    y = CY + CH - 110
+    self:rect(CX, y - 4, CW, 1, GREEN)
+    self:text("MES RÉSEAUX : PARE-FEU (rend le piratage plus difficile) ET JOURNAL", CX + 8, y, GREEN, UIFont.Small)
+    y = y + 20
+    local me = LastSignal.playerName(self.player)
+    local mine = 0
+    for _, r in pairs(W.data().relays) do
+        if r.owner == me and y < CY + CH - 18 then
+            mine = mine + 1
+            local last = r.intrusions and r.intrusions[#r.intrusions]
+            local info = last and ("dernière alerte : " .. last.action .. " il y a " .. math.floor(LastSignal.hours() - last.h) .. " h") or "aucune intrusion"
+            self:text(r.name .. "  [pare-feu " .. (r.firewall or 0) .. "/3]  " .. info, CX + 8, y, GREEN, UIFont.Small)
+            if (r.firewall or 0) < 3 then
+                self:text("[Renforcer]", CX + CW - 8, y, c(1, 1, 0.4), UIFont.Small, "right")
+                self:zone(CX + CW - 90, y, 82, 18, function(win, id)
+                    if LastSignal.perkLevel(win.player, Perks.Electricity) < 3 then
+                        win:toast("Électricité 3 requise")
+                        return
+                    end
+                    LastSignal.send(win.player, "firewall", { id = id })
+                end, r.id)
+            end
+            y = y + 18
+        end
+    end
+    if mine == 0 then self:text("Tu n'as pas de réseau privé ou d'antenne.", CX + 8, y, GREEN, UIFont.Small) end
+    local t = self:currentToast()
+    if t then self:text(t, CX + CW / 2, CY + CH - 16, c(1, 1, 0.4), UIFont.Small, "center") end
+end
+
+-- ---------- Jeux (Blocs, Casse-briques, Réussite) ----------
+function LS_Computer:drawGames()
+    self:window("Jeux")
+    self:rect(CX, 56, CW, CH, WHITE)
+    local Games = LastSignal.Games
+    if not Games then return end
+    local y = 70
+    for _, g in ipairs(Games.LIST) do
+        local sel = self.gameIdWanted == g.id
+        self:rect(CX + 8, y, 130, 30, sel and TITLE or GREY)
+        self:text(g.label, CX + 73, y + 7, sel and WHITE or BLACK, UIFont.Small, "center")
+        self:zone(CX + 8, y, 130, 30, function(win, id) win.gameIdWanted = id end, g.id)
+        y = y + 38
+    end
+    self:text("Une partie", CX + 73, y + 10, DARK, UIFont.Small, "center")
+    self:text("terminée chasse", CX + 73, y + 28, DARK, UIFont.Small, "center")
+    self:text("l'ennui.", CX + 73, y + 46, DARK, UIFont.Small, "center")
+    if self.gameIdWanted then
+        Games.drawGame(self, self.gameIdWanted, CX + 160, 62, CW - 170, CH - 12,
+            { button = GREY, buttonText = BLACK, text = BLACK })
     end
 end
 
@@ -385,6 +494,7 @@ local ICONS = {
     { id = "notes",   label = "Bloc-notes",        tex = "bos_notes" },
     { id = "mines",   label = "Démineur",          tex = "bos_mines" },
     { id = "console", label = "Console réseau",    tex = "bos_console" },
+    { id = "games",   label = "Jeux",              tex = "bos_games" },
     { id = "off",     label = "Éteindre",          tex = "bos_power" },
 }
 
@@ -405,7 +515,7 @@ function LS_Computer:prerender()
 
     if self.app == "desktop" then
         for i, ic in ipairs(ICONS) do
-            local x, y = 56, 40 + (i - 1) * 80
+            local x, y = 56 + math.floor((i - 1) / 5) * 130, 40 + ((i - 1) % 5) * 80
             if LastSignal.tex(ic.tex) then
                 self:img(ic.tex, x + 4, y, 40, 40)
             else
@@ -424,6 +534,7 @@ function LS_Computer:prerender()
     elseif self.app == "notes" then self:drawNotes()
     elseif self.app == "mines" then self:drawMines()
     elseif self.app == "console" then self:drawConsole()
+    elseif self.app == "games" then self:drawGames()
     end
 end
 

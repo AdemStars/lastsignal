@@ -3,7 +3,7 @@
 -- On supprimera ce fichier avant la publication : tout se trouve aussi dans le monde.
 require "LastSignal_Config"
 
-local KIT_VERSION = 3 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
+local KIT_VERSION = 4 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
 
 local KIT = {
     "LastSignal.Nokia2110", "LastSignal.IPhone", "LastSignal.PixelPhone",
@@ -12,6 +12,13 @@ local KIT = {
     "LastSignal.PrivateRelay", "LastSignal.FlipperZero", "LastSignal.Jammer",
     "LastSignal.MotionSensor", "LastSignal.SmartPlug", "LastSignal.GPSTracker",
     "Base.Screwdriver",
+    -- Lot 8
+    "LastSignal.Pager", "LastSignal.SignalDetector", "LastSignal.PowerBank", "LastSignal.SolarCharger",
+    "LastSignal.BikeDynamo", "LastSignal.PhoneCase", "LastSignal.PhoneScreen", "LastSignal.PhoneBattery",
+    "LastSignal.CircuitBoard", "LastSignal.SmallAntenna", "LastSignal.DoorSensor", "LastSignal.SecurityCamera",
+    "LastSignal.RadioBridge", "LastSignal.DataServer", "LastSignal.JammerStation", "LastSignal.AntennaKit",
+    "LastSignal.SatelliteDish", "LastSignal.AnsweringMachine", "LastSignal.BusinessCard", "LastSignal.PostIt",
+    "LastSignal.SmartPlug", "Base.WalkieTalkie2",
 }
 
 local function giveTestKit()
@@ -21,10 +28,16 @@ local function giveTestKit()
     if (md.LastSignalKit or 0) >= KIT_VERSION then return end
     md.LastSignalKit = KIT_VERSION
     local inv = player:getInventory()
+    local wanted = {}
     for _, fullType in ipairs(KIT) do
-        if not inv:containsTypeRecurse(fullType) then
+        wanted[fullType] = (wanted[fullType] or 0) + 1
+        if inv:getCountTypeRecurse(fullType) < wanted[fullType] then
             local item = inv:AddItem(fullType)
-            if item and LastSignal.getModel(item) then LastSignal.setBattery(item, 1.0) end
+            if item and LastSignal.getModel(item) then
+                LastSignal.setBattery(item, 1.0)
+                item:getModData().lsOrigin = "kit" -- pas d'anciens messages sur les téléphones du kit
+            end
+            if item and fullType == "LastSignal.PowerBank" then item:getModData().charge = 1 end
         end
     end
     player:Say("Kit de test Last Signal reçu.")

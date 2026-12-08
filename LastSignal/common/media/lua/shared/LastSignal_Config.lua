@@ -59,10 +59,18 @@ function LastSignal.setBattery(phone, value)
     phone:getModData().battery = value
 end
 
--- Y a-t-il sur le joueur un téléphone allumable (batterie > 0) ?
+-- Le téléphone marche-t-il ? (écran cassé ou téléphone mouillé = il ne s'allume pas)
+function LastSignal.phoneWorks(phone)
+    local d = phone:getModData()
+    if d.broken then return false, "L'écran est cassé : il faut un écran de rechange." end
+    if (d.wetUntil or 0) > LastSignal.hours() then return false, "Le téléphone a pris l'eau : laisse-le sécher quelques heures." end
+    return true
+end
+
+-- Y a-t-il sur le joueur un téléphone allumable (batterie > 0, en état de marche) ?
 function LastSignal.hasChargedPhone(player)
     for _, phone in ipairs(LastSignal.findPhones(player)) do
-        if LastSignal.getBattery(phone) > 0 then return phone end
+        if LastSignal.getBattery(phone) > 0 and LastSignal.phoneWorks(phone) then return phone end
     end
     return nil
 end

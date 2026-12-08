@@ -1,4 +1,4 @@
-# Guide de test de Last Signal (lots 1 à 7)
+# Guide de test de Last Signal (lots 1 à 8)
 
 ## Avant de commencer
 
@@ -10,6 +10,10 @@
 4. Au début de la partie, ton personnage reçoit le **kit de test** : les 3 téléphones, les chargeurs,
    des écouteurs, 3 livres audio, un relais portatif, un Flipper Zero, un brouilleur, un capteur,
    une prise connectée, un traceur GPS et un tournevis.
+   Avec le lot 8, le kit est redonné (version 4) avec en plus : bipeur, détecteur de signal, batterie externe,
+   panneau solaire, dynamo de vélo, coque étanche, pièces de démontage, capteur d'ouverture, caméra, pont radio,
+   serveur de données, brouilleur fixe, kit d'antenne, parabole, répondeur, carte de visite, post-it,
+   2 prises connectées et un talkie-walkie.
 
 Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\console.txt` (ou dis-le, Claude le lit).
 
@@ -25,10 +29,25 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 5 | Clic droit sur le relais portatif / le brouilleur ; app Signal | Réseau privé avec mot de passe, brouilleur qui coupe le signal, piratage avec le Flipper |
 | 6 | Clic droit sur un ordinateur de bureau (avec électricité) | Bastion OS : navigateur Web 93, forum, bloc-notes, démineur, console réseau |
 | 7 | Apps Maison, Clés, Notes, Santé, Troc, Jeux ; capteur, prise, traceur | Alertes du capteur par SMS, lumière pilotée, clé de voiture copiée, serpent, démontage au tournevis |
-| Nokia | Touches 2/8 pour naviguer, 5 pour valider, * pour la lampe | Menu, SMS, Signal, Serpent, Réglages |
+| Nokia | Touches 2/8 pour naviguer, 5 pour valider, * pour la lampe | Menu, SMS, Signal, Serpent, Réglages ; lot 8 : Appeler, Livres audio, Minuteur, SOS |
+| 8 | Clic droit sur le Flipper Zero > Allumer | Réseaux privés (écouter, s'infiltrer, couper), portes de garage, voiture, détecteur de traceur/brouilleur, SOS vrais/faux, faux SOS |
+| 8 | Clic droit sur le bipeur, le détecteur de signal | Derniers messages ; force du signal, relais le plus proche, « OK : balayer les environs » |
+| 8 | App Outils (iPhone) / tiroir (Pixel) | Téléphone (appels, numéros cachés), Dictaphone, Localiser, Groupe (tableau), Caméras, Couverture |
+| 8 | App Jeux (téléphones) et Jeux (ordinateur) | Serpent, Blocs, Casse-briques, Réussite |
+| 8 | Clic droit sur un téléphone (en combat, sous la pluie) | Écran fissuré puis cassé, téléphone mouillé (6 h), coque étanche, changer l'écran et la batterie, batterie externe, soleil, dynamo |
+| 8 | Clic droit sur une pièce (carte électronique, antenne…) | Fabriquer (Last Signal) : 13 objets selon le niveau d'Électricité |
+| 8 | Clic droit sur le kit d'antenne, la parabole, la caméra, le pont radio, le serveur, le brouilleur fixe | Installation ; ensuite clic droit au sol : état, vérifier le courant, démonter et reprendre |
+| 8 | Clic droit sur un générateur, une porte de garage, une porte (avec prise connectée / capteur d'ouverture) ; maison avec alarme | Pilotage depuis l'app Maison, SMS quand une porte s'ouvre ou quand l'alarme sonne |
+| 8 | Clic droit sur un talkie-walkie | « Parler au réseau téléphonique » (il faut un pont radio en marche à moins de 1,5 km) |
+| 8 | Carte de visite, post-it, répondeur ; téléphone trouvé dans le monde | Numéros cachés à appeler, messages du répondeur, anciens SMS du propriétaire (Ray, Pigtail Road…) |
+| 8 | Ordinateur : navigateur, console | Gazette de Knox County, Le coin de Bob, pare-feu de tes réseaux, forum bloqué sans serveur de données après la coupure |
+| 8 | Mode debug : clic droit au sol > `[Test] Last Signal : sites` | Créer la station de Pigtail Road, le central d'Otter Creek, une station de radio ; apprendre le dessin d'une cabine |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
 - Les noms exacts des armoires des locaux techniques : on les apprend avec le menu `[Test]`.
+- Les cabines téléphoniques : même chose, le menu `[Test] Last Signal : sites` apprend leur dessin.
+- Les coordonnées du siège AmeriGlobe, de Pigtail Road et du central d'Otter Creek : à noter en jeu (menu `[Test]`).
+- Les portes de garage, alarmes de maison et générateurs : les noms de fonctions de la Build 42 sont protégés par `pcall`.
 - Le multijoueur : tout est prévu côté serveur, mais il faut un test à deux joueurs.
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.
