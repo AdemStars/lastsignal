@@ -2,6 +2,8 @@
 require "ISUI/ISPanel"
 require "ISUI/ISButton"
 require "LastSignal_Config"
+require "TimedActions/ISTimedActionQueue"
+require "TimedActions/ISEquipWeaponAction"
 
 LS_PhoneWindow = ISPanel:derive("LS_PhoneWindow")
 
@@ -88,8 +90,8 @@ function LS_PhoneWindow:render()
         else
             screenText(self, "Éteinte", 3, true)
         end
-        screenText(self, "Tiens le téléphone", 5, true)
-        screenText(self, "en main pour éclairer", 6, true)
+        screenText(self, "Appuie sur Lampe", 5, true)
+        screenText(self, "pour allumer/éteindre", 6, true)
     end
 end
 
@@ -97,13 +99,21 @@ function LS_PhoneWindow:onClock()
     self.app = "clock"
 end
 
+-- Dans Project Zomboid, une lampe n'éclaire que si l'objet est tenu en main.
+-- Donc quand on allume la lampe, on met le téléphone dans la main secondaire
+-- (comme une lampe torche), sauf s'il est déjà dans une main.
+local function isInHand(player, item)
+    return player:getPrimaryHandItem() == item or player:getSecondaryHandItem() == item
+end
+
 function LS_PhoneWindow:onLamp()
-    if self.app == "lamp" then
-        -- Deuxième appui sur "Lampe" : on allume ou on éteint.
-        self.phone:setActivated(not self.phone:isActivated())
-        getSoundManager():playUISound("UIToggleTickBox")
-    end
     self.app = "lamp"
+    local turnOn = not self.phone:isActivated()
+    self.phone:setActivated(turnOn)
+    getSoundManager():playUISound("UIToggleTickBox")
+    if turnOn and not isInHand(self.player, self.phone) then
+        ISTimedActionQueue.add(ISEquipWeaponAction:new(self.player, self.phone, 50, false, false))
+    end
 end
 
 function LS_PhoneWindow:onBack()
