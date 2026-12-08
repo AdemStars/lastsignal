@@ -52,6 +52,13 @@ function LS_Phone:img(name, x, y, w, h, alpha)
     self:drawTextureScaled(t, x, y, w or t:getWidth(), h or t:getHeight(), alpha or 1, 1, 1, 1)
 end
 
+-- Image blanche teintée d'une couleur (épingles, boutons ronds de la carte...).
+function LS_Phone:imgTint(name, x, y, w, h, c, alpha)
+    local t = LastSignal.tex(name)
+    if not t then return end
+    self:drawTextureScaled(t, x, y, w or t:getWidth(), h or t:getHeight(), alpha or c.a or 1, c.r, c.g, c.b)
+end
+
 function LS_Phone:rect(x, y, w, h, c, alpha)
     self:drawRect(x, y, w, h, alpha or c.a or 1, c.r, c.g, c.b)
 end
@@ -267,7 +274,15 @@ function LS_Phone:prerender()
         self:close()
         return
     end
+    self.mapWanted = false
+    self.mapOverlay = nil
+    self.wheelHook = nil
     self.ui.draw(self)
+    -- La vraie carte du jeu (app Route) : visible seulement quand l'app la demande.
+    if self.mapView then
+        local show = self.mapWanted and not self.asking and not self.tucked
+        if show ~= self.mapView:getIsVisible() then self.mapView:setVisible(show) end
+    end
     -- Saisie de texte en cours : clavier dans l'écran (LastSignal_Keyboard.lua).
     if LastSignal.Keyboard then LastSignal.Keyboard.draw(self) end
     -- Écran fissuré (coup reçu pendant un combat) : on dessine les fissures par-dessus.
@@ -289,6 +304,14 @@ function LS_Phone:onMouseDown(x, y)
         self:untuck()
         return true
     end
+    if LS_Phone.hitZone(self, x, y) then return true end   -- (forme LS_Phone.x : aussi pour les fenêtres qui copient cette fonction)
+    return ISPanel.onMouseDown(self, x, y)
+end
+
+-- Cherche une zone cliquable sous (x, y) et l'active. Renvoie true si une zone a réagi.
+-- (Aussi utilisé par la carte de l'app Route, qui reçoit les clics avant la fenêtre.)
+function LS_Phone:hitZone(x, y)
+    self.clickX, self.clickY = x, y     -- position du clic (pour les zones qui en ont besoin, comme la carte)
     for i = #self.zones, 1, -1 do
         local z = self.zones[i]
         if x >= z.x and x < z.x + z.w and y >= z.y and y < z.y + z.h then
@@ -298,10 +321,12 @@ function LS_Phone:onMouseDown(x, y)
             return true
         end
     end
-    return ISPanel.onMouseDown(self, x, y)
+    return false
 end
 
 function LS_Phone:onMouseWheel(del)
+    -- Une app peut prendre la molette pour elle (la carte de Route : zoom).
+    if self.wheelHook and self.wheelHook(self, del) then return true end
     self.scroll = math.max(0, self.scroll + del)
     return true
 end

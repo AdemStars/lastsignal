@@ -414,6 +414,30 @@ function H.reportAdd(player, args)
     save()
 end
 
+-- App Route : "toujours là" / "parti" sur un signalement (comme dans Waze).
+-- "Toujours là" le garde 48 h de plus ; il disparaît si son auteur ou deux personnes disent "parti".
+function H.reportVote(player, args)
+    local list = W.data().reports
+    local me = LastSignal.playerName(player)
+    for i = #list, 1, -1 do
+        local r = list[i]
+        if r.x == args.x and r.y == args.y and math.abs((r.h or 0) - (tonumber(args.h) or 0)) < 0.01 then
+            r.voters = r.voters or {}
+            if r.voters[me] and r.author ~= me then return end
+            r.voters[me] = true
+            if args.still then
+                r.h = LastSignal.hours()
+                r.ok = (r.ok or 0) + 1
+            else
+                r.gone = (r.gone or 0) + 1
+                if r.author == me or r.gone >= 2 then table.remove(list, i) end
+            end
+            save()
+            return
+        end
+    end
+end
+
 -- Troc : petites annonces.
 function H.marketAdd(player, args)
     table.insert(W.data().market, { author = LastSignal.playerName(player), text = args.text, h = LastSignal.hours() })

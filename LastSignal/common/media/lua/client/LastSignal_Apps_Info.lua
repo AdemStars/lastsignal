@@ -1,4 +1,4 @@
--- Last Signal : Météo, Route (GPS) et Instants (photos partagées) — lot 4.
+-- Last Signal : Météo et Instants (photos partagées) — lot 4. La Route est dans LastSignal_Route.lua.
 require "LastSignal_UI_Smartphone"
 require "LastSignal_World"
 
@@ -63,72 +63,7 @@ APPS.weather = { label = "M\195\169t\195\169o", draw = function(win, st, pal)
     if shown == 0 then U.note(win, st, pal, y, "Pr\195\169visions indisponibles : il faut une parabole satellite ou une station de radio remise en marche.") end
 end }
 
--- =====================================================================
--- Route : position GPS, points enregistrés, signalements partagés, traceurs.
--- =====================================================================
-local REPORTS = { "Horde", "Danger", "Ravitaillement", "Refuge" }
-
-local function points(player)
-    local md = player:getModData()
-    md.LastSignalPoints = md.LastSignalPoints or {}
-    return md.LastSignalPoints
-end
-
-APPS.route = { label = "Route", draw = function(win, st, pal)
-    local p = win.player
-    local px, py = p:getX(), p:getY()
-    local y = U.header(win, st, pal, "Route", "+", function(w2)
-        w2:askText("Nom de ce point :", "Base", function(name)
-            table.insert(points(w2.player), { name = name, x = math.floor(w2.player:getX()), y = math.floor(w2.player:getY()) })
-        end)
-    end)
-    -- Position actuelle (le GPS marche sans réseau : il utilise les satellites).
-    U.card(win, st, pal, y, 44)
-    win:text("Ma position : " .. math.floor(px) .. ", " .. math.floor(py), st.sx + 28, y + 13, pal.text, UIFont.Small)
-    y = y + 50
-
-    local rows = {}
-    -- Points enregistrés (bouton +).
-    for i, pt in ipairs(points(p)) do
-        table.insert(rows, { title = "Point : " .. pt.name,
-            sub = LastSignal.distanceText(LastSignal.distance(px, py, pt.x, pt.y)) .. " " .. LastSignal.direction(px, py, pt.x, pt.y),
-            right = "Effacer", fn = function(w2, index) table.remove(points(w2.player), index) end, arg = i })
-    end
-    -- Traceurs GPS.
-    for _, t in pairs(W.data().trackers) do
-        if t.x then
-            local ago = math.floor(LastSignal.hours() - (t.seenH or 0))
-            table.insert(rows, { title = "Traceur : " .. t.name,
-                sub = LastSignal.distanceText(LastSignal.distance(px, py, t.x, t.y)) .. " " .. LastSignal.direction(px, py, t.x, t.y)
-                    .. " \194\183 vu il y a " .. ago .. " h" })
-        end
-    end
-    -- Signalements des autres survivants (il faut du réseau pour les recevoir).
-    if LastSignal.isNetworkUp(p) then
-        for _, r in ipairs(W.data().reports) do
-            table.insert(rows, { title = r.kind .. " (" .. r.author .. ")",
-                sub = LastSignal.distanceText(LastSignal.distance(px, py, r.x, r.y)) .. " " .. LastSignal.direction(px, py, r.x, r.y)
-                    .. (r.note and (" \194\183 " .. r.note) or "") })
-        end
-    end
-    y = U.list(win, st, pal, y, rows, "Aucun point. Touche + pour enregistrer ta position.")
-
-    -- Signaler quelque chose ici (partagé avec tout le monde).
-    local by = U.bottom(st) - 44
-    local w = (st.sw - 28) / 4 - 4
-    for i, kind in ipairs(REPORTS) do
-        local x = st.sx + 14 + (i - 1) * (w + 5)
-        win:img(pal.card, x, by, w, 36)
-        win:text(kind == "Ravitaillement" and "Ravito" or kind, x + w / 2, by + 9, st.accent, UIFont.Small, "center")
-        win:zone(x, by, w, 36, function(w2, k)
-            if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
-            w2:askText("Signaler : " .. k .. " (note facultative) :", k, function(note)
-                LastSignal.send(w2.player, "reportAdd", { kind = k, note = note, x = math.floor(w2.player:getX()), y = math.floor(w2.player:getY()) })
-                w2:toast("Signalement envoy\195\169")
-            end)
-        end, kind)
-    end
-end }
+-- Route (carte façon Waze / Google Maps) : voir LastSignal_Route.lua.
 
 -- =====================================================================
 -- Instants : des "photos" partagées entre survivants (repérage).

@@ -674,6 +674,18 @@ end }
 -- =====================================================================
 -- Dessin complet
 -- =====================================================================
+U.homeBar = homeBar
+
+-- Petit message temporaire (y : hauteur facultative).
+function U.drawToast(win, st, y)
+    local toast = win:currentToast()
+    if not toast then return end
+    local w = win:textWidth(toast) + 30
+    local tx, ty = st.sx + st.sw / 2 - w / 2, y or (st.sy + st.sh - 140)
+    win:rect(tx, ty, w, 30, c(0.1, 0.1, 0.1), 0.85)
+    win:text(toast, st.sx + st.sw / 2, ty + 7, WHITE, UIFont.Small, "center")
+end
+
 local function makeDraw(st)
     return function(win)
         win:img(st.body, 0, 0, st.width, st.height)
@@ -697,13 +709,7 @@ local function makeDraw(st)
         cameraCutout(win, st)
 
         -- Petit message temporaire en bas de l'écran.
-        local toast = win:currentToast()
-        if toast then
-            local w = win:textWidth(toast) + 30
-            local tx, ty = st.sx + st.sw / 2 - w / 2, st.sy + st.sh - 140
-            win:rect(tx, ty, w, 30, c(0.1, 0.1, 0.1), 0.85)
-            win:text(toast, st.sx + st.sw / 2, ty + 7, WHITE, UIFont.Small, "center")
-        end
+        U.drawToast(win, st)
 
         -- Boutons physiques sur le côté.
         for _, b in ipairs(st.side) do

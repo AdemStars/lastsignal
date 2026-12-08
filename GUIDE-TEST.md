@@ -52,6 +52,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 9 | Clic droit près d'un relais > « Panneau du relais » | Baie télécom avec voyants (courant, signal, alarme, accès privé), interrupteur Marche/Arrêt et 5 touches : État, Réglages (puissance faible / normale / forte, renommer), Accès (mot de passe, membres, admin, pare-feu), Journal, Entretien (réparer, vérifier le courant, démonter). Celui qui répare un relais en devient responsable |
 | 9 | App Mes antennes (iPhone, Pixel) ; console de l'ordinateur | Toucher un relais que tu gères ouvre son panneau à distance (il faut du réseau) |
 | 9 | Bas gauche de l'écran ; flèche du haut (touche à changer dans Options > Mods > Last Signal) | Rangé, le téléphone laisse dépasser son haut (heure, réseau, batterie). Un clic dessus ou la flèche du haut le sort ; la même touche ou le bouton de verrouillage le range. « Éteindre » le fait disparaître jusqu'à ce qu'on le rallume. Un appel entrant le fait sortir tout seul |
+| 9 | App Route (iPhone, Pixel) | La vraie carte du jeu, entièrement découverte, avec les noms des rues. Point bleu = toi. Glisser pour bouger, molette ou + / - pour zoomer, cible pour se recentrer. « Où aller ? » : tes points, les traceurs, les signalements, triés par distance (Rechercher filtre par nom). Un appui sur la carte pose une épingle : « Itinéraire » lance le guidage (bandeau vert « Tournez à droite », ligne bleue, temps restant et heure d'arrivée ; à vol d'oiseau). Bouton orange : signaler une horde, un danger, du ravitaillement, un refuge (réseau requis) ; sur un signalement, « Là » le garde 48 h de plus, « Parti » le retire (auteur ou 2 joueurs) |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
@@ -62,5 +63,6 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Les noms des pièces des autres locaux réseau : envoie `LastSignal_pieces.txt` pour en ajouter.
 - Les dessins des objets posables : s'ils ne te plaisent pas, envoie `LastSignal_tuiles.txt` pour en choisir d'autres. Sans dessin trouvé (la caméra par exemple), l'ancienne installation invisible reste utilisée.
 - Le clavier : si une touche du vrai clavier ne s'écrit plus après un clic, clique à nouveau dans le téléphone.
+- La carte de l'app Route utilise le même moteur que la mini-carte du jeu. Si elle ne s'affiche pas, un quadrillage la remplace : envoie `console.txt`. Le jeu écrit aussi `Zomboid\Lua\LastSignal_rues.txt` (les fonctions de la carte) : ça servira à faire suivre les rues au guidage.
 - Le multijoueur : tout est prévu côté serveur, mais il faut un test à deux joueurs.
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.
