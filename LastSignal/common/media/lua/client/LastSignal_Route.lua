@@ -287,8 +287,11 @@ function LS_PhoneMap:onMouseMove(dx, dy)
     return true
 end
 
+-- Hors de la carte : on ne répond que pendant un glissement commencé sur la carte.
+-- Ne rien renvoyer sinon : comme la mini-carte du jeu (ISMiniMapInner), pour ne pas
+-- "garder" un mouvement ou un relâchement de souris destiné au jeu (tir, visée).
 function LS_PhoneMap:onMouseMoveOutside(dx, dy)
-    return self:onMouseMove(dx, dy)
+    if self.dragging then self:onMouseMove(dx, dy) end
 end
 
 function LS_PhoneMap:onMouseUp(x, y)
@@ -300,7 +303,6 @@ end
 
 function LS_PhoneMap:onMouseUpOutside(x, y)
     self.dragging = false
-    return true
 end
 
 function LS_PhoneMap:onMouseWheel(del)
