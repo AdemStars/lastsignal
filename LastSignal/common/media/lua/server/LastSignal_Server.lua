@@ -393,8 +393,10 @@ end
 
 -- Instants : photos partagées.
 function H.feedPost(player, args)
+    -- Photo : seulement un nom de fichier de l'appareil photo du mod (lastsignal_<nombre>.png).
+    local photo = type(args.photo) == "string" and string.match(args.photo, "^lastsignal_%d+%.png$") or nil
     table.insert(W.data().feed, { author = LastSignal.playerName(player), caption = args.caption,
-        x = args.x, y = args.y, zombies = args.zombies, place = args.place, h = LastSignal.hours(), likes = {} })
+        x = args.x, y = args.y, zombies = args.zombies, place = args.place, photo = photo, h = LastSignal.hours(), likes = {} })
     trim(W.data().feed, 40)
     save()
 end
