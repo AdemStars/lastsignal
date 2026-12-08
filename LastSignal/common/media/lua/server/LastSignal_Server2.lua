@@ -29,14 +29,14 @@ function H.sos(player, args)
             S.deliver(p, "SOS " .. sos.from, msg)
         end
     end
-    notify(player, args.fake and "Faux SOS envoyé" or "SOS envoyé")
+    notify(player, args.fake and "Faux SOS envoy\195\169" or "SOS envoy\195\169")
 end
 
 -- ---------- Pare-feu (depuis un ordinateur) ----------
 function H.firewall(player, args)
     local r = W.data().relays[args.id]
     if not r then return end
-    if r.owner and r.owner ~= LastSignal.playerName(player) then notify(player, "Ce réseau n'est pas à toi") return end
+    if r.owner and r.owner ~= LastSignal.playerName(player) then notify(player, "Ce r\195\169seau n'est pas \195\160 toi") return end
     r.firewall = math.min(3, (r.firewall or 0) + 1)
     save()
     notify(player, "Pare-feu niveau " .. r.firewall .. " sur " .. r.name)
@@ -52,7 +52,7 @@ function H.installRelay(player, args)
         kind = kind, radius = W.RADIUS[kind], repaired = true, powered = false,
         owner = LastSignal.playerName(player), members = {}, log = {} }
     save()
-    notify(player, (kind == "satellite" and "Parabole installée : " or "Antenne installée : ") .. (args.name or ""))
+    notify(player, (kind == "satellite" and "Parabole install\195\169e : " or "Antenne install\195\169e : ") .. (args.name or ""))
 end
 
 -- Tables génériques : serveurs de données, ponts radio, caméras, brouilleurs fixes,
@@ -66,7 +66,7 @@ function H.installAdd(player, args)
         owner = LastSignal.playerName(player), powered = false, fixed = args.tbl == "jammers" or nil,
         radius = args.tbl == "jammers" and 150 or nil, h = LastSignal.hours() }
     save()
-    notify(player, "Installé : " .. (args.name or args.tbl))
+    notify(player, "Install\195\169 : " .. (args.name or args.tbl))
 end
 
 function H.installRemove(player, args)
@@ -89,7 +89,7 @@ function H.installState(player, args)
     if args.tbl == "cameras" and (args.zombies or 0) >= 5 and (LastSignal.hours() - (t.alertH or 0)) >= 1 then
         t.alertH = LastSignal.hours()
         local owner = t.owner and S.findPlayer(t.owner)
-        if owner then S.deliver(owner, "Caméra", (t.name or "Caméra") .. " : " .. args.zombies .. " zombies dans le champ.") end
+        if owner then S.deliver(owner, "Cam\195\169ra", (t.name or "Cam\195\169ra") .. " : " .. args.zombies .. " zombies dans le champ.") end
     end
     if changed then save() end
 end
@@ -100,19 +100,19 @@ function H.voiceAdd(player, args)
         x = round(args.x), y = round(args.y), z = args.z or 0, h = LastSignal.hours() })
     trim(W.data().voices, 60)
     save()
-    notify(player, "Message vocal enregistré ici")
+    notify(player, "Message vocal enregistr\195\169 ici")
 end
 
 -- ---------- Groupes (factions) et tableau du groupe ----------
 local function group(name) return W.data().groups[name] end
 
 function H.groupNew(player, args)
-    if not args.name or group(args.name) then notify(player, "Ce nom de groupe est déjà pris") return end
+    if not args.name or group(args.name) then notify(player, "Ce nom de groupe est d\195\169j\195\160 pris") return end
     local me = LastSignal.playerName(player)
     W.data().groups[args.name] = { name = args.name, leader = me, password = args.password,
         members = { [me] = true }, board = {} }
     save()
-    notify(player, "Groupe « " .. args.name .. " » créé")
+    notify(player, "Groupe \194\171 " .. args.name .. " \194\187 cr\195\169\195\169")
 end
 
 function H.groupJoin(player, args)
@@ -121,7 +121,7 @@ function H.groupJoin(player, args)
     if g.password and g.password ~= args.password then notify(player, "Mauvais code") return end
     g.members[LastSignal.playerName(player)] = true
     save()
-    notify(player, "Tu as rejoint « " .. g.name .. " »")
+    notify(player, "Tu as rejoint \194\171 " .. g.name .. " \194\187")
 end
 
 function H.groupLeave(player, args)
@@ -173,8 +173,8 @@ end
 function H.call(player, args)
     local target = S.findPlayer(args.to)
     local me = LastSignal.playerName(player)
-    if not target then notify(player, args.to .. " ne répond pas") return end
-    if W.coverage(target:getX(), target:getY(), args.to) == 0 then notify(player, args.to .. " n'a pas de réseau") return end
+    if not target then notify(player, args.to .. " ne r\195\169pond pas") return end
+    if W.coverage(target:getX(), target:getY(), args.to) == 0 then notify(player, args.to .. " n'a pas de r\195\169seau") return end
     local payload = { from = me, state = args.state or "ring", text = args.text }
     if isServer() then
         sendServerCommand(target, "LastSignal", "call", payload)
@@ -192,7 +192,7 @@ function H.keyRevoke(player, args)
     elseif LastSignal.Keys and LastSignal.Keys.revoke then
         LastSignal.Keys.revoke(target, args.keyId)
     end
-    S.deliver(target, LastSignal.playerName(player), "J'ai retiré ta clé : " .. tostring(args.name))
+    S.deliver(target, LastSignal.playerName(player), "J'ai retir\195\169 ta cl\195\169 : " .. tostring(args.name))
 end
 
 -- ---------- Localiser mon téléphone ----------
@@ -209,13 +209,13 @@ function H.radioSay(player, args)
     for _, b in pairs(W.data().bridges) do
         if b.powered and LastSignal.distance(player:getX(), player:getY(), b.x, b.y) <= 1500 then bridge = b break end
     end
-    if not bridge then notify(player, "Aucun pont radio en marche à portée") return end
+    if not bridge then notify(player, "Aucun pont radio en marche \195\160 port\195\169e") return end
     for _, p in ipairs(S.allPlayers()) do
         if p ~= player and W.coverage(p:getX(), p:getY(), LastSignal.playerName(p)) > 0 then
             S.deliver(p, "Radio (" .. me .. ")", args.text)
         end
     end
-    notify(player, "Message passé sur le réseau")
+    notify(player, "Message pass\195\169 sur le r\195\169seau")
 end
 
 -- ---------- Cabines téléphoniques : sprites "appris" en mode debug ----------
@@ -223,18 +223,18 @@ function H.paySprite(player, args)
     if not args.sprite then return end
     W.data().paySprites[args.sprite] = true
     save()
-    notify(player, "Sprite de cabine enregistré")
+    notify(player, "Sprite de cabine enregistr\195\169")
 end
 
 -- ---------- Stations de radio remises en marche : météo et alertes chaque matin ----------
 local function weatherText()
     local cm = getClimateManager and getClimateManager()
-    if not cm then return "Météo indisponible." end
-    local temp = LastSignal.try(function() return cm:getTemperature() end) or 0
-    local rain = LastSignal.try(function() return cm:getPrecipitationIntensity() end) or 0
-    local fog = LastSignal.try(function() return cm:getFogIntensity() end) or 0
+    if not cm then return "M\195\169t\195\169o indisponible." end
+    local temp = LastSignal.call(cm, "getTemperature") or 0
+    local rain = LastSignal.call(cm, "getPrecipitationIntensity") or 0
+    local fog = LastSignal.call(cm, "getFogIntensity") or 0
     local sky = rain > 0.2 and "pluie" or (fog > 0.3 and "brouillard" or "temps sec")
-    return "Bulletin du matin : " .. math.floor(temp + 0.5) .. " degrés, " .. sky .. ". Restez à l'abri des hordes."
+    return "Bulletin du matin : " .. math.floor(temp + 0.5) .. " degr\195\169s, " .. sky .. ". Restez \195\160 l'abri des hordes."
 end
 
 local function morningBroadcast()

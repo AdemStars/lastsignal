@@ -63,7 +63,7 @@ S.save, S.notify, S.allPlayers, S.trim = save, notify, allPlayers, trim
 -- SMS entre joueurs.
 function H.sms(player, args)
     local name = LastSignal.playerName(player)
-    local from = args.hidden and "Numéro masqué" or name
+    local from = args.hidden and "Num\195\169ro masqu\195\169" or name
     local target = S.findPlayer(args.to)
     local bars, _, relay = W.playerCoverage(player)
     local direct = false
@@ -73,18 +73,18 @@ function H.sms(player, args)
             and LastSignal.distance(player:getX(), player:getY(), target:getX(), target:getY()) <= DIRECT_RANGE then
             direct = true
         else
-            notify(player, "Pas de réseau : message non envoyé")
+            notify(player, "Pas de r\195\169seau : message non envoy\195\169")
             return
         end
     end
     if not target then
-        notify(player, "Message non distribué à " .. tostring(args.to))
+        notify(player, "Message non distribu\195\169 \195\160 " .. tostring(args.to))
         return
     end
     if not direct then
         local tBars = W.coverage(target:getX(), target:getY(), LastSignal.playerName(target))
         if tBars == 0 then
-            notify(player, args.to .. " n'a pas de réseau")
+            notify(player, args.to .. " n'a pas de r\195\169seau")
             return
         end
     end
@@ -119,9 +119,9 @@ function H.relayRepair(player, args)
     if not r then return end
     r.repaired = true
     save()
-    notify(player, r.name .. " : réparé")
+    notify(player, r.name .. " : r\195\169par\195\169")
     if r.kind == "hq" or r.kind == "major" then
-        S.deliver(player, "AmeriGlobe", "Merci, technicien. " .. r.name .. " répond de nouveau. Le réseau revient autour de vous.")
+        S.deliver(player, "AmeriGlobe", "Merci, technicien. " .. r.name .. " r\195\169pond de nouveau. Le r\195\169seau revient autour de vous.")
     end
 end
 
@@ -139,7 +139,7 @@ function H.relayPrivate(player, args)
         kind = "private", radius = W.RADIUS.private, repaired = true, powered = args.powered == true,
         owner = name, password = args.password, members = { [name] = true }, log = {} }
     save()
-    notify(player, "Réseau privé « " .. args.name .. " » créé")
+    notify(player, "R\195\169seau priv\195\169 \194\171 " .. args.name .. " \194\187 cr\195\169\195\169")
 end
 
 function H.relayJoin(player, args)
@@ -148,7 +148,7 @@ function H.relayJoin(player, args)
     if r.password == args.password then
         r.members[LastSignal.playerName(player)] = true
         save()
-        notify(player, "Connecté à " .. r.name)
+        notify(player, "Connect\195\169 \195\160 " .. r.name)
     else
         notify(player, "Mot de passe incorrect")
     end
@@ -159,7 +159,7 @@ function H.relayRemove(player, args)
     if r and r.owner == LastSignal.playerName(player) then
         W.data().relays[args.id] = nil
         save()
-        notify(player, "Réseau supprimé")
+        notify(player, "R\195\169seau supprim\195\169")
     end
 end
 
@@ -172,16 +172,16 @@ function H.relayHack(player, args)
     local extra = r.firewall or 0
     local need = ({ listen = 3, join = 5, cut = 7 })[args.action] or 99
     if level < need + extra then
-        notify(player, "Compétence insuffisante (Électricité " .. (need + extra) .. " requise)")
+        notify(player, "Comp\195\169tence insuffisante (\195\137lectricit\195\169 " .. (need + extra) .. " requise)")
         return
     end
     local name = LastSignal.playerName(player)
     if args.action == "join" then
         r.members[name] = true
-        notify(player, "Infiltré dans " .. r.name)
+        notify(player, "Infiltr\195\169 dans " .. r.name)
     elseif args.action == "cut" then
         r.disabledUntil = LastSignal.hours() + 24
-        notify(player, r.name .. " coupé pour 24 heures")
+        notify(player, r.name .. " coup\195\169 pour 24 heures")
     end
     -- Le journal du réseau garde la trace, et le propriétaire reçoit une alerte.
     r.intrusions = r.intrusions or {}
@@ -189,8 +189,8 @@ function H.relayHack(player, args)
     trim(r.intrusions, 10)
     local owner = r.owner and S.findPlayer(r.owner)
     if owner and owner ~= player then
-        local what = ({ listen = "écoute", join = "connexion pirate", cut = "coupure à distance" })[args.action] or "intrusion"
-        S.deliver(owner, r.name, "Alerte du réseau : " .. what .. " détectée.")
+        local what = ({ listen = "\195\169coute", join = "connexion pirate", cut = "coupure \195\160 distance" })[args.action] or "intrusion"
+        S.deliver(owner, r.name, "Alerte du r\195\169seau : " .. what .. " d\195\169tect\195\169e.")
     end
     save()
 end
@@ -224,9 +224,9 @@ function H.sensorAlert(player, args)
         s.lastH = now
         local owner = S.findPlayer(s.owner)
         if owner then
-            local text = s.name .. " : " .. args.count .. " zombie(s) détecté(s) !"
+            local text = s.name .. " : " .. args.count .. " zombie(s) d\195\169tect\195\169(s) !"
             if s.kind == "door" then text = s.name .. " : la porte vient de s'ouvrir !" end
-            if s.kind == "alarm" then text = s.name .. " : intrusion ! (" .. args.count .. " présence(s))" end
+            if s.kind == "alarm" then text = s.name .. " : intrusion ! (" .. args.count .. " pr\195\169sence(s))" end
             S.deliver(owner, "Maison", text)
         end
     end
@@ -335,14 +335,14 @@ function H.keyShare(player, args)
     elseif LastSignal.Keys then
         LastSignal.Keys.receive(target, args.keyId, args.name, LastSignal.playerName(player))
     end
-    S.deliver(target, LastSignal.playerName(player), "Je t'ai partagé la clé : " .. args.name)
+    S.deliver(target, LastSignal.playerName(player), "Je t'ai partag\195\169 la cl\195\169 : " .. args.name)
 end
 
 -- Démarrer une voiture avec la clé du téléphone (sans clé physique).
 function H.hotwire(player, args)
     local vehicle = getVehicleById and getVehicleById(args.vehicle)
     if vehicle then
-        LastSignal.try(function() vehicle:setHotwired(true) end)
+        LastSignal.call(vehicle, "setHotwired", true)
     end
 end
 

@@ -19,19 +19,19 @@ M.BOOKS = {
     ["LastSignal.AudioBook_Cooking"]     = { label = "Cuisine",        perk = "Cooking" },
     ["LastSignal.AudioBook_Farming"]     = { label = "Agriculture",    perk = "Farming" },
     ["LastSignal.AudioBook_FirstAid"]    = { label = "Premiers soins", perk = "Doctor" },
-    ["LastSignal.AudioBook_Electricity"] = { label = "Électricité",    perk = "Electricity" },
-    ["LastSignal.AudioBook_Mechanics"]   = { label = "Mécanique",      perk = "Mechanics" },
+    ["LastSignal.AudioBook_Electricity"] = { label = "\195\137lectricit\195\169",    perk = "Electricity" },
+    ["LastSignal.AudioBook_Mechanics"]   = { label = "M\195\169canique",      perk = "Mechanics" },
     ["LastSignal.AudioBook_Tailoring"]   = { label = "Couture",        perk = "Tailoring" },
-    ["LastSignal.AudioBook_Fishing"]     = { label = "Pêche",          perk = "Fishing" },
-    ["LastSignal.AudioBook_Trapping"]    = { label = "Piégeage",       perk = "Trapping" },
+    ["LastSignal.AudioBook_Fishing"]     = { label = "P\195\170che",          perk = "Fishing" },
+    ["LastSignal.AudioBook_Trapping"]    = { label = "Pi\195\169geage",       perk = "Trapping" },
     ["LastSignal.AudioBook_Foraging"]    = { label = "Cueillette",     perk = "PlantScavenging" },
-    ["LastSignal.AudioBook_Metalwork"]   = { label = "Métallurgie",    perk = "MetalWelding" },
+    ["LastSignal.AudioBook_Metalwork"]   = { label = "M\195\169tallurgie",    perk = "MetalWelding" },
 }
 
 -- Morceaux de musique (titres inventés pour le mod).
 M.TRACKS = {
-    "Route 31 au crépuscule", "Néons de Louisville", "Cassette n°7", "Rivière Ohio",
-    "Dernier bus pour Muldraugh", "Station-service 24h", "Été 93", "Radio du dimanche",
+    "Route 31 au cr\195\169puscule", "N\195\169ons de Louisville", "Cassette n\194\1767", "Rivi\195\168re Ohio",
+    "Dernier bus pour Muldraugh", "Station-service 24h", "\195\137t\195\169 93", "Radio du dimanche",
 }
 
 function M.state(player)
@@ -83,7 +83,7 @@ local function tick()
     local phone = smartphone(player)
     if not phone then
         M.stop(player)
-        LastSignal.notify(player, "Lecture arrêtée : batterie vide")
+        LastSignal.notify(player, "Lecture arr\195\170t\195\169e : batterie vide")
         return
     end
     LastSignal.setBattery(phone, LastSignal.getBattery(phone) - 0.0003)
@@ -104,9 +104,9 @@ local function tick()
                 s.listened[s.id] = true
                 local perk = LastSignal.try(function() return Perks[book.perk] end)
                 if perk then LastSignal.addXP(player, perk, M.BOOK_XP) end
-                LastSignal.notify(player, "Livre audio terminé : " .. book.label .. " (+XP)")
+                LastSignal.notify(player, "Livre audio termin\195\169 : " .. book.label .. " (+XP)")
             else
-                LastSignal.notify(player, "Livre audio terminé (déjà écouté : pas d'XP)")
+                LastSignal.notify(player, "Livre audio termin\195\169 (d\195\169j\195\160 \195\169cout\195\169 : pas d'XP)")
             end
             LastSignal.reduceBoredom(player, 15)
             s.bookProgress[s.id] = 0
@@ -137,7 +137,7 @@ local function nowPlaying(win, st, pal, y)
     win:text("Stop", st.sx + st.sw - 28, y + 64, U.RED, UIFont.Small, "right")
     win:zone(st.sx + st.sw - 80, y + 60, 60, 24, function(w2) M.stop(w2.player) end)
     if not hasEarphones(win.player) then
-        win:text("Pas d'écouteurs : ça fait du bruit !", st.sx + 28, y + 64, U.RED, UIFont.Small)
+        win:text("Pas d'\195\169couteurs : \195\167a fait du bruit !", st.sx + 28, y + 64, U.RED, UIFont.Small)
     end
     return y + 94
 end
@@ -150,15 +150,15 @@ APPS.audiobooks = { label = "Livres audio", draw = function(win, st, pal)
     local inv = win.player:getInventory()
     for fullType, book in pairs(M.BOOKS) do
         if inv:containsTypeRecurse(fullType) then
-            local done = s.listened[fullType] and "écouté" or "nouveau"
+            local done = s.listened[fullType] and "\195\169cout\195\169" or "nouveau"
             local p = s.bookProgress and s.bookProgress[fullType] or 0
-            table.insert(rows, { title = book.label, sub = done .. (p > 0 and (" · " .. math.floor(p * 100) .. " %") or ""),
+            table.insert(rows, { title = book.label, sub = done .. (p > 0 and (" \194\183 " .. math.floor(p * 100) .. " %") or ""),
                 right = "Lire", fn = function(w2, ft) M.playBook(w2.player, ft) end, arg = fullType })
         end
     end
     table.sort(rows, function(a, b) return a.title < b.title end)
     y = U.list(win, st, pal, y, rows, "Aucun livre audio sur toi. On en trouve dans les maisons et les librairies.")
-    U.note(win, st, pal, U.bottom(st) - 34, "XP une seule fois par livre. Garde des écouteurs sur toi.", true)
+    U.note(win, st, pal, U.bottom(st) - 34, "XP une seule fois par livre. Garde des \195\169couteurs sur toi.", true)
 end }
 
 APPS.music = { label = "Musique", draw = function(win, st, pal)
@@ -166,7 +166,7 @@ APPS.music = { label = "Musique", draw = function(win, st, pal)
     y = nowPlaying(win, st, pal, y)
     local rows = {}
     for i, t in ipairs(M.TRACKS) do
-        table.insert(rows, { title = t, right = "Écouter", fn = function(w2, n) M.playMusic(w2.player, n) end, arg = i })
+        table.insert(rows, { title = t, right = "\195\137couter", fn = function(w2, n) M.playMusic(w2.player, n) end, arg = i })
     end
     U.list(win, st, pal, y, rows)
 end }

@@ -18,49 +18,49 @@ local function weatherWord(rain, fog, clouds)
     if rain > 0.05 then return "Pluie" end
     if fog > 0.4 then return "Brouillard" end
     if clouds > 0.6 then return "Nuageux" end
-    if clouds > 0.25 then return "Éclaircies" end
-    return "Ensoleillé"
+    if clouds > 0.25 then return "\195\137claircies" end
+    return "Ensoleill\195\169"
 end
 
-APPS.weather = { label = "Météo", draw = function(win, st, pal)
-    local y = U.header(win, st, pal, "Météo")
+APPS.weather = { label = "M\195\169t\195\169o", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "M\195\169t\195\169o")
     if not U.needNetwork(win, st, pal, y) then return end
     local cm = climate()
     if not cm then return end
-    local temp = LastSignal.try(function() return cm:getTemperature() end) or 0
-    local rain = LastSignal.try(function() return cm:getPrecipitationIntensity() end) or 0
-    local wind = LastSignal.try(function() return cm:getWindspeedKph() end) or 0
-    local fog = LastSignal.try(function() return cm:getFogIntensity() end) or 0
-    local clouds = LastSignal.try(function() return cm:getCloudIntensity() end) or 0
-    local snow = LastSignal.try(function() return cm:isSnowing() end)
+    local temp = LastSignal.call(cm, "getTemperature") or 0
+    local rain = LastSignal.call(cm, "getPrecipitationIntensity") or 0
+    local wind = LastSignal.call(cm, "getWindspeedKph") or 0
+    local fog = LastSignal.call(cm, "getFogIntensity") or 0
+    local clouds = LastSignal.call(cm, "getCloudIntensity") or 0
+    local snow = LastSignal.call(cm, "isSnowing")
 
     U.card(win, st, pal, y, 130)
-    win:text(math.floor(temp + 0.5) .. "°", st.sx + 30, y + 12, pal.text, UIFont.Massive)
+    win:text(math.floor(temp + 0.5) .. "\194\176", st.sx + 30, y + 12, pal.text, UIFont.Massive)
     win:text(snow and "Neige" or weatherWord(rain, fog, clouds), st.sx + 150, y + 22, pal.text, UIFont.Medium)
     win:text("Vent " .. math.floor(wind) .. " km/h", st.sx + 150, y + 48, pal.sub, UIFont.Small)
-    win:text("Comté de Knox", st.sx + 150, y + 68, pal.sub, UIFont.Small)
-    win:text("Pluie " .. math.floor(rain * 100) .. " % · Brouillard " .. math.floor(fog * 100) .. " %", st.sx + 30, y + 100, pal.sub, UIFont.Small)
+    win:text("Comt\195\169 de Knox", st.sx + 150, y + 68, pal.sub, UIFont.Small)
+    win:text("Pluie " .. math.floor(rain * 100) .. " % \194\183 Brouillard " .. math.floor(fog * 100) .. " %", st.sx + 30, y + 100, pal.sub, UIFont.Small)
     y = y + 138
 
     -- Prévisions des jours suivants (si le jeu les fournit).
-    y = U.section(win, st, pal, y, "Prévisions")
-    local forecaster = LastSignal.World.forecastUp() and LastSignal.try(function() return cm:getClimateForecaster() end)
+    y = U.section(win, st, pal, y, "Pr\195\169visions")
+    local forecaster = LastSignal.World.forecastUp() and LastSignal.call(cm, "getClimateForecaster")
     local shown = 0
     if forecaster then
         for day = 1, 3 do
-            local f = LastSignal.try(function() return forecaster:getForecast(day) end)
+            local f = LastSignal.call(forecaster, "getForecast", day)
             if f then
-                local mean = LastSignal.try(function() return f:getTemperature():getTotalMean() end)
-                local rainy = LastSignal.try(function() return f:isHasHeavyRain() end) or LastSignal.try(function() return f:isChanceOnRain() end)
-                local fogDay = LastSignal.try(function() return f:isHasFog() end)
+                local mean = LastSignal.call(LastSignal.call(f, "getTemperature"), "getTotalMean")
+                local rainy = LastSignal.call(f, "isHasHeavyRain") or LastSignal.call(f, "isChanceOnRain")
+                local fogDay = LastSignal.call(f, "isHasFog")
                 local label = day == 1 and "Demain" or ("Dans " .. day .. " jours")
                 local txt = rainy and "Pluie probable" or (fogDay and "Brouillard" or "Sec")
-                y = U.row(win, st, pal, y, label, nil, (mean and (math.floor(mean + 0.5) .. "° · ") or "") .. txt)
+                y = U.row(win, st, pal, y, label, nil, (mean and (math.floor(mean + 0.5) .. "\194\176 \194\183 ") or "") .. txt)
                 shown = shown + 1
             end
         end
     end
-    if shown == 0 then U.note(win, st, pal, y, "Prévisions indisponibles : il faut une parabole satellite ou une station de radio remise en marche.") end
+    if shown == 0 then U.note(win, st, pal, y, "Pr\195\169visions indisponibles : il faut une parabole satellite ou une station de radio remise en marche.") end
 end }
 
 -- =====================================================================
@@ -100,7 +100,7 @@ APPS.route = { label = "Route", draw = function(win, st, pal)
             local ago = math.floor(LastSignal.hours() - (t.seenH or 0))
             table.insert(rows, { title = "Traceur : " .. t.name,
                 sub = LastSignal.distanceText(LastSignal.distance(px, py, t.x, t.y)) .. " " .. LastSignal.direction(px, py, t.x, t.y)
-                    .. " · vu il y a " .. ago .. " h" })
+                    .. " \194\183 vu il y a " .. ago .. " h" })
         end
     end
     -- Signalements des autres survivants (il faut du réseau pour les recevoir).
@@ -108,7 +108,7 @@ APPS.route = { label = "Route", draw = function(win, st, pal)
         for _, r in ipairs(W.data().reports) do
             table.insert(rows, { title = r.kind .. " (" .. r.author .. ")",
                 sub = LastSignal.distanceText(LastSignal.distance(px, py, r.x, r.y)) .. " " .. LastSignal.direction(px, py, r.x, r.y)
-                    .. (r.note and (" · " .. r.note) or "") })
+                    .. (r.note and (" \194\183 " .. r.note) or "") })
         end
     end
     y = U.list(win, st, pal, y, rows, "Aucun point. Touche + pour enregistrer ta position.")
@@ -121,10 +121,10 @@ APPS.route = { label = "Route", draw = function(win, st, pal)
         win:img(pal.card, x, by, w, 36)
         win:text(kind == "Ravitaillement" and "Ravito" or kind, x + w / 2, by + 9, st.accent, UIFont.Small, "center")
         win:zone(x, by, w, 36, function(w2, k)
-            if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de réseau") return end
+            if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
             LastSignal.askText(w2.player, "Signaler : " .. k .. " (note facultative) :", k, function(note)
                 LastSignal.send(w2.player, "reportAdd", { kind = k, note = note, x = math.floor(w2.player:getX()), y = math.floor(w2.player:getY()) })
-                w2:toast("Signalement envoyé")
+                w2:toast("Signalement envoy\195\169")
             end)
         end, kind)
     end
@@ -136,27 +136,27 @@ end }
 -- =====================================================================
 local STORY_POSTS = {
     { author = "lena_k", caption = "Le lac de Muldraugh ce matin. Calme plat.", place = "Muldraugh", zombies = 0, h = -20 },
-    { author = "dave.rosewood", caption = "Bouchon énorme sur la 31, l'armée bloque tout.", place = "Route 31", zombies = 0, h = -6 },
-    { author = "kate_ww", caption = "Quelqu'un sait pourquoi l'hôpital est fermé ??", place = "West Point", zombies = 3, h = -2 },
+    { author = "dave.rosewood", caption = "Bouchon \195\169norme sur la 31, l'arm\195\169e bloque tout.", place = "Route 31", zombies = 0, h = -6 },
+    { author = "kate_ww", caption = "Quelqu'un sait pourquoi l'h\195\180pital est ferm\195\169 ??", place = "West Point", zombies = 3, h = -2 },
 }
 
 local function placeName(player)
     local sq = player:getCurrentSquare()
     local room = sq and sq:getRoom()
-    local name = room and LastSignal.try(function() return room:getName() end)
+    local name = room and LastSignal.call(room, "getName")
     if name and name ~= "" then return name end
-    return "Extérieur"
+    return "Ext\195\169rieur"
 end
 
 APPS.instants = { label = "Instants", draw = function(win, st, pal)
     local p = win.player
     local y = U.header(win, st, pal, "Instants", "+", function(w2)
-        if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de réseau") return end
-        LastSignal.askText(w2.player, "Légende de la photo :", "", function(caption)
+        if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
+        LastSignal.askText(w2.player, "L\195\169gende de la photo :", "", function(caption)
             local pl = w2.player
             LastSignal.send(pl, "feedPost", { caption = caption, x = math.floor(pl:getX()), y = math.floor(pl:getY()),
                 zombies = LastSignal.countZombies and LastSignal.countZombies(pl:getX(), pl:getY(), 25) or 0, place = placeName(pl) })
-            w2:toast("Photo publiée")
+            w2:toast("Photo publi\195\169e")
         end)
     end)
     if not U.needServer(win, st, pal, y) then return end

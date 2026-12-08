@@ -44,11 +44,11 @@ Nokia.apps.n_call = {
         if c then
             Calls.advance(c)
             line(win, win:ellipsis(c.who, UIFont.Medium, Nokia.SW - 8), 0, "center")
-            local status = ({ out = "Appel...", incoming = "Appel entrant", talk = Calls.duration(c), ended = "Terminé" })[c.state]
+            local status = ({ out = "Appel...", incoming = "Appel entrant", talk = Calls.duration(c), ended = "Termin\195\169" })[c.state]
             line(win, status, 1, "center")
             local last = c.lines[#c.lines]
             if last then para(win, last, 2, 5) end
-            if c.state == "incoming" then softLabels(win, "Répondre", "Refuser")
+            if c.state == "incoming" then softLabels(win, "R\195\169pondre", "Refuser")
             elseif c.state == "talk" and not c.recorded then softLabels(win, "Parler", "Fin")
             else softLabels(win, nil, "Fin") end
             return
@@ -70,7 +70,7 @@ Nokia.apps.n_call = {
         local t = callTargets(win)[win.sel]
         if not t then return end
         if t.dial then
-            LastSignal.askText(win.player, "Composer un numéro :", "555-", function(num) Calls.start(win.player, num) end)
+            LastSignal.askText(win.player, "Composer un num\195\169ro :", "555-", function(num) Calls.start(win.player, num) end)
         else
             Calls.start(win.player, t.who)
         end
@@ -101,11 +101,11 @@ Nokia.apps.n_books = {
     draw = function(win)
         local s = M.state(win.player)
         if s.kind then
-            line(win, s.kind == "book" and "EN ÉCOUTE" or "MUSIQUE", 0, "center")
+            line(win, s.kind == "book" and "EN \195\137COUTE" or "MUSIQUE", 0, "center")
             line(win, win:ellipsis(s.label or "", UIFont.Medium, Nokia.SW - 8), 1, "center")
             line(win, math.floor((s.progress or 0) * 100) .. " %", 2, "center")
             if not win.player:getInventory():containsTypeRecurse("LastSignal.Earphones") then
-                line(win, "Sans écouteurs !", 4, "center")
+                line(win, "Sans \195\169couteurs !", 4, "center")
             end
             softLabels(win, "Stop", "Retour")
             return
@@ -115,7 +115,7 @@ Nokia.apps.n_books = {
             items[i] = b.label .. (s.listened[b.id] and " *" or "")
         end
         list(win, "LIVRES AUDIO", items, "Aucune cartouche")
-        softLabels(win, #items > 0 and "Écouter" or nil, "Retour")
+        softLabels(win, #items > 0 and "\195\137couter" or nil, "Retour")
     end,
     left = function(win)
         local s = M.state(win.player)
@@ -158,12 +158,12 @@ Nokia.apps.n_timer = {
 Nokia.apps.n_sos = {
     draw = function(win)
         line(win, "SOS", 0, "center")
-        para(win, "Envoie ta position à tous les téléphones qui ont du réseau.", 1, 4)
+        para(win, "Envoie ta position \195\160 tous les t\195\169l\195\169phones qui ont du r\195\169seau.", 1, 4)
         softLabels(win, "Envoyer", "Retour")
     end,
     left = function(win)
-        if not LastSignal.isNetworkUp(win.player) then win:toast("Pas de réseau") return end
+        if not LastSignal.isNetworkUp(win.player) then win:toast("Pas de r\195\169seau") return end
         LastSignal.send(win.player, "sos", { x = win.player:getX(), y = win.player:getY(), text = "Besoin d'aide" })
-        win:toast("SOS envoyé")
+        win:toast("SOS envoy\195\169")
     end,
 }

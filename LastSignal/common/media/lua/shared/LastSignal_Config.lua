@@ -62,8 +62,8 @@ end
 -- Le téléphone marche-t-il ? (écran cassé ou téléphone mouillé = il ne s'allume pas)
 function LastSignal.phoneWorks(phone)
     local d = phone:getModData()
-    if d.broken then return false, "L'écran est cassé : il faut un écran de rechange." end
-    if (d.wetUntil or 0) > LastSignal.hours() then return false, "Le téléphone a pris l'eau : laisse-le sécher quelques heures." end
+    if d.broken then return false, "L'\195\169cran est cass\195\169 : il faut un \195\169cran de rechange." end
+    if (d.wetUntil or 0) > LastSignal.hours() then return false, "Le t\195\169l\195\169phone a pris l'eau : laisse-le s\195\169cher quelques heures." end
     return true
 end
 
@@ -95,6 +95,18 @@ function LastSignal.try(fn, ...)
     return nil
 end
 
+-- Appelle obj:method(...) seulement si cette fonction existe dans cette version du jeu.
+-- Mieux que LastSignal.try pour les noms qui ont changé : le jeu (mode debug) écrit une
+-- grosse erreur dans console.txt à chaque appel raté, même attrapé par pcall.
+function LastSignal.call(obj, method, ...)
+    if obj == nil then return nil end
+    local fn = obj[method]
+    if fn == nil then return nil end
+    local ok, result = pcall(fn, obj, ...)
+    if ok then return result end
+    return nil
+end
+
 -- Options de la partie (menu "Options de bac à sable"). Valeurs par défaut si absentes.
 function LastSignal.option(name, default)
     local vars = SandboxVars and SandboxVars.LastSignal
@@ -117,10 +129,49 @@ local DIRS = { "E", "SE", "S", "SO", "O", "NO", "N", "NE" }
 -- atan2 existe dans le Lua du jeu (Kahlua) ; repli au cas où.
 LastSignal.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 
+-- Transforme une liste Java (ArrayList, ou autre collection selon la version du jeu) en table Lua.
+-- Avec la Build 42, getCell():getVehicles() ne se lit plus avec :get(i) : on essaie plusieurs façons.
+function LastSignal.toTable(list)
+    local out = {}
+    if list == nil then return out end
+    if type(list) == "table" then
+        for _, v in ipairs(list) do table.insert(out, v) end
+        return out
+    end
+    if list.get then
+        local n = LastSignal.call(list, "size") or 0
+        for i = 0, n - 1 do
+            local v = LastSignal.call(list, "get", i)
+            if v ~= nil then table.insert(out, v) end
+        end
+        return out
+    end
+    local it = LastSignal.call(list, "iterator")
+    local guard = 0
+    while it and LastSignal.call(it, "hasNext") == true and guard < 5000 do
+        guard = guard + 1
+        local v = LastSignal.call(it, "next")
+        if v ~= nil then table.insert(out, v) end
+    end
+    return out
+end
+
+-- Véhicules chargés autour du joueur.
+function LastSignal.loadedVehicles()
+    local cell = getCell()
+    return LastSignal.toTable(cell and LastSignal.call(cell, "getVehicles"))
+end
+
+-- Reste d'une division, toujours positif. Attention : dans le jeu, a % b garde le signe de a
+-- (-1 % 8 donne -1 et pas 7 comme en Lua normal). Utiliser LastSignal.mod quand a peut être négatif.
+function LastSignal.mod(a, b)
+    return a - math.floor(a / b) * b
+end
+
 function LastSignal.direction(x1, y1, x2, y2)
     local angle = LastSignal.atan2(y2 - y1, x2 - x1)
-    local index = math.floor((angle / (2 * math.pi)) * 8 + 0.5) % 8
-    return DIRS[index + 1]
+    local index = LastSignal.mod(math.floor((angle / (2 * math.pi)) * 8 + 0.5), 8)
+    return DIRS[index + 1] or "?"
 end
 
 function LastSignal.distanceText(d)
@@ -150,7 +201,7 @@ end
 
 -- Niveau d'une compétence (0 à 10).
 function LastSignal.perkLevel(player, perk)
-    return LastSignal.try(function() return player:getPerkLevel(perk) end) or 0
+    return LastSignal.call(player, "getPerkLevel", perk) or 0
 end
 
 -- Nom du joueur tel qu'il apparaît chez les autres.
@@ -174,8 +225,8 @@ function LastSignal.clockText()
 end
 
 local DAYS = { "Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam." }
-local MONTHS = { "janvier", "février", "mars", "avril", "mai", "juin", "juillet",
-    "août", "septembre", "octobre", "novembre", "décembre" }
+local MONTHS = { "janvier", "f\195\169vrier", "mars", "avril", "mai", "juin", "juillet",
+    "ao\195\187t", "septembre", "octobre", "novembre", "d\195\169cembre" }
 
 -- "Ven. 9 juillet" : calcul du jour de la semaine (formule de Zeller simplifiée).
 function LastSignal.dateText(withYear)

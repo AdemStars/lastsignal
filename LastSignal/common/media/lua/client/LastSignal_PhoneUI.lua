@@ -167,10 +167,10 @@ function LS_Phone:writeTo(contact)
         if button.internal ~= "OK" then return end
         local text = button.parent.entry:getText()
         local ok, reason = LastSignal.SMS.send(win.player, contact, text)
-        if ok then win:toast("Message envoyé") else win:toast(reason) end
+        if ok then win:toast("Message envoy\195\169") else win:toast(reason) end
     end
     local box = ISTextBox:new(getCore():getScreenWidth() / 2 - 150, getCore():getScreenHeight() / 2 - 75,
-        300, 150, "Message à " .. contact .. " :", "", nil, onDone, self.player:getPlayerNum())
+        300, 150, "Message \195\160 " .. contact .. " :", "", nil, onDone, self.player:getPlayerNum())
     box:initialise()
     box:addToUIManager()
 end
@@ -185,7 +185,7 @@ end
 function LS_Phone:toggleSilent()
     local s = self:settings()
     s.silent = not s.silent
-    self:toast(s.silent and "Mode silencieux" or "Sonnerie activée")
+    self:toast(s.silent and "Mode silencieux" or "Sonnerie activ\195\169e")
 end
 
 -- ---------- Boucle d'affichage ----------
@@ -241,7 +241,7 @@ function LastSignal.openPhone(phone, player)
     local info = LastSignal.getModel(phone)
     if not info then return end
     if LastSignal.getBattery(phone) <= 0 then
-        player:Say("Le téléphone est déchargé.")
+        player:Say("Le t\195\169l\195\169phone est d\195\169charg\195\169.")
         return
     end
     local works, why = LastSignal.phoneWorks(phone)

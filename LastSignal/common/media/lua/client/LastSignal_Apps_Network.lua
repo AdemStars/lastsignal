@@ -25,17 +25,17 @@ local function whereText(player, r, d)
 end
 
 -- Écran "journal piraté" d'un réseau privé (niveau 3).
-APPS.hacklog = { label = "Écoute", draw = function(win, st, pal)
+APPS.hacklog = { label = "\195\137coute", draw = function(win, st, pal)
     local r = W.data().relays[win.hackId or ""]
-    local y = U.header(win, st, pal, "Écoute")
+    local y = U.header(win, st, pal, "\195\137coute")
     if not r then return end
-    y = U.note(win, st, pal, y, "Messages captés sur « " .. r.name .. " » :")
+    y = U.note(win, st, pal, y, "Messages capt\195\169s sur \194\171 " .. r.name .. " \194\187 :")
     local rows = {}
     for i = #(r.log or {}), 1, -1 do
         local m = r.log[i]
         table.insert(rows, { title = m.from .. " > " .. m.to, sub = m.text })
     end
-    U.list(win, st, pal, y, rows, "Aucun message capté pour l'instant.")
+    U.list(win, st, pal, y, rows, "Aucun message capt\195\169 pour l'instant.")
 end }
 
 APPS.signal = { label = "Signal", draw = function(win, st, pal)
@@ -49,7 +49,7 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
         local h = 10 + i * 12
         win:rect(st.sx + 36 + (i - 1) * 20, y + 78 - h, 14, h, i <= bars and st.accent or pal.line)
     end
-    local title = bars > 0 and net or (net == "Brouillé" and "Signal brouillé" or (net or "Aucun réseau"))
+    local title = bars > 0 and net or (net == "Brouill\195\169" and "Signal brouill\195\169" or (net or "Aucun r\195\169seau"))
     win:text(title, st.sx + 136, y + 26, pal.text, UIFont.Medium)
     win:text(bars > 0 and (bars .. " barres sur 4") or "Pas de service", st.sx + 136, y + 52, pal.sub, UIFont.Small)
     y = y + 108
@@ -63,7 +63,7 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
     end
 
     -- Réseaux à portée (relais en marche dont on est dans le rayon).
-    y = U.section(win, st, pal, y, "Réseaux à portée")
+    y = U.section(win, st, pal, y, "R\195\169seaux \195\160 port\195\169e")
     local flipper = U.has(win, "LastSignal.FlipperZero")
     local level = LastSignal.perkLevel(player, Perks.Electricity)
     local name = LastSignal.playerName(player)
@@ -74,10 +74,10 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
             any = true
             if r.kind == "private" then
                 local member = W.canUse(r, name)
-                y = U.row(win, st, pal, y, r.name .. " (privé)", member and "Connecté" or "Touche pour entrer le mot de passe",
+                y = U.row(win, st, pal, y, r.name .. " (priv\195\169)", member and "Connect\195\169" or "Touche pour entrer le mot de passe",
                     LastSignal.distanceText(n.d), function(w2, relay)
                         if not W.canUse(relay, LastSignal.playerName(w2.player)) then
-                            LastSignal.askText(w2.player, "Mot de passe de « " .. relay.name .. " » :", "", function(pw)
+                            LastSignal.askText(w2.player, "Mot de passe de \194\171 " .. relay.name .. " \194\187 :", "", function(pw)
                                 LastSignal.send(w2.player, "relayJoin", { id = relay.id, password = pw })
                             end)
                         end
@@ -86,7 +86,7 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
                 if flipper and r.owner ~= name and y < U.bottom(st) - 40 then
                     local half = (st.sw - 28) / 3 - 4
                     U.card(win, st, pal, y, 40)
-                    local labels = { { "Écouter (3)", 3, "listen" }, { "Infiltrer (5)", 5, "join" }, { "Couper (7)", 7, "cut" } }
+                    local labels = { { "\195\137couter (3)", 3, "listen" }, { "Infiltrer (5)", 5, "join" }, { "Couper (7)", 7, "cut" } }
                     for i, l in ipairs(labels) do
                         local x = st.sx + 14 + (i - 1) * (half + 6)
                         local ok = level >= l[2] + (r.firewall or 0)
@@ -112,13 +112,13 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
     end
     if not any then
         if W.ameriGlobeUp() then
-            y = U.note(win, st, pal, y, "Le réseau d'origine AmeriGlobe fonctionne encore partout.")
+            y = U.note(win, st, pal, y, "Le r\195\169seau d'origine AmeriGlobe fonctionne encore partout.")
         else
             y = U.note(win, st, pal, y, "Aucun relais en marche autour de toi.")
         end
     end
     if flipper then
-        U.note(win, st, pal, y, "Flipper Zero détecté. Électricité " .. level .. " : 3 = écouter, 5 = s'infiltrer, 7 = couper.")
+        U.note(win, st, pal, y, "Flipper Zero d\195\169tect\195\169. \195\137lectricit\195\169 " .. level .. " : 3 = \195\169couter, 5 = s'infiltrer, 7 = couper.")
     end
 end }
 
@@ -133,17 +133,17 @@ APPS.antennas = { label = "Mes antennes", draw = function(win, st, pal)
     local rows = {}
     for _, n in ipairs(list) do
         local r = n.r
-        local sub = LastSignal.relayStatus(r) .. " · " .. whereText(player, r, n.d)
+        local sub = LastSignal.relayStatus(r) .. " \194\183 " .. whereText(player, r, n.d)
         local fn, title = nil, r.name
         if r.kind == "private" and r.owner == name then
-            title = r.name .. " (à toi)"
+            title = r.name .. " (\195\160 toi)"
             fn = function(w2, relay)
-                LastSignal.askText(w2.player, "Écris SUPPRIMER pour retirer « " .. relay.name .. " » :", "", function(t)
+                LastSignal.askText(w2.player, "\195\137cris SUPPRIMER pour retirer \194\171 " .. relay.name .. " \194\187 :", "", function(t)
                     if t == "SUPPRIMER" then LastSignal.send(w2.player, "relayRemove", { id = relay.id }) end
                 end)
             end
         end
         table.insert(rows, { title = title, sub = sub, fn = fn, arg = r })
     end
-    y = U.list(win, st, pal, y, rows, "Aucun relais connu. Clic droit dans un local technique pour le repérer.")
+    y = U.list(win, st, pal, y, rows, "Aucun relais connu. Clic droit dans un local technique pour le rep\195\169rer.")
 end }

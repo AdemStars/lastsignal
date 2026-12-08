@@ -16,11 +16,10 @@ local function spriteName(obj)
 end
 
 local function customName(obj)
-    local sprite = obj and obj:getSprite()
-    if not sprite then return nil end
-    local props = sprite:getProperties()
-    return LastSignal.try(function() return props:Val("CustomName") end)
-        or LastSignal.try(function() return props:get("CustomName") end)
+    local props = LastSignal.call(LastSignal.call(obj, "getSprite"), "getProperties")
+    -- Build 42 : props:get(...) ; Build 41 : props:Val(...).
+    return LastSignal.call(props, "get", "CustomName")
+        or LastSignal.call(props, "Val", "CustomName")
 end
 
 -- Les ordinateurs de bureau du jeu de base.
@@ -39,8 +38,8 @@ end
 
 -- ---------- Relais ----------
 local function relayStatus(r)
-    if (r.disabledUntil or 0) > LastSignal.hours() then return "coupé (piratage)" end
-    if W.ameriGlobeUp() and r.kind ~= "private" then return "en service (réseau d'origine)" end
+    if (r.disabledUntil or 0) > LastSignal.hours() then return "coup\195\169 (piratage)" end
+    if W.ameriGlobeUp() and r.kind ~= "private" then return "en service (r\195\169seau d'origine)" end
     if not r.repaired and r.kind ~= "private" then return "en panne" end
     if not r.powered then return "sans courant" end
     return "en marche"
@@ -70,11 +69,11 @@ end
 local function addRelayMenu(context, player, r)
     local sub = ISContextMenu:getNew(context)
     context:addSubMenu(context:addOption("Relais : " .. r.name), sub)
-    local opt = sub:addOption("État : " .. relayStatus(r), nil, function() end)
+    local opt = sub:addOption("\195\137tat : " .. relayStatus(r), nil, function() end)
     opt.notAvailable = true
 
     if r.kind ~= "private" and not r.repaired then
-        local o = sub:addOption("Réparer le relais", player, repairRelay, r)
+        local o = sub:addOption("R\195\169parer le relais", player, repairRelay, r)
         local inv = player:getInventory()
         local ok = inv:containsTypeRecurse("Base.Screwdriver")
             and inv:getCountTypeRecurse("Base.ElectronicsScrap") >= 2
@@ -83,15 +82,15 @@ local function addRelayMenu(context, player, r)
             o.notAvailable = true
             local tip = ISToolTip:new()
             tip:initialise()
-            tip.description = "Il faut : Électricité niveau 2, un tournevis et 2 ferrailles électroniques."
+            tip.description = "Il faut : \195\137lectricit\195\169 niveau 2, un tournevis et 2 ferrailles \195\169lectroniques."
             o.toolTip = tip
         end
     end
-    sub:addOption("Vérifier le courant", nil, function()
+    sub:addOption("V\195\169rifier le courant", nil, function()
         local sq = getCell():getGridSquare(r.x, r.y, r.z)
         local powered = sq and LastSignal.hasPower(sq) or false
         LastSignal.send(player, "relayPower", { id = r.id, powered = powered })
-        player:Say(powered and "Le relais est alimenté." or "Pas de courant : il faut un générateur à côté.")
+        player:Say(powered and "Le relais est aliment\195\169." or "Pas de courant : il faut un g\195\169n\195\169rateur \195\160 c\195\180t\195\169.")
     end)
 end
 
@@ -131,14 +130,14 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
                 opt.notAvailable = true
                 local tip = ISToolTip:new()
                 tip:initialise()
-                tip.description = "Pas d'électricité."
+                tip.description = "Pas d'\195\169lectricit\195\169."
                 opt.toolTip = tip
             end
         end
         -- Interrupteur : brancher une prise connectée (app Maison).
         if instanceof(obj, "IsoLightSwitch") and player:getInventory():containsTypeRecurse("LastSignal.SmartPlug") then
-            context:addOption("Connecter la lumière à l'app Maison", obj, function()
-                LastSignal.askText(player, "Nom de la lumière :", "Salon", function(name)
+            context:addOption("Connecter la lumi\195\168re \195\160 l'app Maison", obj, function()
+                LastSignal.askText(player, "Nom de la lumi\195\168re :", "Salon", function(name)
                     local plug = player:getInventory():getFirstTypeRecurse("LastSignal.SmartPlug")
                     if plug then plug:getContainer():Remove(plug) end
                     LastSignal.send(player, "lightAdd", { x = square:getX(), y = square:getY(), z = square:getZ(), name = name })
@@ -161,11 +160,11 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
                 end)
             end
         end
-        sub:addOption("Créer ici le siège AmeriGlobe", nil, function()
+        sub:addOption("Cr\195\169er ici le si\195\168ge AmeriGlobe", nil, function()
             LastSignal.send(player, "relayRegister", { x = square:getX(), y = square:getY(), z = square:getZ(),
-                name = "Siège AmeriGlobe", kind = "hq" })
+                name = "Si\195\168ge AmeriGlobe", kind = "hq" })
         end)
-        sub:addOption("Créer ici un grand relais", nil, function()
+        sub:addOption("Cr\195\169er ici un grand relais", nil, function()
             LastSignal.send(player, "relayRegister", { x = square:getX(), y = square:getY(), z = square:getZ(),
                 name = "Relais (" .. square:getX() .. ", " .. square:getY() .. ")", kind = "major" })
         end)
@@ -179,9 +178,7 @@ Events.OnFillWorldObjectContextMenu.Add(onFillWorldMenu)
 -- ---------- Tâches régulières (toutes les 10 minutes de jeu) ----------
 local function countZombies(x, y, radius)
     local n = 0
-    local zombies = getCell():getZombieList()
-    for i = 0, zombies:size() - 1 do
-        local z = zombies:get(i)
+    for _, z in ipairs(LastSignal.toTable(LastSignal.call(getCell(), "getZombieList"))) do
         if LastSignal.distance(x, y, z:getX(), z:getY()) <= radius then n = n + 1 end
     end
     return n
@@ -218,9 +215,7 @@ local function everyTenMinutes()
     end
 
     -- Traceurs GPS : position des véhicules suivis.
-    local vehicles = getCell():getVehicles()
-    for i = 0, vehicles:size() - 1 do
-        local v = vehicles:get(i)
+    for _, v in ipairs(LastSignal.loadedVehicles()) do
         local key = LastSignal.vehicleKey and LastSignal.vehicleKey(v)
         for id, t in pairs(d.trackers) do
             if t.vehicle == key and LastSignal.distance(t.x or 0, t.y or 0, v:getX(), v:getY()) > 5 then
@@ -257,7 +252,7 @@ local function everyMinute()
             if not pcall(addSound, nil, dec.x, dec.y, dec.z, 60, 80) then
                 pcall(addSound, player, dec.x, dec.y, dec.z, 60, 80)
             end
-            LastSignal.notify(player, "Le téléphone leurre sonne !")
+            LastSignal.notify(player, "Le t\195\169l\195\169phone leurre sonne !")
             LastSignal.send(player, "decoyDone", { index = i })
         end
     end

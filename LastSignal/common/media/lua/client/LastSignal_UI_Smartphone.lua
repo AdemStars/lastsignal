@@ -186,14 +186,14 @@ end
 function U.needServer(win, st, pal, y)
     if not U.needNetwork(win, st, pal, y) then return false end
     if LastSignal.World.dataServerUp() then return true end
-    U.note(win, st, pal, y + 20, "Les serveurs d'AmeriGlobe sont tombés. Il faut installer un serveur de données avec du courant.", true)
+    U.note(win, st, pal, y + 20, "Les serveurs d'AmeriGlobe sont tomb\195\169s. Il faut installer un serveur de donn\195\169es avec du courant.", true)
     return false
 end
 
 -- Il faut du réseau : affiche un message et renvoie false sinon.
 function U.needNetwork(win, st, pal, y)
     if LastSignal.isNetworkUp(win.player) then return true end
-    U.note(win, st, pal, y + 20, "Pas de réseau. Approche-toi d'un relais en marche ou d'un réseau privé.", true)
+    U.note(win, st, pal, y + 20, "Pas de r\195\169seau. Approche-toi d'un relais en marche ou d'un r\195\169seau priv\195\169.", true)
     return false
 end
 
@@ -321,19 +321,19 @@ local function homePixel(win, st)
     local X, Y = st.sx + 20, st.sy
     -- Grosse horloge et date.
     win:text(LastSignal.clockText(), X, Y + 52, col, UIFont.Massive)
-    local net = LastSignal.networkName(win.player) or "Aucun réseau"
-    win:text(LastSignal.dateText(false) .. " · " .. net, X, Y + 52 + win:fontHeight(UIFont.Massive), sub, UIFont.Small)
+    local net = LastSignal.networkName(win.player) or "Aucun r\195\169seau"
+    win:text(LastSignal.dateText(false) .. " \194\183 " .. net, X, Y + 52 + win:fontHeight(UIFont.Massive), sub, UIFont.Small)
     -- Widget réseau (cliquable : ouvre Signal).
     local wy = Y + 165
     win:img(s.dark and "px_widget_dark" or "px_widget", X, wy, 270, 88)
     local wcol = s.dark and st.dark or st.light
-    win:text("Réseau", X + 16, wy + 12, st.accent, UIFont.Small)
+    win:text("R\195\169seau", X + 16, wy + 12, st.accent, UIFont.Small)
     local bars = LastSignal.signalBars(win.player)
     if bars > 0 then
         win:text(LastSignal.networkName(win.player) .. " : en service", X + 16, wy + 32, wcol.text, UIFont.Medium)
         win:text(bars .. " barres sur 4", X + 16, wy + 56, wcol.sub, UIFont.Small)
     else
-        win:text("Aucun réseau", X + 16, wy + 32, wcol.text, UIFont.Medium)
+        win:text("Aucun r\195\169seau", X + 16, wy + 32, wcol.text, UIFont.Medium)
         win:text("Trouve un relais en marche", X + 16, wy + 56, wcol.sub, UIFont.Small)
     end
     win:zone(X, wy, 270, 88, U.openApp, "signal")
@@ -440,7 +440,7 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
         y = y - 8
     end
     if not LastSignal.isNetworkUp(win.player) then
-        win:text("Pas de réseau : mode direct (300 m)", X + st.sw / 2, inputY - 22, pal.sub, UIFont.Small, "center")
+        win:text("Pas de r\195\169seau : mode direct (300 m)", X + st.sw / 2, inputY - 22, pal.sub, UIFont.Small, "center")
     end
 end }
 
@@ -452,22 +452,22 @@ APPS.contacts = { label = "Contacts", draw = function(win, st, pal)
     end
     y = U.list(win, st, pal, y, rows)
     if not isClient() then
-        U.note(win, st, pal, y + 10, "En multijoueur, les autres joueurs connectés apparaissent ici.", true)
+        U.note(win, st, pal, y + 10, "En multijoueur, les autres joueurs connect\195\169s apparaissent ici.", true)
     end
 end }
 
 APPS.clock = { label = "Horloge", draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Horloge")
     U.card(win, st, pal, y, 44)
-    win:text("Jour de survie " .. LastSignal.survivalDays() .. " · " .. LastSignal.dateText(true),
+    win:text("Jour de survie " .. LastSignal.survivalDays() .. " \194\183 " .. LastSignal.dateText(true),
         st.sx + 28, y + 12, pal.text, UIFont.Small)
     win:text(LastSignal.clockText(), st.sx + st.sw / 2, y + 66, pal.text, UIFont.Massive, "center")
     y = y + 150
     -- Réveil : il réveille le personnage s'il dort.
     local s = win:settings()
     local alarm = LastSignal.twoDigits(s.alarmH or 6) .. ":" .. LastSignal.twoDigits(s.alarmM or 30)
-    y = U.section(win, st, pal, y, "Réveil (réveille le personnage)")
-    y = U.toggleRow(win, st, pal, y, "Réveil à " .. alarm, s.alarmOn == true,
+    y = U.section(win, st, pal, y, "R\195\169veil (r\195\169veille le personnage)")
+    y = U.toggleRow(win, st, pal, y, "R\195\169veil \195\160 " .. alarm, s.alarmOn == true,
         function(w2) w2:settings().alarmOn = not w2:settings().alarmOn end)
     local half = (st.sw - 28) / 2 - 3
     U.card(win, st, pal, y, 40)
@@ -483,7 +483,7 @@ APPS.clock = { label = "Horloge", draw = function(win, st, pal)
     win:zone(st.sx + 20 + half, y, half, 40, function(w2) local t = w2:settings() ; t.alarmM = ((t.alarmM or 30) + 15) % 60 end)
     y = y + 52
     -- Minuteur (en minutes de jeu) et chronomètre (en secondes réelles).
-    y = U.section(win, st, pal, y, "Minuteur et chronomètre")
+    y = U.section(win, st, pal, y, "Minuteur et chronom\195\168tre")
     local third = (st.sw - 28) / 3
     U.card(win, st, pal, y, 40)
     local left
@@ -509,7 +509,7 @@ APPS.clock = { label = "Horloge", draw = function(win, st, pal)
     win:text("Chrono " .. LastSignal.twoDigits(math.floor(secs / 60)) .. ":" .. LastSignal.twoDigits(secs % 60),
         st.sx + 28, y + 11, pal.text, UIFont.Small)
     win:text(s.chronoStart and "Pause" or "Go", st.sx + 14 + third * 2 - 20, y + 11, st.accent, UIFont.Small, "center")
-    win:text("Zéro", st.sx + 14 + third * 2.6, y + 11, st.accent, UIFont.Small, "center")
+    win:text("Z\195\169ro", st.sx + 14 + third * 2.6, y + 11, st.accent, UIFont.Small, "center")
     win:zone(st.sx + 14 + third * 2 - 45, y, 50, 40, function(w2)
         local t = w2:settings()
         if t.chronoStart then
@@ -530,34 +530,34 @@ APPS.lamp = { label = "Lampe", draw = function(win, st, pal)
     win:img(on and "circle_big_on" or "circle_big_off", cx - 60, y + 60, 120, 120)
     win:text(on and "ON" or "OFF", cx, y + 106, WHITE, UIFont.Large, "center")
     win:zone(cx - 60, y + 60, 120, 120, function(w2) w2:toggleLamp() end)
-    win:text(on and "Allumée" or "Éteinte", cx, y + 200, pal.text, UIFont.Medium, "center")
-    U.note(win, st, pal, y + 236, "Appuie sur le cercle. Le téléphone se met dans ta main pour éclairer.", true)
+    win:text(on and "Allum\195\169e" or "\195\137teinte", cx, y + 200, pal.text, UIFont.Medium, "center")
+    U.note(win, st, pal, y + 236, "Appuie sur le cercle. Le t\195\169l\195\169phone se met dans ta main pour \195\169clairer.", true)
     -- Mode SOS : envoie sa position à tous les joueurs couverts par le réseau.
     U.button(win, st, pal, y + 300, "Envoyer un SOS (ma position)", function(w2)
-        if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de réseau") return end
+        if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
         LastSignal.askText(w2.player, "Message du SOS (facultatif) :", "Besoin d'aide", function(text)
             LastSignal.send(w2.player, "sos", { x = w2.player:getX(), y = w2.player:getY(), text = text })
         end)
     end, nil, RED)
 end }
 
-APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
+APPS.settings = { label = "Param\195\168tres", draw = function(win, st, pal)
     local s = win:settings()
-    local top = U.header(win, st, pal, "Paramètres")
+    local top = U.header(win, st, pal, "Param\195\168tres")
     -- Liste qui défile : chaque ligne est une fonction qui dessine à la hauteur y.
-    local tones = { "Réveil 93", "Carillon", "Bip bip" }
+    local tones = { "R\195\169veil 93", "Carillon", "Bip bip" }
     local canHide = U.has(win, "LastSignal.FlipperZero") and LastSignal.perkLevel(win.player, Perks.Electricity) >= 5
     local items = {
-        function(y) return U.row(win, st, pal, y, "Opérateur", nil, LastSignal.networkName(win.player) or "Aucun") end,
+        function(y) return U.row(win, st, pal, y, "Op\195\169rateur", nil, LastSignal.networkName(win.player) or "Aucun") end,
         function(y) return U.row(win, st, pal, y, "Batterie", nil, math.floor(LastSignal.getBattery(win.phone) * 100)
-            .. " % · santé " .. math.floor(LastSignal.getCapacity(win.phone) * 100) .. " %") end,
+            .. " % \194\183 sant\195\169 " .. math.floor(LastSignal.getCapacity(win.phone) * 100) .. " %") end,
         function(y) return U.toggleRow(win, st, pal, y, "Mode avion", s.airplane == true,
             function(w2) w2:settings().airplane = not w2:settings().airplane end) end,
-        function(y) return U.toggleRow(win, st, pal, y, "Économie d'énergie", s.saver == true,
+        function(y) return U.toggleRow(win, st, pal, y, "\195\137conomie d'\195\169nergie", s.saver == true,
             function(w2) w2:settings().saver = not w2:settings().saver end) end,
         function(y)
             U.card(win, st, pal, y, 130)
-            win:text("Fond d'écran", st.sx + 28, y + 10, pal.text, UIFont.Small)
+            win:text("Fond d'\195\169cran", st.sx + 28, y + 10, pal.text, UIFont.Small)
             for i, wall in ipairs(st.walls) do
                 local tx = st.sx + 28 + (i - 1) * 66
                 if s.wallpaper == i then win:rect(tx - 3, y + 33, 54, 92, st.accent) end
@@ -583,17 +583,17 @@ APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
         function(y) return U.row(win, st, pal, y, "Sonnerie", nil, tones[s.ringtone or 1], function(w2)
             local t = w2:settings() ; t.ringtone = ((t.ringtone or 1) % 3) + 1
         end) end,
-        function(y) return U.row(win, st, pal, y, "Code de verrouillage", nil, s.code and "Activé" or "Aucun", function(w2)
-            LastSignal.askText(w2.player, "Nouveau code (écrire 0 pour aucun) :", "", function(code)
+        function(y) return U.row(win, st, pal, y, "Code de verrouillage", nil, s.code and "Activ\195\169" or "Aucun", function(w2)
+            LastSignal.askText(w2.player, "Nouveau code (\195\169crire 0 pour aucun) :", "", function(code)
                 if code == "0" then w2:settings().code = nil else w2:settings().code = code end
             end)
         end) end,
     }
     if canHide then
-        table.insert(items, function(y) return U.toggleRow(win, st, pal, y, "Numéro masqué (Flipper)", s.hiddenNumber == true,
+        table.insert(items, function(y) return U.toggleRow(win, st, pal, y, "Num\195\169ro masqu\195\169 (Flipper)", s.hiddenNumber == true,
             function(w2) w2:settings().hiddenNumber = not w2:settings().hiddenNumber end) end)
     end
-    table.insert(items, function(y) return U.button(win, st, pal, y, "Éteindre le téléphone", function(w2) w2:close() end, nil, RED) end)
+    table.insert(items, function(y) return U.button(win, st, pal, y, "\195\137teindre le t\195\169l\195\169phone", function(w2) w2:close() end, nil, RED) end)
 
     if win.scroll > #items - 1 then win.scroll = #items - 1 end
     local y = top
@@ -606,15 +606,15 @@ APPS.settings = { label = "Paramètres", draw = function(win, st, pal)
     end
 end }
 
-APPS.phone = { label = "Téléphone", draw = function(win, st, pal)
+APPS.phone = { label = "T\195\169l\195\169phone", draw = function(win, st, pal)
     -- Les appels sont gérés par LastSignal_Calls.lua.
     if LastSignal.Calls and LastSignal.Calls.draw then return LastSignal.Calls.draw(win, st, pal) end
-    local y = U.header(win, st, pal, "Téléphone")
+    local y = U.header(win, st, pal, "T\195\169l\195\169phone")
     U.note(win, st, pal, y + 20, "Les appels ne passent plus.", true)
 end }
 
 -- Écran verrouillé (code demandé à l'ouverture).
-APPS.lock = { label = "Verrouillé", ownBackground = true, draw = function(win, st, pal)
+APPS.lock = { label = "Verrouill\195\169", ownBackground = true, draw = function(win, st, pal)
     local s = win:settings()
     win:img(st.walls[s.wallpaper] or st.walls[1], st.sx, st.sy, st.sw, st.sh)
     -- Un fond clair demande un texte foncé.

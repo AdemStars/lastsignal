@@ -49,30 +49,30 @@ PAGES.portail = { title = "Kentucky En Ligne", body = {
     "Bienvenue sur Kentucky En Ligne, votre portail depuis 1993 !",
     "",
     "> AmeriGlobe Communications|ameriglobe",
-    "> Nouvelles du comté de Knox|knox",
+    "> Nouvelles du comt\195\169 de Knox|knox",
     "> La Gazette de Knox County|gazette",
     "> Le coin de Bob (radioamateur)|bob",
     "> Forum des survivants|forum",
-    "> Encyclopédie du survivant|encyclo",
+    "> Encyclop\195\169die du survivant|encyclo",
 } }
 
 -- La Gazette : trois éditions, puis plus rien (le journal s'arrête au jour 2).
 PAGES.gazette = { title = "La Gazette de Knox County", body = function()
     local day = LastSignal.survivalDays()
     local body = {
-        "Édition du jour 1 : GRIPPE : LES AUTORITÉS SE VEULENT RASSURANTES",
-        "Le shérif demande de ne pas céder à la panique. Les hôpitaux de Louisville sont",
-        "« parfaitement en mesure » d'accueillir les malades. Lavez-vous les mains.",
+        "\195\137dition du jour 1 : GRIPPE : LES AUTORIT\195\137S SE VEULENT RASSURANTES",
+        "Le sh\195\169rif demande de ne pas c\195\169der \195\160 la panique. Les h\195\180pitaux de Louisville sont",
+        "\194\171 parfaitement en mesure \194\187 d'accueillir les malades. Lavez-vous les mains.",
         "",
     }
     if day >= 1 then
-        table.insert(body, "Édition du jour 2 : QUARANTAINE SUR TOUT LE COMTÉ")
-        table.insert(body, "L'armée boucle les routes. Les lignes téléphoniques sont saturées : AmeriGlobe")
-        table.insert(body, "demande de réserver les appels aux urgences. Notre rédaction continue tant qu'elle peut.")
+        table.insert(body, "\195\137dition du jour 2 : QUARANTAINE SUR TOUT LE COMT\195\137")
+        table.insert(body, "L'arm\195\169e boucle les routes. Les lignes t\195\169l\195\169phoniques sont satur\195\169es : AmeriGlobe")
+        table.insert(body, "demande de r\195\169server les appels aux urgences. Notre r\195\169daction continue tant qu'elle peut.")
         table.insert(body, "")
     end
     if day >= 2 then
-        table.insert(body, "(Aucune mise à jour depuis. Dernière connexion du serveur : jour 2, 23 h 58.)")
+        table.insert(body, "(Aucune mise \195\160 jour depuis. Derni\195\168re connexion du serveur : jour 2, 23 h 58.)")
         table.insert(body, "")
     end
     table.insert(body, "> Retour au portail|portail")
@@ -83,21 +83,21 @@ end }
 PAGES.bob = { title = "Le coin de Bob, radioamateur", body = function()
     local day = LastSignal.survivalDays()
     local body = {
-        "Bienvenue sur ma page ! Ici je note ce que j'entends sur les ondes. 73 à tous.",
-        "Mon répondeur : 555-0193 (je rappelle toujours).",
+        "Bienvenue sur ma page ! Ici je note ce que j'entends sur les ondes. 73 \195\160 tous.",
+        "Mon r\195\169pondeur : 555-0193 (je rappelle toujours).",
         "",
         "Jour 1 : beaucoup de trafic. Les relais AmeriGlobe saturent le soir.",
-        "  Fréquences actives : 89.4, 91.2, 98.0, 103.5.",
+        "  Fr\195\169quences actives : 89.4, 91.2, 98.0, 103.5.",
     }
     if day >= 1 then
         table.insert(body, "Jour 2 : le relais de Riverside (4844, 6281) tient bon. Celui de Pigtail Road aussi,")
         table.insert(body, "  il a sa propre cuve de carburant. Les petits locaux techniques le long des routes")
-        table.insert(body, "  sont des relais secondaires : ils tombent dès que le courant saute.")
+        table.insert(body, "  sont des relais secondaires : ils tombent d\195\168s que le courant saute.")
     end
     if day >= 2 then
-        table.insert(body, "Jour 3 : plus que 91.2 et 103.5. Un technicien, Ray, dit que le siège d'AmeriGlobe")
-        table.insert(body, "  (Lower River Road) a un générateur pour deux jours. Après, plus rien.")
-        table.insert(body, "  Je coupe mon émetteur pour économiser la batterie. Bonne chance.")
+        table.insert(body, "Jour 3 : plus que 91.2 et 103.5. Un technicien, Ray, dit que le si\195\168ge d'AmeriGlobe")
+        table.insert(body, "  (Lower River Road) a un g\195\169n\195\169rateur pour deux jours. Apr\195\168s, plus rien.")
+        table.insert(body, "  Je coupe mon \195\169metteur pour \195\169conomiser la batterie. Bonne chance.")
     end
     table.insert(body, "")
     table.insert(body, "> Retour au portail|portail")
@@ -111,81 +111,81 @@ PAGES.ameriglobe = { title = "AmeriGlobe Communications", body = function()
         if W.relayActive(r) then ok = ok + 1 end
     end
     local status = W.ameriGlobeUp() and "Service normal (forte affluence)." or
-        ("Service interrompu. Relais répondant au siège : " .. ok .. " sur " .. relays .. ".")
+        ("Service interrompu. Relais r\195\169pondant au si\195\168ge : " .. ok .. " sur " .. relays .. ".")
     return {
-        "AmeriGlobe Communications : le Kentucky connecté.",
-        "Forfait Liberté 93 : appels et messages illimités le soir et le week-end.",
+        "AmeriGlobe Communications : le Kentucky connect\195\169.",
+        "Forfait Libert\195\169 93 : appels et messages illimit\195\169s le soir et le week-end.",
         "",
-        "État du réseau : " .. status,
+        "\195\137tat du r\195\169seau : " .. status,
         "",
         "Note interne (technicien) : les armoires des locaux techniques peuvent fonctionner",
-        "seules si on les remet en état (tournevis, ferraille électronique) et si elles ont du",
-        "courant. Le siège, sur Lower River Road, peut relayer tout le comté.",
+        "seules si on les remet en \195\169tat (tournevis, ferraille \195\169lectronique) et si elles ont du",
+        "courant. Le si\195\168ge, sur Lower River Road, peut relayer tout le comt\195\169.",
         "",
         "> Retour au portail|portail",
     }
 end }
 
-PAGES.knox = { title = "Nouvelles du comté de Knox", body = function()
+PAGES.knox = { title = "Nouvelles du comt\195\169 de Knox", body = function()
     local day = LastSignal.survivalDays()
     local news = {
-        "Jour 0 : des cas de fièvre violente signalés à West Point. L'hôpital refuse du monde.",
-        "Jour 1 : quarantaine décrétée sur Muldraugh, West Point et Riverside.",
-        "Jour 2 : l'armée ferme la route 31. Restez chez vous.",
-        "Jour 3 : coupures d'eau et d'électricité à prévoir. Faites des réserves.",
-        "Jour 4 : dernière édition. Que Dieu protège le comté de Knox.",
+        "Jour 0 : des cas de fi\195\168vre violente signal\195\169s \195\160 West Point. L'h\195\180pital refuse du monde.",
+        "Jour 1 : quarantaine d\195\169cr\195\169t\195\169e sur Muldraugh, West Point et Riverside.",
+        "Jour 2 : l'arm\195\169e ferme la route 31. Restez chez vous.",
+        "Jour 3 : coupures d'eau et d'\195\169lectricit\195\169 \195\160 pr\195\169voir. Faites des r\195\169serves.",
+        "Jour 4 : derni\195\168re \195\169dition. Que Dieu prot\195\168ge le comt\195\169 de Knox.",
     }
-    local body = { "Les dernières nouvelles (mises à jour automatiquement) :", "" }
+    local body = { "Les derni\195\168res nouvelles (mises \195\160 jour automatiquement) :", "" }
     for i = 1, math.min(#news, day + 1) do table.insert(body, news[i]) end
     table.insert(body, "")
     table.insert(body, "> Retour au portail|portail")
     return body
 end }
 
-PAGES.encyclo = { title = "Encyclopédie du survivant", body = {
-    "> Remettre le réseau en marche|e_reseau",
-    "> Réseaux privés et piratage|e_prive",
-    "> Recharger son téléphone|e_charge",
+PAGES.encyclo = { title = "Encyclop\195\169die du survivant", body = {
+    "> Remettre le r\195\169seau en marche|e_reseau",
+    "> R\195\169seaux priv\195\169s et piratage|e_prive",
+    "> Recharger son t\195\169l\195\169phone|e_charge",
     "> Apprendre avec les livres audio|e_audio",
     "",
     "> Retour au portail|portail",
 } }
 
-PAGES.e_reseau = { title = "Remettre le réseau en marche", body = {
-    "Le réseau AmeriGlobe tombe quelques jours après le début de l'épidémie.",
-    "Pour le faire revenir près de chez vous :",
+PAGES.e_reseau = { title = "Remettre le r\195\169seau en marche", body = {
+    "Le r\195\169seau AmeriGlobe tombe quelques jours apr\195\168s le d\195\169but de l'\195\169pid\195\169mie.",
+    "Pour le faire revenir pr\195\168s de chez vous :",
     "1. Trouvez un relais ou un local technique (app Signal : distance et direction).",
-    "2. Clic droit dans le local : Réparer le relais (Électricité 2, tournevis,",
-    "   2 ferrailles électroniques).",
-    "3. Apportez du courant : un générateur allumé à côté.",
-    "Un local couvre environ 450 m, un grand relais près de 2 km, le siège tout le comté.",
+    "2. Clic droit dans le local : R\195\169parer le relais (\195\137lectricit\195\169 2, tournevis,",
+    "   2 ferrailles \195\169lectroniques).",
+    "3. Apportez du courant : un g\195\169n\195\169rateur allum\195\169 \195\160 c\195\180t\195\169.",
+    "Un local couvre environ 450 m, un grand relais pr\195\168s de 2 km, le si\195\168ge tout le comt\195\169.",
     "",
     "> Retour|encyclo",
 } }
 
-PAGES.e_prive = { title = "Réseaux privés et piratage", body = {
-    "Un relais radio portatif crée votre propre réseau, protégé par un mot de passe.",
-    "Il lui faut du courant (générateur). Partagez le mot de passe avec votre groupe.",
-    "Avec un Flipper Zero et de l'Électricité : niveau 3 pour écouter les messages,",
+PAGES.e_prive = { title = "R\195\169seaux priv\195\169s et piratage", body = {
+    "Un relais radio portatif cr\195\169e votre propre r\195\169seau, prot\195\169g\195\169 par un mot de passe.",
+    "Il lui faut du courant (g\195\169n\195\169rateur). Partagez le mot de passe avec votre groupe.",
+    "Avec un Flipper Zero et de l'\195\137lectricit\195\169 : niveau 3 pour \195\169couter les messages,",
     "niveau 5 pour entrer sans mot de passe, niveau 7 pour couper l'antenne 24 heures.",
     "Un brouilleur d'ondes coupe tout signal autour de lui (environ 40 m).",
     "",
     "> Retour|encyclo",
 } }
 
-PAGES.e_charge = { title = "Recharger son téléphone", body = {
-    "Chargeur + électricité : recharge complète. Chaque recharge use un peu la batterie.",
-    "Chargeur à manivelle : lent, mais marche partout.",
-    "Batterie de voiture : recharge complète, vide un peu la batterie de la voiture.",
-    "Astuce : mode avion et économie d'énergie dans Paramètres.",
+PAGES.e_charge = { title = "Recharger son t\195\169l\195\169phone", body = {
+    "Chargeur + \195\169lectricit\195\169 : recharge compl\195\168te. Chaque recharge use un peu la batterie.",
+    "Chargeur \195\160 manivelle : lent, mais marche partout.",
+    "Batterie de voiture : recharge compl\195\168te, vide un peu la batterie de la voiture.",
+    "Astuce : mode avion et \195\169conomie d'\195\169nergie dans Param\195\168tres.",
     "",
     "> Retour|encyclo",
 } }
 
 PAGES.e_audio = { title = "Apprendre avec les livres audio", body = {
-    "Les livres audio s'écoutent sur un smartphone (app Livres audio), en 3 heures.",
-    "La première écoute donne un peu d'expérience. Les suivantes ne font que distraire.",
-    "Sans écouteurs, le son attire les zombies !",
+    "Les livres audio s'\195\169coutent sur un smartphone (app Livres audio), en 3 heures.",
+    "La premi\195\168re \195\169coute donne un peu d'exp\195\169rience. Les suivantes ne font que distraire.",
+    "Sans \195\169couteurs, le son attire les zombies !",
     "",
     "> Retour|encyclo",
 } }
@@ -292,12 +292,12 @@ function LS_Computer:drawBrowser()
 
     if self.page == "forum" then
         if not online then
-            self:lines({ "Impossible de joindre le serveur du forum : pas de réseau.", "", "> Retour au portail|portail" }, openPage, 80)
+            self:lines({ "Impossible de joindre le serveur du forum : pas de r\195\169seau.", "", "> Retour au portail|portail" }, openPage, 80)
             return
         end
         if not W.dataServerUp() then
-            self:lines({ "Le serveur du forum ne répond plus (serveurs AmeriGlobe tombés).",
-                "Installez un serveur de données avec du courant pour le faire revivre.", "", "> Retour au portail|portail" }, openPage, 80)
+            self:lines({ "Le serveur du forum ne r\195\169pond plus (serveurs AmeriGlobe tomb\195\169s).",
+                "Installez un serveur de donn\195\169es avec du courant pour le faire revivre.", "", "> Retour au portail|portail" }, openPage, 80)
             return
         end
         local forum = W.data().forum
@@ -305,15 +305,15 @@ function LS_Computer:drawBrowser()
             local t = forum[self.thread]
             local list = { "Sujet : " .. t.title, "" }
             for _, p in ipairs(t.posts) do
-                table.insert(list, p.author .. " a écrit :")
+                table.insert(list, p.author .. " a \195\169crit :")
                 table.insert(list, p.text)
                 table.insert(list, "")
             end
-            table.insert(list, "> Répondre|__reply")
+            table.insert(list, "> R\195\169pondre|__reply")
             table.insert(list, "> Retour au forum|forum")
             self:lines(list, function(win, target)
                 if target == "__reply" then
-                    LastSignal.askText(win.player, "Ta réponse :", "", function(text)
+                    LastSignal.askText(win.player, "Ta r\195\169ponse :", "", function(text)
                         LastSignal.send(win.player, "forumReply", { index = win.thread, text = text })
                     end)
                 else
@@ -349,7 +349,7 @@ function LS_Computer:drawBrowser()
     local body = type(page.body) == "function" and page.body() or page.body
     local list = { page.title, "" }
     if not online and self.page ~= "portail" and string.sub(self.page, 1, 2) ~= "e_" and self.page ~= "encyclo" then
-        table.insert(list, "(version en cache : pas de réseau)")
+        table.insert(list, "(version en cache : pas de r\195\169seau)")
         table.insert(list, "")
     end
     for _, l in ipairs(body) do table.insert(list, l) end
@@ -373,7 +373,7 @@ function LS_Computer:drawNotes()
 end
 
 function LS_Computer:drawMines()
-    self:window("Démineur")
+    self:window("D\195\169mineur")
     if not self.mines then self.mines = newMines() end
     local g = self.mines
     local size = 34
@@ -408,7 +408,7 @@ function LS_Computer:drawMines()
         end
     end
     local by = gy + size * MS + 10
-    local msg = g.won and "Gagné !" or (g.over and "Boum ! Perdu." or (self.flagMode and "Mode drapeau" or "Mode creuser"))
+    local msg = g.won and "Gagn\195\169 !" or (g.over and "Boum ! Perdu." or (self.flagMode and "Mode drapeau" or "Mode creuser"))
     self:text(msg, WIDTH / 2, by, BLACK, UIFont.Medium, "center")
     self:text("[Drapeau / Creuser]", 40, by, LINK, UIFont.Small)
     self:zone(40, by, 150, 20, function(win) win.flagMode = not win.flagMode end)
@@ -417,17 +417,17 @@ function LS_Computer:drawMines()
 end
 
 function LS_Computer:drawConsole()
-    self:window("Console réseau AmeriGlobe")
+    self:window("Console r\195\169seau AmeriGlobe")
     self:rect(CX, 56, CW, CH, BLACK)
     local list = {}
     for _, n in ipairs(LastSignal.relaysByDistance and LastSignal.relaysByDistance(self.player) or {}) do
         local r = n.r
         table.insert(list, string.format("%-34s %-24s %s", r.name, LastSignal.relayStatus(r), LastSignal.distanceText(n.d)))
     end
-    if #list == 0 then list = { "Aucun relais enregistré." } end
+    if #list == 0 then list = { "Aucun relais enregistr\195\169." } end
     local GREEN = c(0.3, 1, 0.3)
     local y = CY + 6
-    self:text("RELAIS                             ÉTAT                     DISTANCE", CX + 8, y, GREEN, UIFont.Code or UIFont.Small)
+    self:text("RELAIS                             \195\137TAT                     DISTANCE", CX + 8, y, GREEN, UIFont.Code or UIFont.Small)
     y = y + 22
     local maxY = CY + CH - 120
     for i = self.scroll + 1, #list do
@@ -438,7 +438,7 @@ function LS_Computer:drawConsole()
     -- Mes réseaux privés : pare-feu et journal des intrusions.
     y = CY + CH - 110
     self:rect(CX, y - 4, CW, 1, GREEN)
-    self:text("MES RÉSEAUX : PARE-FEU (rend le piratage plus difficile) ET JOURNAL", CX + 8, y, GREEN, UIFont.Small)
+    self:text("MES R\195\137SEAUX : PARE-FEU (rend le piratage plus difficile) ET JOURNAL", CX + 8, y, GREEN, UIFont.Small)
     y = y + 20
     local me = LastSignal.playerName(self.player)
     local mine = 0
@@ -446,13 +446,13 @@ function LS_Computer:drawConsole()
         if r.owner == me and y < CY + CH - 18 then
             mine = mine + 1
             local last = r.intrusions and r.intrusions[#r.intrusions]
-            local info = last and ("dernière alerte : " .. last.action .. " il y a " .. math.floor(LastSignal.hours() - last.h) .. " h") or "aucune intrusion"
+            local info = last and ("derni\195\168re alerte : " .. last.action .. " il y a " .. math.floor(LastSignal.hours() - last.h) .. " h") or "aucune intrusion"
             self:text(r.name .. "  [pare-feu " .. (r.firewall or 0) .. "/3]  " .. info, CX + 8, y, GREEN, UIFont.Small)
             if (r.firewall or 0) < 3 then
                 self:text("[Renforcer]", CX + CW - 8, y, c(1, 1, 0.4), UIFont.Small, "right")
                 self:zone(CX + CW - 90, y, 82, 18, function(win, id)
                     if LastSignal.perkLevel(win.player, Perks.Electricity) < 3 then
-                        win:toast("Électricité 3 requise")
+                        win:toast("\195\137lectricit\195\169 3 requise")
                         return
                     end
                     LastSignal.send(win.player, "firewall", { id = id })
@@ -461,7 +461,7 @@ function LS_Computer:drawConsole()
             y = y + 18
         end
     end
-    if mine == 0 then self:text("Tu n'as pas de réseau privé ou d'antenne.", CX + 8, y, GREEN, UIFont.Small) end
+    if mine == 0 then self:text("Tu n'as pas de r\195\169seau priv\195\169 ou d'antenne.", CX + 8, y, GREEN, UIFont.Small) end
     local t = self:currentToast()
     if t then self:text(t, CX + CW / 2, CY + CH - 16, c(1, 1, 0.4), UIFont.Small, "center") end
 end
@@ -481,7 +481,7 @@ function LS_Computer:drawGames()
         y = y + 38
     end
     self:text("Une partie", CX + 73, y + 10, DARK, UIFont.Small, "center")
-    self:text("terminée chasse", CX + 73, y + 28, DARK, UIFont.Small, "center")
+    self:text("termin\195\169e chasse", CX + 73, y + 28, DARK, UIFont.Small, "center")
     self:text("l'ennui.", CX + 73, y + 46, DARK, UIFont.Small, "center")
     if self.gameIdWanted then
         Games.drawGame(self, self.gameIdWanted, CX + 160, 62, CW - 170, CH - 12,
@@ -492,10 +492,10 @@ end
 local ICONS = {
     { id = "browser", label = "Navigateur Web 93", tex = "bos_web" },
     { id = "notes",   label = "Bloc-notes",        tex = "bos_notes" },
-    { id = "mines",   label = "Démineur",          tex = "bos_mines" },
-    { id = "console", label = "Console réseau",    tex = "bos_console" },
+    { id = "mines",   label = "D\195\169mineur",          tex = "bos_mines" },
+    { id = "console", label = "Console r\195\169seau",    tex = "bos_console" },
     { id = "games",   label = "Jeux",              tex = "bos_games" },
-    { id = "off",     label = "Éteindre",          tex = "bos_power" },
+    { id = "off",     label = "\195\137teindre",          tex = "bos_power" },
 }
 
 function LS_Computer:prerender()

@@ -41,14 +41,14 @@ local function checkAlarms()
             and gt:getHour() == (s.alarmH or 6) and gt:getMinutes() == (s.alarmM or 30) then
             if player:isAsleep() then pcall(function() player:forceAwake() end) end
             if not s.silent then getSoundManager():playUISound("UIToggleTickBox") end
-            LastSignal.notify(player, "Réveil ! " .. LastSignal.clockText())
+            LastSignal.notify(player, "R\195\169veil ! " .. LastSignal.clockText())
             return
         end
         -- Minuteur terminé.
         if s.timerEndH and LastSignal.hours() >= s.timerEndH then
             s.timerEndH = nil
             if not s.silent then getSoundManager():playUISound("UIToggleTickBox") end
-            LastSignal.notify(player, "Minuteur terminé !")
+            LastSignal.notify(player, "Minuteur termin\195\169 !")
         end
     end
 end

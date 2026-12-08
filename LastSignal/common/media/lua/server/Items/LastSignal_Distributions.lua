@@ -70,7 +70,7 @@ local function addLoot()
     local strict = vars and vars.StrictEra == true
     local mult = (vars and vars.LootMultiplier) or 1.0
     if mult <= 0 then
-        print("[LastSignal] Multiplicateur de butin à 0 : aucun objet ajouté.")
+        print("[LastSignal] Multiplicateur de butin \195\160 0 : aucun objet ajout\195\169.")
         return
     end
     local found = {}
@@ -89,7 +89,7 @@ local function addLoot()
             table.insert(found, row[1])
         end
     end
-    print("[LastSignal] Butin ajouté dans : " .. table.concat(found, ", ") .. (strict and " (époque stricte 1993)" or ""))
+    print("[LastSignal] Butin ajout\195\169 dans : " .. table.concat(found, ", ") .. (strict and " (\195\169poque stricte 1993)" or ""))
 end
 
 -- Les options de partie ne sont connues qu'au moment de la fusion des listes de butin.

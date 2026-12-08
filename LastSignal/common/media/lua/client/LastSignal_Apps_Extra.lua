@@ -23,7 +23,7 @@ end
 APPS.voice = { label = "Dictaphone", draw = function(win, st, pal)
     local p = win.player
     local y = U.header(win, st, pal, "Dictaphone", "+", function(w2)
-        LastSignal.askText(w2.player, "Ton message vocal (laissé ici) :", "", function(text)
+        LastSignal.askText(w2.player, "Ton message vocal (laiss\195\169 ici) :", "", function(text)
             LastSignal.send(w2.player, "voiceAdd", { x = w2.player:getX(), y = w2.player:getY(), z = w2.player:getZ(), text = text })
         end)
     end)
@@ -34,11 +34,11 @@ APPS.voice = { label = "Dictaphone", draw = function(win, st, pal)
         local v = list[i]
         local d = LastSignal.distance(px, py, v.x, v.y)
         if d <= 30 then
-            table.insert(rows, { title = v.author .. " · " .. LastSignal.distanceText(d), sub = v.text,
+            table.insert(rows, { title = v.author .. " \194\183 " .. LastSignal.distanceText(d), sub = v.text,
                 fn = function(w2, msg) w2.voiceMsg = msg ; w2:open("voiceplay") end, arg = v })
         end
     end
-    y = U.list(win, st, pal, y, rows, "Aucun message vocal à moins de 30 m. Touche + pour en laisser un ici.")
+    y = U.list(win, st, pal, y, rows, "Aucun message vocal \195\160 moins de 30 m. Touche + pour en laisser un ici.")
 end }
 
 APPS.voiceplay = { label = "Message vocal", draw = function(win, st, pal)
@@ -46,7 +46,7 @@ APPS.voiceplay = { label = "Message vocal", draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Message vocal")
     if not v then return end
     y = U.row(win, st, pal, y, v.author, ago(v.h))
-    U.note(win, st, pal, y + 6, "« " .. v.text .. " »")
+    U.note(win, st, pal, y + 6, "\194\171 " .. v.text .. " \194\187")
 end }
 
 -- =====================================================================
@@ -63,12 +63,12 @@ APPS.locate = { label = "Localiser", draw = function(win, st, pal)
             local d = LastSignal.distance(p:getX(), p:getY(), ph.x, ph.y)
             local here = d < 2
             table.insert(rows, { title = ph.label or id,
-                sub = here and "Sur toi" or (LastSignal.distanceText(d) .. " " .. LastSignal.direction(p:getX(), p:getY(), ph.x, ph.y) .. " · " .. ago(ph.h)),
+                sub = here and "Sur toi" or (LastSignal.distanceText(d) .. " " .. LastSignal.direction(p:getX(), p:getY(), ph.x, ph.y) .. " \194\183 " .. ago(ph.h)),
                 right = ph.x .. "," .. ph.y })
         end
     end
-    y = U.list(win, st, pal, y, rows, "Aucun téléphone enregistré pour l'instant.")
-    U.note(win, st, pal, y + 6, "Chaque téléphone allumé envoie sa position toutes les 10 minutes. Un téléphone perdu garde sa dernière position.", true)
+    y = U.list(win, st, pal, y, rows, "Aucun t\195\169l\195\169phone enregistr\195\169 pour l'instant.")
+    U.note(win, st, pal, y + 6, "Chaque t\195\169l\195\169phone allum\195\169 envoie sa position toutes les 10 minutes. Un t\195\169l\195\169phone perdu garde sa derni\195\168re position.", true)
 end }
 
 -- Toutes les 10 minutes : la position de chaque téléphone porté (pour l'app Localiser).
@@ -103,7 +103,7 @@ APPS.group = { label = "Groupe", draw = function(win, st, pal)
     if not g then
         local y = U.header(win, st, pal, "Groupe")
         y = U.note(win, st, pal, y + 4, "Un groupe partage une discussion et un tableau : objectifs, tours de garde, stocks.")
-        y = U.button(win, st, pal, y + 6, "Créer un groupe", function(w2)
+        y = U.button(win, st, pal, y + 6, "Cr\195\169er un groupe", function(w2)
             LastSignal.askText(w2.player, "Nom du groupe :", "", function(name)
                 LastSignal.askText(w2.player, "Code pour entrer (0 = aucun) :", "", function(code)
                     LastSignal.send(w2.player, "groupNew", { name = name, password = code ~= "0" and code or nil })
@@ -141,7 +141,7 @@ APPS.group = { label = "Groupe", draw = function(win, st, pal)
             end)
         end)
         for i, b in ipairs(g.board or {}) do
-            table.insert(rows, { title = b.text, sub = b.author .. " · " .. ago(b.h) .. " · toucher pour retirer",
+            table.insert(rows, { title = b.text, sub = b.author .. " \194\183 " .. ago(b.h) .. " \194\183 toucher pour retirer",
                 fn = function(w2, idx) LastSignal.send(w2.player, "boardRemove", { name = g.name, index = idx }) end, arg = i })
         end
         U.list(win, st, pal, y, rows, "Tableau vide.")
@@ -150,7 +150,7 @@ APPS.group = { label = "Groupe", draw = function(win, st, pal)
         for i = #chat, 1, -1 do
             table.insert(rows, { title = chat[i].from, sub = chat[i].text, right = ago(chat[i].h) })
         end
-        y = U.list(win, st, pal, y, rows, n .. " membre(s). Touche + pour écrire au groupe.")
+        y = U.list(win, st, pal, y, rows, n .. " membre(s). Touche + pour \195\169crire au groupe.")
     end
     -- Quitter le groupe, tout en bas.
     win:text("Quitter le groupe", st.sx + st.sw / 2, U.bottom(st) - 2, U.RED, UIFont.Small, "center")
@@ -162,8 +162,8 @@ end }
 -- =====================================================================
 -- Caméras de surveillance
 -- =====================================================================
-APPS.cameras = { label = "Caméras", draw = function(win, st, pal)
-    local y = U.header(win, st, pal, "Caméras")
+APPS.cameras = { label = "Cam\195\169ras", draw = function(win, st, pal)
+    local y = U.header(win, st, pal, "Cam\195\169ras")
     if not U.needNetwork(win, st, pal, y) then return end
     local me = LastSignal.playerName(win.player)
     local rows = {}
@@ -171,13 +171,13 @@ APPS.cameras = { label = "Caméras", draw = function(win, st, pal)
         if cam.owner == me then
             local seen = cam.seenH and ago(cam.seenH) or "jamais"
             local view = cam.powered == false and "Pas de courant" or
-                ((cam.zombies or 0) .. " zombie(s), " .. (cam.players or 0) .. " joueur(s) · " .. seen)
+                ((cam.zombies or 0) .. " zombie(s), " .. (cam.players or 0) .. " joueur(s) \194\183 " .. seen)
             table.insert(rows, { title = cam.name or id, sub = view, right = "Retirer",
                 fn = function(w2, cid) LastSignal.send(w2.player, "installRemove", { tbl = "cameras", id = cid }) end, arg = id })
         end
     end
-    y = U.list(win, st, pal, y, rows, "Aucune caméra. Pose une caméra de surveillance (clic droit sur l'objet).")
-    U.note(win, st, pal, y + 6, "Une caméra envoie une alerte quand 5 zombies ou plus passent dans son champ.", true)
+    y = U.list(win, st, pal, y, rows, "Aucune cam\195\169ra. Pose une cam\195\169ra de surveillance (clic droit sur l'objet).")
+    U.note(win, st, pal, y + 6, "Une cam\195\169ra envoie une alerte quand 5 zombies ou plus passent dans son champ.", true)
 end }
 
 -- =====================================================================
@@ -220,7 +220,7 @@ APPS.coverage = { label = "Couverture", draw = function(win, st, pal)
     win:rect(mx + size / 2 - 3, my + size / 2 - 3, 6, 6, U.c(1, 1, 1))
     win:text("N", mx + size / 2, my + 2, U.c(1, 1, 1), UIFont.Small, "center")
     y = my + size + 8
-    y = U.note(win, st, pal, y, "Carré de 4 km autour de toi. Vert : relais en marche. Rouge : en panne ou fermé. Point blanc : toi.")
+    y = U.note(win, st, pal, y, "Carr\195\169 de 4 km autour de toi. Vert : relais en marche. Rouge : en panne ou ferm\195\169. Point blanc : toi.")
     local bars, net = W.playerCoverage(p)
-    U.row(win, st, pal, y, "Ici : " .. (net or "aucun réseau"), nil, bars .. " barre(s)")
+    U.row(win, st, pal, y, "Ici : " .. (net or "aucun r\195\169seau"), nil, bars .. " barre(s)")
 end }

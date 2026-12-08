@@ -204,7 +204,7 @@ function Breakout.draw(win, g, x, y, w, h, theme, player)
     local scale = math.min(w / g.W, (h - 60) / g.H)
     local ox = x + (w - g.W * scale) / 2
     -- La raquette suit la souris quand elle est au-dessus du jeu.
-    local mx = LastSignal.try(function() return win:getMouseX() end)
+    local mx = LastSignal.call(win, "getMouseX")
     if mx and mx >= ox and mx <= ox + g.W * scale then
         g.px = math.max(0, math.min(g.W - g.pw, (mx - ox) / scale - g.pw / 2))
     end
@@ -217,7 +217,7 @@ function Breakout.draw(win, g, x, y, w, h, theme, player)
     win:rect(ox + (g.bx - 3) * scale, y + (g.by - 3) * scale, 6 * scale, 6 * scale, COLORS[3])
     win:text("Briques : " .. g.score .. "   Vies : " .. g.lives, x + w / 2, y + g.H * scale + 4, theme.text, UIFont.Small, "center")
     if not g.alive then
-        win:text(g.won and "Gagné !" or "Perdu !", x + w / 2, y + g.H * scale / 2, WHITE, UIFont.Large, "center")
+        win:text(g.won and "Gagn\195\169 !" or "Perdu !", x + w / 2, y + g.H * scale / 2, WHITE, UIFont.Large, "center")
     end
     local by = y + g.H * scale + 22
     local bw = (w - 20) / 3
@@ -311,13 +311,13 @@ function Solitaire.draw(win, g, x, y, w, h, theme, player)
     local top = g.waste[#g.waste]
     win:rect(x + 90, by, 60, 80, WHITE)
     if top then win:text(label(top), x + 120, by + 30, SUITS[top.s][2] and c(0.8, 0.1, 0.1) or DARK, UIFont.Medium, "center") end
-    win:text("Posées : " .. g.score, x + 160, by + 4, theme.text, UIFont.Small)
+    win:text("Pos\195\169es : " .. g.score, x + 160, by + 4, theme.text, UIFont.Small)
     win:text("Pioche : " .. #g.stock, x + 160, by + 24, theme.text, UIFont.Small)
     if not g.alive then
-        button(win, x, by + 92, w, 40, g.won and "Gagné ! Rejouer" or "Fini. Rejouer", function(w2) w2.game = Solitaire.new() end, nil, theme)
+        button(win, x, by + 92, w, 40, g.won and "Gagn\195\169 ! Rejouer" or "Fini. Rejouer", function(w2) w2.game = Solitaire.new() end, nil, theme)
     else
         local ty = by + 92
-        for _, l in ipairs(win:wrap("Touche la carte du bas d'une colonne si elle vaut 1 de plus ou 1 de moins que la défausse. Sinon, pioche (à gauche).", UIFont.Small, w)) do
+        for _, l in ipairs(win:wrap("Touche la carte du bas d'une colonne si elle vaut 1 de plus ou 1 de moins que la d\195\169fausse. Sinon, pioche (\195\160 gauche).", UIFont.Small, w)) do
             win:text(l, x, ty, theme.text, UIFont.Small)
             ty = ty + 17
         end
@@ -328,7 +328,7 @@ end
 Games.LIST = {
     { id = "blocks", label = "Blocs" },
     { id = "breakout", label = "Casse-briques" },
-    { id = "solitaire", label = "Réussite" },
+    { id = "solitaire", label = "R\195\169ussite" },
 }
 
 function Games.newGame(id)

@@ -28,8 +28,8 @@ local MENU = {
     { label = "Livres audio", app = "n_books" },
     { label = "Minuteur", app = "n_timer" },
     { label = "SOS",      app = "n_sos" },
-    { label = "Réglages", app = "settings" },
-    { label = "Éteindre", app = "off" },
+    { label = "R\195\169glages", app = "settings" },
+    { label = "\195\137teindre", app = "off" },
 }
 
 local Nokia = { width = 250, height = 640 }
@@ -93,7 +93,7 @@ local function drawHome(win)
     local up = LastSignal.isNetworkUp(win.player)
     bars(win, SX + 2, LastSignal.signalBars(win.player), false)
     bars(win, SX + SW - 2, math.ceil(LastSignal.getBattery(win.phone) * 4), true)
-    line(win, up and (LastSignal.networkName(win.player) or "AmeriGlobe") or "Pas de réseau", 0, "center")
+    line(win, up and (LastSignal.networkName(win.player) or "AmeriGlobe") or "Pas de r\195\169seau", 0, "center")
     win:text(LastSignal.clockText(), SX + SW / 2, SY + 40, INK, UIFont.Large, "center")
     local unread = LastSignal.SMS.unreadCount(win.player)
     if unread > 0 then line(win, unread .. " message(s)", 4, "center") end
@@ -140,10 +140,10 @@ local function draw(win)
             local l = lines[win.sel + i]
             if l then line(win, l, i) end
         end
-        softLabels(win, "Répondre", "Retour")
+        softLabels(win, "R\195\169pondre", "Retour")
     elseif app == "contacts" then
         list(win, "NOMS", LastSignal.SMS.contacts(win.player))
-        softLabels(win, "Écrire", "Retour")
+        softLabels(win, "\195\137crire", "Retour")
     elseif app == "clock" then
         local gt = getGameTime()
         line(win, "HORLOGE", 0, "center")
@@ -154,16 +154,16 @@ local function draw(win)
         softLabels(win, nil, "Retour")
     elseif app == "lamp" then
         line(win, "LAMPE", 0, "center")
-        line(win, win.phone:isActivated() and "Allumée" or "Éteinte", 2, "center")
-        softLabels(win, win.phone:isActivated() and "Éteindre" or "Allumer", "Retour")
+        line(win, win.phone:isActivated() and "Allum\195\169e" or "\195\137teinte", 2, "center")
+        softLabels(win, win.phone:isActivated() and "\195\137teindre" or "Allumer", "Retour")
     elseif app == "signal" then
         line(win, "SIGNAL", 0, "center")
         local b = LastSignal.signalBars(win.player)
         if b > 0 then
-            line(win, "Réseau : " .. (LastSignal.networkName(win.player) or "?"), 1)
+            line(win, "R\195\169seau : " .. (LastSignal.networkName(win.player) or "?"), 1)
             line(win, "Force : " .. string.rep("#", b) .. string.rep(".", 4 - b), 2)
         else
-            line(win, "Aucun réseau", 1)
+            line(win, "Aucun r\195\169seau", 1)
         end
         -- Relais le plus proche : distance et direction (pour aller le réparer).
         local list = LastSignal.relaysByDistance and LastSignal.relaysByDistance(win.player) or {}
@@ -186,7 +186,7 @@ local function draw(win)
         softLabels(win, s.alive and nil or "Rejouer", "Retour")
     elseif app == "settings" then
         local s = win:settings()
-        list(win, "RÉGLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
+        list(win, "R\195\137GLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
             "Batterie : " .. math.floor(LastSignal.getBattery(win.phone) * 100) .. " %" })
         softLabels(win, "Changer", "Retour")
     elseif Nokia.apps[app] then

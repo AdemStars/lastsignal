@@ -26,7 +26,7 @@ local STYLES = {
     pager    = { w = 320, h = 170, body = "pager_body", sx = 26, sy = 30, sw = 200, sh = 96,
                  bg = c(0.55, 0.65, 0.5), ink = c(0.06, 0.1, 0.05), pad = { x = 272, y = 84, r = 34 }, title = "Bipeur" },
     detector = { w = 300, h = 200, body = "detector_body", sx = 24, sy = 30, sw = 180, sh = 120,
-                 bg = c(0.1, 0.12, 0.1), ink = c(0.35, 1.0, 0.45), pad = { x = 252, y = 100, r = 34 }, title = "Détecteur de signal" },
+                 bg = c(0.1, 0.12, 0.1), ink = c(0.35, 1.0, 0.45), pad = { x = 252, y = 100, r = 34 }, title = "D\195\169tecteur de signal" },
     payphone = { w = 320, h = 200, body = "payphone_body", sx = 26, sy = 30, sw = 200, sh = 120,
                  bg = c(0.08, 0.1, 0.14), ink = c(0.95, 0.75, 0.3), pad = { x = 272, y = 100, r = 34 }, title = "Cabine" },
 }
@@ -194,11 +194,11 @@ local function level(g) return LastSignal.perkLevel(g.player, Perks.Electricity)
 
 function F.menu(g)
     g:menuList("Flipper Zero", {
-        { label = "Sub-GHz : réseaux", fn = function(x) x:go("nets") end },
+        { label = "Sub-GHz : r\195\169seaux", fn = function(x) x:go("nets") end },
         { label = "Portes de garage", fn = function(x) x:go("garage") end },
         { label = "Voiture", fn = function(x) x:go("car") end },
-        { label = "Détecteur", fn = function(x) x:go("detect") end },
-        { label = "SOS reçus", fn = function(x) x:go("sos") end },
+        { label = "D\195\169tecteur", fn = function(x) x:go("detect") end },
+        { label = "SOS re\195\167us", fn = function(x) x:go("sos") end },
         { label = "Envoyer un faux SOS", fn = function(x) x:go("fakesos") end },
         { label = "Infos", fn = function(x) x:go("about") end },
     })
@@ -214,7 +214,7 @@ function F.nets(g)
                 fn = function(x) x:go("net", r.id) end })
         end
     end
-    g:menuList("Réseaux privés", items, "Aucun réseau privé à portée.")
+    g:menuList("R\195\169seaux priv\195\169s", items, "Aucun r\195\169seau priv\195\169 \195\160 port\195\169e.")
 end
 
 function F.net(g)
@@ -223,9 +223,9 @@ function F.net(g)
     local fw = r.firewall or 0
     local lv = level(g)
     local function act(a, need)
-        return { label = ({ listen = "Écouter", join = "S'infiltrer", cut = "Couper 24 h" })[a] .. " (Élec. " .. (need + fw) .. ")",
+        return { label = ({ listen = "\195\137couter", join = "S'infiltrer", cut = "Couper 24 h" })[a] .. " (\195\137lec. " .. (need + fw) .. ")",
             fn = function(x)
-                if lv < need + fw then x:toast("Électricité trop faible") return end
+                if lv < need + fw then x:toast("\195\137lectricit\195\169 trop faible") return end
                 LastSignal.send(x.player, "relayHack", { id = r.id, action = a })
                 if a == "listen" then x:go("log", r.id) end
             end }
@@ -236,10 +236,10 @@ end
 
 function F.log(g)
     local r = W.data().relays[g.extra or ""]
-    g:line(0, "Messages captés", false, "center")
+    g:line(0, "Messages capt\195\169s", false, "center")
     local n = 1
     local log = r and r.log or {}
-    if #log == 0 then g:para(1, "Rien capté pour l'instant.") return end
+    if #log == 0 then g:para(1, "Rien capt\195\169 pour l'instant.") return end
     for i = #log, 1, -1 do
         n = g:para(n, log[i].from .. " > " .. log[i].to .. " : " .. log[i].text)
         if n > 7 then break end
@@ -249,11 +249,11 @@ end
 -- Portes de garage et barrières électriques à moins de 10 cases.
 local function isGarageDoor(o)
     if not o then return false end
-    local sprite = LastSignal.try(function() return o:getSprite():getName() end) or ""
+    local sprite = LastSignal.call(LastSignal.call(o, "getSprite"), "getName") or ""
     local s = string.lower(sprite)
     if string.find(s, "garage") or string.find(s, "barrier") or string.find(s, "gate") then return true end
-    local props = LastSignal.try(function() return o:getProperties() end)
-    return props ~= nil and (LastSignal.try(function() return props:Is("GarageDoor") end) == true)
+    local props = LastSignal.call(o, "getProperties")
+    return props ~= nil and ((LastSignal.call(props, "has", "GarageDoor") or LastSignal.call(props, "Is", "GarageDoor")) == true)
 end
 
 G.isGarageDoor = isGarageDoor
@@ -289,38 +289,38 @@ function F.garage(g)
     local items = {}
     for _, d in ipairs(G.findGarageDoors(g.player, 10)) do
         table.insert(items, { label = "Porte " .. d.x .. "," .. d.y, fn = function(x)
-            if level(x) < 2 then x:toast("Électricité 2 requise") return end
-            x:toast(G.toggleDoor(x.player, d.obj) and "Signal envoyé" or "La porte ne répond pas")
+            if level(x) < 2 then x:toast("\195\137lectricit\195\169 2 requise") return end
+            x:toast(G.toggleDoor(x.player, d.obj) and "Signal envoy\195\169" or "La porte ne r\195\169pond pas")
         end })
     end
-    g:menuList("Portes de garage", items, "Aucune porte de garage ou barrière à moins de 10 m.")
+    g:menuList("Portes de garage", items, "Aucune porte de garage ou barri\195\168re \195\160 moins de 10 m.")
 end
 
 -- Voiture la plus proche : déverrouiller, démarrer, copier la clé.
 function F.car(g)
     local v = LastSignal.nearestVehicle(g.player, 5)
-    if not v then g:line(0, "Voiture", false, "center"); g:para(1, "Aucune voiture à moins de 5 m.") return end
+    if not v then g:line(0, "Voiture", false, "center"); g:para(1, "Aucune voiture \195\160 moins de 5 m.") return end
     local lv = level(g)
-    g:menuList("Voiture à portée", {
-        { label = "Déverrouiller (Élec. 5)", fn = function(x)
-            if lv < 5 then x:toast("Électricité 5 requise") return end
+    g:menuList("Voiture \195\160 port\195\169e", {
+        { label = "D\195\169verrouiller (\195\137lec. 5)", fn = function(x)
+            if lv < 5 then x:toast("\195\137lectricit\195\169 5 requise") return end
             if LastSignal.Keys and LastSignal.Keys.setLocks then LastSignal.Keys.setLocks(x.player, v, false) end
             LastSignal.addXP(x.player, Perks.Electricity, 3)
-            x:toast("Portes déverrouillées")
+            x:toast("Portes d\195\169verrouill\195\169es")
         end },
-        { label = "Démarrer (Élec. 7)", fn = function(x)
-            if lv < 7 then x:toast("Électricité 7 requise") return end
+        { label = "D\195\169marrer (\195\137lec. 7)", fn = function(x)
+            if lv < 7 then x:toast("\195\137lectricit\195\169 7 requise") return end
             LastSignal.send(x.player, "hotwire", { vehicle = v:getId() })
-            x:toast("Moteur prêt à démarrer")
+            x:toast("Moteur pr\195\170t \195\160 d\195\169marrer")
         end },
-        { label = "Copier la clé (Élec. 6)", fn = function(x)
-            if lv < 6 then x:toast("Électricité 6 requise") return end
+        { label = "Copier la cl\195\169 (\195\137lec. 6)", fn = function(x)
+            if lv < 6 then x:toast("\195\137lectricit\195\169 6 requise") return end
             local phone = LastSignal.hasChargedPhone(x.player)
             if not phone or LastSignal.getModel(phone).model == "nokia" then x:toast("Il faut un smartphone") return end
             local data = phone:getModData()
             data.keys = data.keys or {}
-            table.insert(data.keys, { id = v:getKeyId(), name = "Clé piratée" })
-            x:toast("Clé copiée dans le téléphone")
+            table.insert(data.keys, { id = v:getKeyId(), name = "Cl\195\169 pirat\195\169e" })
+            x:toast("Cl\195\169 copi\195\169e dans le t\195\169l\195\169phone")
         end },
     })
 end
@@ -333,7 +333,7 @@ function F.detect(g)
     for _, t in pairs(W.data().trackers) do
         local d = LastSignal.distance(px, py, t.x or 0, t.y or 0)
         if d <= 15 and t.owner ~= me then
-            table.insert(items, { label = "Traceur caché à " .. LastSignal.distanceText(d) })
+            table.insert(items, { label = "Traceur cach\195\169 \195\160 " .. LastSignal.distanceText(d) })
         end
     end
     local now = LastSignal.hours()
@@ -344,7 +344,7 @@ function F.detect(g)
             table.insert(items, { label = "Brouilleur " .. LastSignal.distanceText(d) .. " " .. LastSignal.direction(px, py, j.x, j.y) })
         end
     end
-    g:menuList("Détecteur", items, "Aucun traceur sur toi ni brouilleur dans les 500 m.")
+    g:menuList("D\195\169tecteur", items, "Aucun traceur sur toi ni brouilleur dans les 500 m.")
 end
 
 -- Les SOS reçus : le Flipper sait dire lesquels sont faux.
@@ -355,23 +355,23 @@ function F.sos(g)
         local s = list[i]
         table.insert(items, { label = (s.fake and "FAUX " or "VRAI ") .. s.from .. " " .. s.x .. "," .. s.y })
     end
-    g:menuList("SOS reçus", items, "Aucun SOS pour l'instant.")
+    g:menuList("SOS re\195\167us", items, "Aucun SOS pour l'instant.")
 end
 
 function F.fakesos(g)
-    g:menuList("Faux SOS (Élec. 3)", {
+    g:menuList("Faux SOS (\195\137lec. 3)", {
         { label = "> Envoyer depuis ici", fn = function(x)
-            if level(x) < 3 then x:toast("Électricité 3 requise") return end
-            LastSignal.send(x.player, "sos", { x = x.player:getX(), y = x.player:getY(), fake = true, text = "Blessé, venez vite" })
-            x:toast("Faux SOS envoyé")
+            if level(x) < 3 then x:toast("\195\137lectricit\195\169 3 requise") return end
+            LastSignal.send(x.player, "sos", { x = x.player:getX(), y = x.player:getY(), fake = true, text = "Bless\195\169, venez vite" })
+            x:toast("Faux SOS envoy\195\169")
         end },
-        { label = "(attire les autres joueurs ici : un piège)" },
+        { label = "(attire les autres joueurs ici : un pi\195\168ge)" },
     })
 end
 
 function F.about(g)
     g:line(0, "Infos", false, "center")
-    g:para(1, "Électricité : " .. level(g) .. ". Écouter 3, s'infiltrer 5, couper 7 (+ pare-feu). Garage 2, voiture 5 à 7.")
+    g:para(1, "\195\137lectricit\195\169 : " .. level(g) .. ". \195\137couter 3, s'infiltrer 5, couper 7 (+ pare-feu). Garage 2, voiture 5 \195\160 7.")
 end
 
 -- =====================================================================
@@ -425,7 +425,7 @@ function D.menu(g)
     g:line(6, "OK : balayer les environs")
     g.items = { { fn = function(x)
         local n = LastSignal.scanRelays and LastSignal.scanRelays(x.player, 30) or 0
-        x:toast(n > 0 and (n .. " local(aux) repéré(s)") or "Rien de nouveau")
+        x:toast(n > 0 and (n .. " local(aux) rep\195\169r\195\169(s)") or "Rien de nouveau")
     end } }
     g.sel = 1
 end
@@ -438,31 +438,31 @@ G.payphone = C
 function C.menu(g)
     local up = W.landlineUp(g.player:getX(), g.player:getY())
     if not up then
-        g:line(0, "Cabine téléphonique", false, "center")
-        g:para(1, "Pas de tonalité. Il faut réparer le central téléphonique du quartier.")
+        g:line(0, "Cabine t\195\169l\195\169phonique", false, "center")
+        g:para(1, "Pas de tonalit\195\169. Il faut r\195\169parer le central t\195\169l\195\169phonique du quartier.")
         return
     end
-    g:menuList("Cabine : tonalité", {
-        { label = "Composer un numéro", fn = function(x)
-            LastSignal.askText(x.player, "Numéro :", "555-", function(num)
+    g:menuList("Cabine : tonalit\195\169", {
+        { label = "Composer un num\195\169ro", fn = function(x)
+            LastSignal.askText(x.player, "Num\195\169ro :", "555-", function(num)
                 local rec = LastSignal.Calls and LastSignal.Calls.recorded(num)
-                x:go("msg", rec or "Ce numéro n'est plus attribué.")
+                x:go("msg", rec or "Ce num\195\169ro n'est plus attribu\195\169.")
             end)
         end },
-        { label = "Numéros connus", fn = function(x) x:go("known") end },
+        { label = "Num\195\169ros connus", fn = function(x) x:go("known") end },
     })
 end
 function C.known(g)
     local items = {}
     for num, label in pairs(LastSignal.Calls and LastSignal.Calls.knownNumbers(g.player) or {}) do
         table.insert(items, { label = num .. " " .. label, fn = function(x)
-            x:go("msg", LastSignal.Calls.recorded(num) or "Pas de réponse.")
+            x:go("msg", LastSignal.Calls.recorded(num) or "Pas de r\195\169ponse.")
         end })
     end
     table.sort(items, function(a, b) return a.label < b.label end)
-    g:menuList("Numéros connus", items, "Aucun numéro. Cherche des cartes de visite et des post-it.")
+    g:menuList("Num\195\169ros connus", items, "Aucun num\195\169ro. Cherche des cartes de visite et des post-it.")
 end
 function C.msg(g)
-    g:line(0, "Message enregistré", false, "center")
+    g:line(0, "Message enregistr\195\169", false, "center")
     g:para(1, g.extra or "")
 end

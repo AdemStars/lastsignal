@@ -40,7 +40,7 @@ local function giveTestKit()
             if item and fullType == "LastSignal.PowerBank" then item:getModData().charge = 1 end
         end
     end
-    player:Say("Kit de test Last Signal reçu.")
+    player:Say("Kit de test Last Signal re\195\167u.")
 end
 
 Events.OnGameStart.Add(giveTestKit)

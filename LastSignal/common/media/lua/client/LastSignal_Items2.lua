@@ -51,13 +51,13 @@ local function level(player) return LastSignal.perkLevel(player, Perks.Electrici
 -- =====================================================================
 -- Messages restés sur les téléphones des morts (textes de la conception, relus par Adi).
 local OLD_MESSAGES = {
-    { from = "Lucie", text = "Maman, je suis bloquée à l'école, les profs ne nous laissent pas sortir. Viens vite." },
-    { from = "Dan", text = "Ils ont fermé le pont de Muldraugh. On passe par la forêt, retrouve-nous au relais de Pigtail Road." },
-    { from = "Sarah", text = "Paul a été mordu. Il dit que ça va. Je ne crois pas que ça va." },
-    { from = "Dr Hale", text = "Ne viens pas à l'hôpital. Je répète : NE VIENS PAS." },
-    { from = "Papa", text = "J'ai mis les vivres dans la cave. La clé est sous le pot de fleurs. Si tu lis ça, prends tout." },
-    { from = "Messagerie vocale", text = "… c'est Ray, d'AmeriGlobe. Le générateur du siège tiendra deux jours. Après, plus rien. Si quelqu'un entend ça… (rappeler le 555-0118)", learn = "555-0118" },
-    { from = "Linda", text = "Mon répondeur marche encore si tu as besoin : 555-0142. Je t'y laisse des nouvelles.", learn = "555-0142" },
+    { from = "Lucie", text = "Maman, je suis bloqu\195\169e \195\160 l'\195\169cole, les profs ne nous laissent pas sortir. Viens vite." },
+    { from = "Dan", text = "Ils ont ferm\195\169 le pont de Muldraugh. On passe par la for\195\170t, retrouve-nous au relais de Pigtail Road." },
+    { from = "Sarah", text = "Paul a \195\169t\195\169 mordu. Il dit que \195\167a va. Je ne crois pas que \195\167a va." },
+    { from = "Dr Hale", text = "Ne viens pas \195\160 l'h\195\180pital. Je r\195\169p\195\168te : NE VIENS PAS." },
+    { from = "Papa", text = "J'ai mis les vivres dans la cave. La cl\195\169 est sous le pot de fleurs. Si tu lis \195\167a, prends tout." },
+    { from = "Messagerie vocale", text = "... c'est Ray, d'AmeriGlobe. Le g\195\169n\195\169rateur du si\195\168ge tiendra deux jours. Apr\195\168s, plus rien. Si quelqu'un entend \195\167a... (rappeler le 555-0118)", learn = "555-0118" },
+    { from = "Linda", text = "Mon r\195\169pondeur marche encore si tu as besoin : 555-0142. Je t'y laisse des nouvelles.", learn = "555-0142" },
 }
 
 -- Premier allumage d'un téléphone trouvé dans le monde : ses anciens messages arrivent dans Messages.
@@ -72,14 +72,14 @@ function LastSignal.onPhoneOpen(phone, player)
         LastSignal.SMS.add(player, m.from, m.text, false)
         if m.learn and LastSignal.Calls then LastSignal.Calls.learn(player, m.learn) end
     end
-    LastSignal.notify(player, "Ce téléphone contient d'anciens messages.")
+    LastSignal.notify(player, "Ce t\195\169l\195\169phone contient d'anciens messages.")
 end
 
 -- Cartes de visite et post-it : un numéro caché à appeler (app Téléphone, cabine).
 local CARDS = {
-    { num = "555-0177", text = "Garage Harlan, Muldraugh. Réparations toutes marques. Tél. 555-0177" },
-    { num = "555-0193", text = "Bob, radioamateur. « Si ça capte, je l'entends. » Tél. 555-0193" },
-    { num = "555-0118", text = "Ray Dawson, technicien réseau, AmeriGlobe Communications. Tél. 555-0118" },
+    { num = "555-0177", text = "Garage Harlan, Muldraugh. R\195\169parations toutes marques. T\195\169l. 555-0177" },
+    { num = "555-0193", text = "Bob, radioamateur. \194\171 Si \195\167a capte, je l'entends. \194\187 T\195\169l. 555-0193" },
+    { num = "555-0118", text = "Ray Dawson, technicien r\195\169seau, AmeriGlobe Communications. T\195\169l. 555-0118" },
     { num = "555-0142", text = "Linda : 555-0142. Rappeler avant samedi !" },
 }
 
@@ -89,17 +89,17 @@ local function readCard(item, player)
     local c = CARDS[d.card]
     player:Say(c.text)
     if LastSignal.Calls then LastSignal.Calls.learn(player, c.num) end
-    LastSignal.notify(player, "Numéro noté : " .. c.num)
+    LastSignal.notify(player, "Num\195\169ro not\195\169 : " .. c.num)
 end
 
 -- Répondeurs : des messages laissés avant la fin du monde (et ceux des joueurs).
 local MACHINE_MESSAGES = {
     "Bip. Salut, c'est Tom. On se retrouve au relais de Riverside, apporte des piles.",
-    "Bip. Ici le cabinet du docteur Hale : toutes les consultations sont annulées jusqu'à nouvel ordre.",
-    "Bip. … (des bruits) … ne sors pas, ils sont dans la rue … ne sors pas …",
+    "Bip. Ici le cabinet du docteur Hale : toutes les consultations sont annul\195\169es jusqu'\195\160 nouvel ordre.",
+    "Bip. ... (des bruits) ... ne sors pas, ils sont dans la rue ... ne sors pas ...",
     "Bip. AmeriGlobe : votre facture de novembre est disponible. Merci de votre confiance.",
-    "Bip. C'est Bob. Note mon numéro, 555-0193. Je garde un œil sur les ondes.",
-    "Bip. Maman, c'est moi. On est chez tante Rose à Riverside. Ne t'inquiète pas.",
+    "Bip. C'est Bob. Note mon num\195\169ro, 555-0193. Je garde un oeil sur les ondes.",
+    "Bip. Maman, c'est moi. On est chez tante Rose \195\160 Riverside. Ne t'inqui\195\168te pas.",
 }
 
 local function listenMachine(item, player)
@@ -111,10 +111,10 @@ local function listenMachine(item, player)
     end
     if #d.msgs == 0 then player:Say("Aucun message.") return end
     for _, m in ipairs(d.msgs) do
-        LastSignal.SMS.add(player, "Répondeur", m, false)
+        LastSignal.SMS.add(player, "R\195\169pondeur", m, false)
         if string.find(m, "555%-0193") and LastSignal.Calls then LastSignal.Calls.learn(player, "555-0193") end
     end
-    LastSignal.notify(player, #d.msgs .. " message(s) : voir Messages > Répondeur")
+    LastSignal.notify(player, #d.msgs .. " message(s) : voir Messages > R\195\169pondeur")
 end
 
 -- =====================================================================
@@ -127,20 +127,20 @@ LastSignal.RECIPES = {
     { out = "LastSignal.DoorSensor",     label = "Capteur d'ouverture",  perk = 1, need = { [CB] = 1, [SCRAP] = 1 } },
     { out = "LastSignal.MotionSensor",   label = "Capteur de mouvement", perk = 2, need = { [CB] = 1, [SCRAP] = 2 } },
     { out = "LastSignal.PowerBank",      label = "Batterie externe",     perk = 2, need = { [BAT] = 2, [CB] = 1 } },
-    { out = "LastSignal.SignalDetector", label = "Détecteur de signal",  perk = 3, need = { [CB] = 1, [SA] = 1, [SCR] = 1 } },
-    { out = "LastSignal.BikeDynamo",     label = "Dynamo de vélo",       perk = 3, need = { [CB] = 1, [SCRAP] = 3 } },
-    { out = "LastSignal.SecurityCamera", label = "Caméra de surveillance", perk = 3, need = { [CB] = 1, [SCR] = 1, [SA] = 1 } },
+    { out = "LastSignal.SignalDetector", label = "D\195\169tecteur de signal",  perk = 3, need = { [CB] = 1, [SA] = 1, [SCR] = 1 } },
+    { out = "LastSignal.BikeDynamo",     label = "Dynamo de v\195\169lo",       perk = 3, need = { [CB] = 1, [SCRAP] = 3 } },
+    { out = "LastSignal.SecurityCamera", label = "Cam\195\169ra de surveillance", perk = 3, need = { [CB] = 1, [SCR] = 1, [SA] = 1 } },
     { out = "LastSignal.GPSTracker",     label = "Traceur GPS",          perk = 4, need = { [CB] = 1, [SA] = 1, [BAT] = 1 } },
     { out = "LastSignal.Jammer",         label = "Brouilleur portable",  perk = 4, need = { [CB] = 2, [SA] = 1, ["Base.Battery"] = 1 } },
-    { out = "LastSignal.PrivateRelay",   label = "Relais privé",         perk = 5, need = { [CB] = 3, [SA] = 2, [SCRAP] = 2 } },
+    { out = "LastSignal.PrivateRelay",   label = "Relais priv\195\169",         perk = 5, need = { [CB] = 3, [SA] = 2, [SCRAP] = 2 } },
     { out = "LastSignal.RadioBridge",    label = "Pont radio",           perk = 5, need = { [CB] = 3, [SA] = 2 } },
     { out = "LastSignal.JammerStation",  label = "Brouilleur fixe",      perk = 6, need = { ["LastSignal.Jammer"] = 1, [CB] = 2, [SA] = 1 } },
-    { out = "LastSignal.DataServer",     label = "Serveur de données",   perk = 6, need = { [CB] = 4, [BAT] = 2, [SCRAP] = 4 } },
+    { out = "LastSignal.DataServer",     label = "Serveur de donn\195\169es",   perk = 6, need = { [CB] = 4, [BAT] = 2, [SCRAP] = 4 } },
     { out = "LastSignal.AntennaKit",     label = "Kit d'antenne relais", perk = 6, need = { [SA] = 4, [CB] = 2, [SCRAP] = 6 } },
 }
 
-local PART_NAMES = { [CB] = "carte électronique", [SA] = "petite antenne", [SCR] = "écran de téléphone",
-    [BAT] = "batterie de téléphone", [SCRAP] = "ferraille électronique", ["Base.Battery"] = "pile",
+local PART_NAMES = { [CB] = "carte \195\169lectronique", [SA] = "petite antenne", [SCR] = "\195\169cran de t\195\169l\195\169phone",
+    [BAT] = "batterie de t\195\169l\195\169phone", [SCRAP] = "ferraille \195\169lectronique", ["Base.Battery"] = "pile",
     ["LastSignal.Jammer"] = "brouilleur portable" }
 
 local function canCraft(player, r)
@@ -156,7 +156,7 @@ local function recipeText(r)
     local parts = {}
     for ft, n in pairs(r.need) do table.insert(parts, n .. " " .. (PART_NAMES[ft] or ft)) end
     table.sort(parts)
-    return "Il faut : Électricité " .. r.perk .. ", un tournevis, " .. table.concat(parts, ", ") .. "."
+    return "Il faut : \195\137lectricit\195\169 " .. r.perk .. ", un tournevis, " .. table.concat(parts, ", ") .. "."
 end
 
 local function craft(player, r)
@@ -165,7 +165,7 @@ local function craft(player, r)
         for ft, n in pairs(r.need) do take(p, ft, n) end
         p:getInventory():AddItem(r.out)
         LastSignal.addXP(p, Perks.Electricity, 10 + r.perk * 5)
-        p:Say("Fabriqué : " .. r.label)
+        p:Say("Fabriqu\195\169 : " .. r.label)
     end)
 end
 
@@ -200,12 +200,12 @@ end
 
 local function isRaining()
     return LastSignal.try(function() return getClimateManager():getPrecipitationIntensity() > 0.2 end)
-        or LastSignal.try(function() return RainManager.isRaining() end) or false
+        or (RainManager and RainManager.isRaining and LastSignal.try(RainManager.isRaining)) or false
 end
 LastSignal.isRaining = isRaining
 
 local function isOutside(player)
-    return LastSignal.try(function() return player:isOutside() end) == true
+    return LastSignal.call(player, "isOutside") == true
 end
 
 local function tire(player, amount)
@@ -221,43 +221,43 @@ local function phoneMenu(item, player, context)
     -- État de l'appareil.
     if d.broken or d.cracked or (d.wetUntil or 0) > LastSignal.hours() or d.case then
         local parts = {}
-        if d.broken then table.insert(parts, "écran cassé") elseif d.cracked then table.insert(parts, "écran fissuré") end
-        if (d.wetUntil or 0) > LastSignal.hours() then table.insert(parts, "mouillé") end
-        if d.case then table.insert(parts, "coque étanche") end
+        if d.broken then table.insert(parts, "\195\169cran cass\195\169") elseif d.cracked then table.insert(parts, "\195\169cran fissur\195\169") end
+        if (d.wetUntil or 0) > LastSignal.hours() then table.insert(parts, "mouill\195\169") end
+        if d.case then table.insert(parts, "coque \195\169tanche") end
         local o = context:addOption(info.name .. " : " .. table.concat(parts, ", "), nil, function() end)
         o.notAvailable = true
     end
 
     -- Coque étanche : protège de la pluie et de la moitié des chocs.
     if not d.case and has(player, "LastSignal.PhoneCase") then
-        context:addOption("Mettre la coque étanche", item, function(phone)
+        context:addOption("Mettre la coque \195\169tanche", item, function(phone)
             take(player, "LastSignal.PhoneCase", 1)
             phone:getModData().case = true
-            player:Say("Coque posée : le téléphone craint moins l'eau et les chocs.")
+            player:Say("Coque pos\195\169e : le t\195\169l\195\169phone craint moins l'eau et les chocs.")
         end)
     end
 
     -- Changer l'écran.
     if d.cracked or d.broken then
-        local opt = context:addOption("Changer l'écran", item, function(phone)
+        local opt = context:addOption("Changer l'\195\169cran", item, function(phone)
             LastSignal.doAction(player, 400, "Craft", function(p)
                 if not has(p, "LastSignal.PhoneScreen") then return end
                 take(p, "LastSignal.PhoneScreen", 1)
                 local pd = phone:getModData()
                 pd.cracked, pd.broken = nil, nil
                 LastSignal.addXP(p, Perks.Electricity, 8)
-                p:Say("Écran changé.")
+                p:Say("\195\137cran chang\195\169.")
             end)
         end)
         if not has(player, "LastSignal.PhoneScreen") or not has(player, "Base.Screwdriver") then
-            disable(opt, "Il faut un écran de téléphone (en démontant un autre téléphone) et un tournevis.")
+            disable(opt, "Il faut un \195\169cran de t\195\169l\195\169phone (en d\195\169montant un autre t\195\169l\195\169phone) et un tournevis.")
         end
     end
 
     -- Changer la batterie usée (chaque recharge l'use un peu).
     local cap = LastSignal.getCapacity(item)
     if cap < 1 then
-        local opt = context:addOption("Changer la batterie (usée à " .. math.floor(cap * 100) .. " %)", item, function(phone)
+        local opt = context:addOption("Changer la batterie (us\195\169e \195\160 " .. math.floor(cap * 100) .. " %)", item, function(phone)
             LastSignal.doAction(player, 300, "Craft", function(p)
                 if not has(p, "LastSignal.PhoneBattery") then return end
                 take(p, "LastSignal.PhoneBattery", 1)
@@ -267,7 +267,7 @@ local function phoneMenu(item, player, context)
             end)
         end)
         if not has(player, "LastSignal.PhoneBattery") or not has(player, "Base.Screwdriver") then
-            disable(opt, "Il faut une batterie de téléphone (pièce de démontage) et un tournevis.")
+            disable(opt, "Il faut une batterie de t\195\169l\195\169phone (pi\195\168ce de d\195\169montage) et un tournevis.")
         end
     end
 
@@ -292,13 +292,13 @@ local function phoneMenu(item, player, context)
             LastSignal.doAction(player, 1500, nil, function() recharge(phone, 0.25) end)
         end)
         if not isOutside(player) or not isDaylight() or isRaining() then
-            disable(opt, "Il faut être dehors, en journée, sans pluie.")
+            disable(opt, "Il faut \195\170tre dehors, en journ\195\169e, sans pluie.")
         end
     end
 
     -- Dynamo de vélo : on pédale, ça fatigue.
     if has(player, "LastSignal.BikeDynamo") then
-        context:addOption("Pédaler sur la dynamo (+30 %, fatigant)", item, function(phone)
+        context:addOption("P\195\169daler sur la dynamo (+30 %, fatigant)", item, function(phone)
             LastSignal.doAction(player, 900, "Craft", function(p)
                 recharge(phone, 0.3)
                 tire(p, 0.25)
@@ -320,12 +320,12 @@ LastSignal.INSTALL_ITEMS = {
 }
 
 local INSTALLS = {
-    ["LastSignal.SecurityCamera"] = { tbl = "cameras", label = "Installer la caméra ici", name = "Caméra", perk = 2,
-        tip = "Elle filme 15 m autour (app Caméras). Il faut du courant." },
+    ["LastSignal.SecurityCamera"] = { tbl = "cameras", label = "Installer la cam\195\169ra ici", name = "Cam\195\169ra", perk = 2,
+        tip = "Elle filme 15 m autour (app Cam\195\169ras). Il faut du courant." },
     ["LastSignal.RadioBridge"]    = { tbl = "bridges", label = "Installer le pont radio ici", name = "Pont radio", perk = 4,
-        tip = "Les talkies-walkies à 1,5 km pourront écrire sur le réseau. Il faut du courant." },
-    ["LastSignal.DataServer"]     = { tbl = "servers", label = "Installer le serveur de données ici", name = "Serveur", perk = 4,
-        tip = "Fait revivre le forum, Instants et le Troc après la coupure. Il faut du courant." },
+        tip = "Les talkies-walkies \195\160 1,5 km pourront \195\169crire sur le r\195\169seau. Il faut du courant." },
+    ["LastSignal.DataServer"]     = { tbl = "servers", label = "Installer le serveur de donn\195\169es ici", name = "Serveur", perk = 4,
+        tip = "Fait revivre le forum, Instants et le Troc apr\195\168s la coupure. Il faut du courant." },
     ["LastSignal.JammerStation"]  = { tbl = "jammers", label = "Installer le brouilleur fixe ici", name = "Brouilleur fixe", perk = 5,
         tip = "Coupe tout signal dans 150 m tant qu'il a du courant." },
 }
@@ -342,7 +342,7 @@ local function installMenu(item, player, context, inst)
             end)
         end)
     end)
-    local tip = "Électricité " .. inst.perk .. " et un tournevis. " .. inst.tip
+    local tip = "\195\137lectricit\195\169 " .. inst.perk .. " et un tournevis. " .. inst.tip
     if level(player) < inst.perk or not has(player, "Base.Screwdriver") or not sq then
         disable(opt, tip)
     else
@@ -366,7 +366,7 @@ local function relayKitMenu(item, player, context, kind)
     local label = kind == "satellite" and "Installer la parabole satellite ici" or "Monter l'antenne relais ici"
     local opt = context:addOption(label, item, function(it)
         if kind == "satellite" and hqBlocksSatellite() then
-            player:Say("La parabole ne trouve aucun satellite. Il faut d'abord remettre en marche le siège AmeriGlobe.")
+            player:Say("La parabole ne trouve aucun satellite. Il faut d'abord remettre en marche le si\195\168ge AmeriGlobe.")
             return
         end
         LastSignal.askText(player, "Nom :", kind == "satellite" and "Parabole" or "Antenne de " .. LastSignal.playerName(player), function(name)
@@ -382,13 +382,13 @@ local function relayKitMenu(item, player, context, kind)
         end)
     end)
     if level(player) < perk or not has(player, "Base.Screwdriver") then
-        disable(opt, "Électricité " .. perk .. " et un tournevis. Il faudra ensuite du courant (générateur).")
+        disable(opt, "\195\137lectricit\195\169 " .. perk .. " et un tournevis. Il faudra ensuite du courant (g\195\169n\195\169rateur).")
     else
         local t = ISToolTip:new()
         t:initialise()
         t.description = kind == "satellite"
-            and "Relie ton secteur à tous les autres (1 barre partout). Il faut du courant."
-            or "Grande antenne publique : environ 1,2 km de portée. Il faut du courant (générateur)."
+            and "Relie ton secteur \195\160 tous les autres (1 barre partout). Il faut du courant."
+            or "Grande antenne publique : environ 1,2 km de port\195\169e. Il faut du courant (g\195\169n\195\169rateur)."
         opt.toolTip = t
     end
 end
@@ -401,7 +401,7 @@ local function otherMenu(item, player, context)
     if ft == "LastSignal.Pager" then
         context:addOption("Allumer le bipeur", item, function(it) LastSignal.openGadget("pager", it, player) end)
     elseif ft == "LastSignal.SignalDetector" then
-        context:addOption("Allumer le détecteur de signal", item, function(it) LastSignal.openGadget("detector", it, player) end)
+        context:addOption("Allumer le d\195\169tecteur de signal", item, function(it) LastSignal.openGadget("detector", it, player) end)
     elseif ft == "LastSignal.PowerBank" then
         local c = powerBankCharge(item)
         local o = context:addOption("Batterie externe : " .. math.floor(c * 100) .. " %", nil, function() end)
@@ -410,18 +410,18 @@ local function otherMenu(item, player, context)
             LastSignal.doAction(player, 600, "Craft", function() pb:getModData().charge = 1 end)
         end)
         if not has(player, LastSignal.CHARGER_TYPE) or not LastSignal.hasPower(player:getCurrentSquare()) then
-            disable(opt, "Il faut un chargeur et de l'électricité.")
+            disable(opt, "Il faut un chargeur et de l'\195\169lectricit\195\169.")
         end
     elseif ft == "LastSignal.BusinessCard" or ft == "LastSignal.PostIt" then
         context:addOption("Lire", item, readCard, player)
     elseif ft == "LastSignal.AnsweringMachine" then
-        context:addOption("Écouter le répondeur", item, listenMachine, player)
-        context:addOption("Laisser un message sur le répondeur", item, function(it)
+        context:addOption("\195\137couter le r\195\169pondeur", item, listenMachine, player)
+        context:addOption("Laisser un message sur le r\195\169pondeur", item, function(it)
             LastSignal.askText(player, "Ton message :", "", function(text)
                 local d = it:getModData()
                 d.msgs = d.msgs or {}
                 table.insert(d.msgs, "Bip. " .. LastSignal.playerName(player) .. " : " .. text)
-                player:Say("Message enregistré.")
+                player:Say("Message enregistr\195\169.")
             end)
         end)
     elseif ft == "LastSignal.AntennaKit" then
@@ -449,7 +449,7 @@ local function onFillMenu(playerNum, context, items)
             elseif string.sub(ft, 1, 11) == "LastSignal." then
                 otherMenu(item, player, context)
             elseif isWalkie(item) then
-                context:addOption("Parler au réseau téléphonique (pont radio)", item, function()
+                context:addOption("Parler au r\195\169seau t\195\169l\195\169phonique (pont radio)", item, function()
                     LastSignal.askText(player, "Ton message :", "", function(text)
                         LastSignal.send(player, "radioSay", { text = text })
                     end)
@@ -495,10 +495,10 @@ local function onDamage(character, damageType, damage)
             if d.cracked then
                 d.broken = true
                 if LastSignal.window and LastSignal.window.phone == phone then LastSignal.window:close() end
-                LastSignal.notify(character, info.name .. " : l'écran est cassé !")
+                LastSignal.notify(character, info.name .. " : l'\195\169cran est cass\195\169 !")
             else
                 d.cracked = true
-                LastSignal.notify(character, info.name .. " : l'écran s'est fissuré.")
+                LastSignal.notify(character, info.name .. " : l'\195\169cran s'est fissur\195\169.")
             end
         end
     end
@@ -513,7 +513,7 @@ local function rainCheck()
         if not d.case and ZombRand(100) < 15 then
             d.wetUntil = LastSignal.hours() + 6
             if LastSignal.window and LastSignal.window.phone == phone then LastSignal.window:close() end
-            LastSignal.notify(player, LastSignal.getModel(phone).name .. " a pris l'eau ! (6 h pour sécher)")
+            LastSignal.notify(player, LastSignal.getModel(phone).name .. " a pris l'eau ! (6 h pour s\195\169cher)")
         end
     end
 end

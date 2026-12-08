@@ -4,10 +4,10 @@
 -- et on affiche un petit texte au-dessus de la tête du personnage.
 
 local function onGameStart()
-    print("[LastSignal] Le mod est bien chargé !")
+    print("[LastSignal] Le mod est bien charg\195\169 !")
     local player = getPlayer()
     if player then
-        player:Say("Last Signal est chargé.")
+        player:Say("Last Signal est charg\195\169.")
     end
 end
 

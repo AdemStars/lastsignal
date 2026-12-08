@@ -15,12 +15,12 @@ local Calls = LastSignal.Calls
 -- ---------- Numéros enregistrés ----------
 -- Les numéros cachés se trouvent sur des cartes de visite et des post-it (voir LastSignal_Story.lua).
 Calls.NUMBERS = {
-    ["555-0100"] = { label = "AmeriGlobe", text = "AmeriGlobe, bonjour. Tous nos conseillers sont occupés. En cas de panne de réseau, nos techniciens interviennent depuis le siège de Lower River Road. Merci de votre patience.", always = true },
-    ["911"]      = { label = "Urgences", text = "Vous êtes bien au 911. Toutes les lignes sont saturées. Restez chez vous, fermez vos portes. Ne vous approchez pas des personnes malades.", always = true },
-    ["555-0142"] = { label = "Linda", text = "Ici Linda. Si tu entends ça, on est partis vers le nord. J'ai laissé des conserves dans la cave, la clé est sous le pot de fleurs. Prends tout." },
-    ["555-0177"] = { label = "Garage Harlan", text = "Garage Harlan, Muldraugh. Nous sommes fermés jusqu'à nouvel ordre. Les pièces de rechange sont dans l'atelier derrière, servez-vous si c'est la fin du monde." },
-    ["555-0193"] = { label = "Bob (radio)", text = "Bob à l'appareil, enfin, mon répondeur. Fréquences encore actives au jour 3 : 91.2 et 103.5. Le relais de Riverside tient. Le siège d'AmeriGlobe a un générateur, il paraît." },
-    ["555-0118"] = { label = "Ray (AmeriGlobe)", text = "C'est Ray, technicien AmeriGlobe. Le générateur du siège tiendra deux jours. Après, plus rien. Les armoires des locaux techniques repartent avec un tournevis et un peu de ferraille. Si quelqu'un entend ça…" },
+    ["555-0100"] = { label = "AmeriGlobe", text = "AmeriGlobe, bonjour. Tous nos conseillers sont occup\195\169s. En cas de panne de r\195\169seau, nos techniciens interviennent depuis le si\195\168ge de Lower River Road. Merci de votre patience.", always = true },
+    ["911"]      = { label = "Urgences", text = "Vous \195\170tes bien au 911. Toutes les lignes sont satur\195\169es. Restez chez vous, fermez vos portes. Ne vous approchez pas des personnes malades.", always = true },
+    ["555-0142"] = { label = "Linda", text = "Ici Linda. Si tu entends \195\167a, on est partis vers le nord. J'ai laiss\195\169 des conserves dans la cave, la cl\195\169 est sous le pot de fleurs. Prends tout." },
+    ["555-0177"] = { label = "Garage Harlan", text = "Garage Harlan, Muldraugh. Nous sommes ferm\195\169s jusqu'\195\160 nouvel ordre. Les pi\195\168ces de rechange sont dans l'atelier derri\195\168re, servez-vous si c'est la fin du monde." },
+    ["555-0193"] = { label = "Bob (radio)", text = "Bob \195\160 l'appareil, enfin, mon r\195\169pondeur. Fr\195\169quences encore actives au jour 3 : 91.2 et 103.5. Le relais de Riverside tient. Le si\195\168ge d'AmeriGlobe a un g\195\169n\195\169rateur, il para\195\174t." },
+    ["555-0118"] = { label = "Ray (AmeriGlobe)", text = "C'est Ray, technicien AmeriGlobe. Le g\195\169n\195\169rateur du si\195\168ge tiendra deux jours. Apr\195\168s, plus rien. Les armoires des locaux techniques repartent avec un tournevis et un peu de ferraille. Si quelqu'un entend \195\167a..." },
 }
 
 -- Numéros que le joueur connaît (trouvés dans le monde, plus les numéros publics).
@@ -65,7 +65,7 @@ Calls.ring = ring
 function Calls.start(player, who)
     local rec = Calls.NUMBERS[who]
     if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
-        Calls.current = { who = who, state = "ended", start = now(), lines = { "Pas de réseau." } }
+        Calls.current = { who = who, state = "ended", start = now(), lines = { "Pas de r\195\169seau." } }
         return
     end
     if rec then
@@ -116,8 +116,8 @@ function Calls.receive(player, p)
     elseif c and c.who == p.from then
         if p.state == "answer" then c.state, c.start = "talk", now()
         elseif p.state == "text" then table.insert(c.lines, p.from .. " : " .. (p.text or ""))
-        elseif p.state == "hangup" then c.state = "ended" ; table.insert(c.lines, "Appel terminé.")
-        elseif p.state == "busy" then c.state = "ended" ; table.insert(c.lines, "Ligne occupée.")
+        elseif p.state == "hangup" then c.state = "ended" ; table.insert(c.lines, "Appel termin\195\169.")
+        elseif p.state == "busy" then c.state = "ended" ; table.insert(c.lines, "Ligne occup\195\169e.")
         end
     end
 end
@@ -137,7 +137,7 @@ local function advance(c)
             table.insert(c.lines, c.recorded)
         elseif not c.recorded and waited > 20000 then
             c.state = "ended"
-            table.insert(c.lines, "Pas de réponse.")
+            table.insert(c.lines, "Pas de r\195\169ponse.")
         end
     end
 end
@@ -152,7 +152,7 @@ function Calls.draw(win, st, pal)
         local X = st.sx
         local y = st.sy + 70
         win:text(c.who, X + st.sw / 2, y, pal.text, UIFont.Large, "center")
-        local status = ({ out = "Appel…", incoming = "Appel entrant", talk = "En cours " .. duration(c), ended = "Terminé" })[c.state]
+        local status = ({ out = "Appel...", incoming = "Appel entrant", talk = "En cours " .. duration(c), ended = "Termin\195\169" })[c.state]
         win:text(status, X + st.sw / 2, y + 34, pal.sub, UIFont.Medium, "center")
         y = y + 74
         for i = math.max(1, #c.lines - 8), #c.lines do
@@ -161,7 +161,7 @@ function Calls.draw(win, st, pal)
         end
         local by = U.bottom(st) - 100
         if c.state == "incoming" then
-            U.button(win, st, pal, by, "Décrocher", function(w2) Calls.answer(w2.player) end, nil, U.c(0.2, 0.7, 0.3))
+            U.button(win, st, pal, by, "D\195\169crocher", function(w2) Calls.answer(w2.player) end, nil, U.c(0.2, 0.7, 0.3))
             U.button(win, st, pal, by + 46, "Refuser", function(w2) Calls.hangup(w2.player) end, nil, U.RED)
         else
             if c.state == "talk" and not c.recorded then
@@ -173,8 +173,8 @@ function Calls.draw(win, st, pal)
         end
         return
     end
-    local y = U.header(win, st, pal, "Téléphone", "#", function(w2)
-        LastSignal.askText(w2.player, "Composer un numéro :", "555-", function(num) Calls.start(w2.player, num) end)
+    local y = U.header(win, st, pal, "T\195\169l\195\169phone", "#", function(w2)
+        LastSignal.askText(w2.player, "Composer un num\195\169ro :", "555-", function(num) Calls.start(w2.player, num) end)
     end)
     local rows = {}
     local nums = {}
@@ -189,7 +189,7 @@ function Calls.draw(win, st, pal)
         end
     end
     y = U.list(win, st, pal, y, rows)
-    U.note(win, st, pal, y + 6, "# : composer un numéro. Les numéros cachés se trouvent sur des cartes de visite et des post-it.", true)
+    U.note(win, st, pal, y + 6, "# : composer un num\195\169ro. Les num\195\169ros cach\195\169s se trouvent sur des cartes de visite et des post-it.", true)
 end
 
 -- Réponses du serveur en multijoueur.

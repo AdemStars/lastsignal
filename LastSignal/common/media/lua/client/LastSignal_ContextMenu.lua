@@ -40,8 +40,8 @@ end
 
 -- Charge d'une batterie de voiture (le nom de la fonction a changé avec la Build 42).
 local function carBatteryCharge(item)
-    return LastSignal.try(function() return item:getCurrentUsesFloat() end)
-        or LastSignal.try(function() return item:getUsedDelta() end) or 0
+    return LastSignal.call(item, "getCurrentUsesFloat")
+        or LastSignal.call(item, "getUsedDelta") or 0
 end
 
 local function setCarBatteryCharge(item, value)
@@ -136,7 +136,7 @@ local function dismantle(item, player)
             end
         end
         LastSignal.addXP(p, Perks.Electricity, 4 * n + 3 * got)
-        p:Say("Démonté : " .. n .. " ferraille(s)" .. (got > 0 and (" et " .. got .. " pièce(s)") or "") .. ".")
+        p:Say("D\195\169mont\195\169 : " .. n .. " ferraille(s)" .. (got > 0 and (" et " .. got .. " pi\195\168ce(s)") or "") .. ".")
     end)
 end
 
@@ -144,19 +144,19 @@ end
 local function phoneOptions(item, player, context)
     local playerNum = player:getPlayerNum()
     local percent = math.floor(LastSignal.getBattery(item) * 100)
-    context:addOption("Allumer le téléphone (" .. percent .. " %)", item, function(phone) LastSignal.openPhone(phone, player) end)
+    context:addOption("Allumer le t\195\169l\195\169phone (" .. percent .. " %)", item, function(phone) LastSignal.openPhone(phone, player) end)
 
     -- Recharge au chargeur (prend un peu de temps).
-    local opt = context:addOption("Recharger le téléphone", item, function(phone)
-        LastSignal.doAction(player, 400, "Craft", function() recharge(phone, 1) ; player:Say("Téléphone rechargé.") end)
+    local opt = context:addOption("Recharger le t\195\169l\195\169phone", item, function(phone)
+        LastSignal.doAction(player, 400, "Craft", function() recharge(phone, 1) ; player:Say("T\195\169l\195\169phone recharg\195\169.") end)
     end)
     if not player:getInventory():containsTypeRecurse(LastSignal.CHARGER_TYPE) or not LastSignal.hasPower(player:getCurrentSquare()) then
-        disable(opt, "Il faut un chargeur et de l'électricité.")
+        disable(opt, "Il faut un chargeur et de l'\195\169lectricit\195\169.")
     end
 
     -- Chargeur à manivelle : lent mais marche partout.
     if player:getInventory():containsTypeRecurse("LastSignal.CrankCharger") then
-        context:addOption("Recharger à la manivelle (+15 %)", item, function(phone)
+        context:addOption("Recharger \195\160 la manivelle (+15 %)", item, function(phone)
             LastSignal.doAction(player, 600, "Craft", function() recharge(phone, 0.15) end)
         end)
     end
@@ -183,12 +183,12 @@ local function phoneOptions(item, player, context)
 
     -- Options de test, visibles seulement en mode debug (-debug au lancement).
     if isDebugEnabled() then
-        local label = LastSignal.debugNetworkDown and "[Test] Rétablir le réseau" or "[Test] Couper le réseau"
+        local label = LastSignal.debugNetworkDown and "[Test] R\195\169tablir le r\195\169seau" or "[Test] Couper le r\195\169seau"
         context:addOption(label, nil, function() LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown end)
         context:addOption("[Test] Recevoir un SMS", nil, function()
-            LastSignal.SMS.add(player, "Marc", "Tu as du réseau ? Le relais de Pigtail Road tourne encore.", false)
+            LastSignal.SMS.add(player, "Marc", "Tu as du r\195\169seau ? Le relais de Pigtail Road tourne encore.", false)
         end)
-        context:addOption("[Test] Batterie à 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
+        context:addOption("[Test] Batterie \195\160 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
     end
 end
 
@@ -198,9 +198,9 @@ local function otherOptions(item, player, context)
     local sq = player:getCurrentSquare()
 
     if ft == "LastSignal.PrivateRelay" then
-        context:addOption("Installer le relais privé ici", item, function(relay)
-            LastSignal.askText(player, "Nom de ton réseau privé :", "Réseau de " .. LastSignal.playerName(player), function(name)
-                LastSignal.askText(player, "Mot de passe du réseau :", "", function(password)
+        context:addOption("Installer le relais priv\195\169 ici", item, function(relay)
+            LastSignal.askText(player, "Nom de ton r\195\169seau priv\195\169 :", "R\195\169seau de " .. LastSignal.playerName(player), function(name)
+                LastSignal.askText(player, "Mot de passe du r\195\169seau :", "", function(password)
                     LastSignal.send(player, "relayPrivate", { x = sq:getX(), y = sq:getY(), z = sq:getZ(),
                         name = name, password = password, powered = LastSignal.hasPower(sq) })
                     dropHere(player, relay)
@@ -209,23 +209,23 @@ local function otherOptions(item, player, context)
         end)
     elseif ft == "LastSignal.MotionSensor" then
         context:addOption("Installer le capteur ici", item, function(sensor)
-            LastSignal.askText(player, "Nom du capteur :", "Entrée", function(name)
+            LastSignal.askText(player, "Nom du capteur :", "Entr\195\169e", function(name)
                 LastSignal.send(player, "sensorAdd", { x = sq:getX(), y = sq:getY(), z = sq:getZ(), name = name })
                 dropHere(player, sensor)
             end)
         end)
     elseif ft == "LastSignal.Jammer" then
         local on = item:getModData().on
-        context:addOption(on and "Éteindre le brouilleur" or "Allumer le brouilleur", item, function(j)
+        context:addOption(on and "\195\137teindre le brouilleur" or "Allumer le brouilleur", item, function(j)
             local data = j:getModData()
             data.on = not data.on
             if not data.id then data.id = "brouilleur" .. ZombRand(1000000) end
             LastSignal.send(player, "jammer", { id = data.id, on = data.on, x = player:getX(), y = player:getY() })
-            player:Say(data.on and "Brouilleur allumé : plus aucun signal autour." or "Brouilleur éteint.")
+            player:Say(data.on and "Brouilleur allum\195\169 : plus aucun signal autour." or "Brouilleur \195\169teint.")
         end)
     elseif ft == "LastSignal.GPSTracker" then
         local vehicle = LastSignal.nearestVehicle(player, 4)
-        local opt = context:addOption("Cacher le traceur dans ce véhicule", item, function(tracker)
+        local opt = context:addOption("Cacher le traceur dans ce v\195\169hicule", item, function(tracker)
             local v = LastSignal.nearestVehicle(player, 4)
             if not v then return end
             LastSignal.askText(player, "Nom du traceur :", "Voiture", function(name)
@@ -233,22 +233,23 @@ local function otherOptions(item, player, context)
                 player:getInventory():Remove(tracker)
             end)
         end)
-        if not vehicle then disable(opt, "Approche-toi d'un véhicule.") end
+        if not vehicle then disable(opt, "Approche-toi d'un v\195\169hicule.") end
     elseif ft == "LastSignal.FlipperZero" then
         context:addOption("Allumer le Flipper Zero", item, function(f) LastSignal.openGadget("flipper", f, player) end)
     end
 
     if PARTS[ft] then
-        context:addOption("Démonter (ferraille + Électricité)", item, dismantle, player)
+        context:addOption("D\195\169monter (ferraille + \195\137lectricit\195\169)", item, dismantle, player)
     end
 end
 
 -- Véhicule le plus proche du joueur (ou nil).
 function LastSignal.nearestVehicle(player, maxDist)
+    -- Dans une voiture : c'est elle.
+    local inside = LastSignal.call(player, "getVehicle")
+    if inside then return inside end
     local best, bestD = nil, maxDist
-    local vehicles = getCell():getVehicles()
-    for i = 0, vehicles:size() - 1 do
-        local v = vehicles:get(i)
+    for _, v in ipairs(LastSignal.loadedVehicles()) do
         local d = LastSignal.distance(player:getX(), player:getY(), v:getX(), v:getY())
         if d <= bestD then best, bestD = v, d end
     end
@@ -257,7 +258,7 @@ end
 
 -- Identifiant stable d'un véhicule (garde le même numéro après une sauvegarde).
 function LastSignal.vehicleKey(v)
-    return LastSignal.try(function() return v:getSqlId() end) or v:getId()
+    return LastSignal.call(v, "getSqlId") or v:getId()
 end
 
 local function onFillMenu(playerNum, context, items)
@@ -270,7 +271,7 @@ local function onFillMenu(playerNum, context, items)
             if LastSignal.getModel(item) then
                 phoneOptions(item, player, context)
                 if PARTS[item:getFullType()] then
-                    context:addOption("Démonter (ferraille + Électricité)", item, dismantle, player)
+                    context:addOption("D\195\169monter (ferraille + \195\137lectricit\195\169)", item, dismantle, player)
                 end
                 return
             elseif string.sub(item:getFullType(), 1, 11) == "LastSignal." then

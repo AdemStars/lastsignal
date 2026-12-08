@@ -153,7 +153,7 @@ end
 -- Couverture réseau à la position (x, y) pour le joueur "name".
 -- Renvoie : nombre de barres (0 à 4), nom du réseau, relais utilisé (ou nil).
 function W.coverage(x, y, name)
-    if W.jammed(x, y) then return 0, "Brouillé", nil end
+    if W.jammed(x, y) then return 0, "Brouill\195\169", nil end
     if W.ameriGlobeUp() then
         return 2 + (getGameTime():getHour() % 3), "AmeriGlobe", nil
     end
