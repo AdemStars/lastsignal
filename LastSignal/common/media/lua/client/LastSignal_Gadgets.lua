@@ -209,7 +209,7 @@ function F.nets(g)
     local items = {}
     local px, py = g.player:getX(), g.player:getY()
     for _, r in pairs(W.data().relays) do
-        if r.kind == "private" and W.relayActive(r) and LastSignal.distance(px, py, r.x, r.y) <= (r.radius or 400) then
+        if W.relayLocked(r) and W.relayActive(r) and LastSignal.distance(px, py, r.x, r.y) <= W.relayRadius(r) then
             table.insert(items, { label = r.name .. " (" .. LastSignal.distanceText(LastSignal.distance(px, py, r.x, r.y)) .. ")",
                 fn = function(x) x:go("net", r.id) end })
         end

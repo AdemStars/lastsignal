@@ -129,7 +129,7 @@ function H.sms(player, args)
         S.sendSms(target, payload)
     end
     -- Les messages qui passent par un réseau privé laissent une trace (piratage niveau 3).
-    if relay and relay.kind == "private" then
+    if relay and W.relayLocked(relay) then
         relay.log = relay.log or {}
         table.insert(relay.log, { from = from, to = args.to, text = args.text, h = LastSignal.hours() })
         trim(relay.log, 15)

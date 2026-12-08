@@ -34,6 +34,10 @@ function K.start(win, opts)
         entry.borderColor = c(0, 0, 0, 0)
         -- Entrée au clavier = valider.
         entry.onCommandEntered = function() K.finish(win, true) end
+        -- Échap = annuler.
+        entry.onOtherKey = function(_, key)
+            if Keyboard and key == Keyboard.KEY_ESCAPE then K.finish(win, false) end
+        end
         win:addChild(entry)
         win.kbEntry = entry
     end
@@ -438,7 +442,10 @@ function K.draw(win)
     if e and LastSignal.call(e, "isFocused") == false and LastSignal.call(win, "isMouseOver") == true then
         e:focus()
     end
-    if win.model == "nokia" then
+    -- Une fenêtre peut dessiner sa propre invite (panneau du relais).
+    if win.drawAsk then
+        win:drawAsk()
+    elseif win.model == "nokia" then
         K.drawNokia(win)
     elseif win.model then
         local st = LastSignal.UI[win.model]

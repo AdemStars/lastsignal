@@ -70,9 +70,9 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
     local any = false
     for _, n in ipairs(list) do
         local r = n.r
-        if W.relayActive(r) and n.d <= (r.radius or 400) and y < U.bottom(st) - 40 then
+        if W.relayActive(r) and n.d <= W.relayRadius(r) and y < U.bottom(st) - 40 then
             any = true
-            if r.kind == "private" then
+            if W.relayLocked(r) then
                 local member = W.canUse(r, name)
                 y = U.row(win, st, pal, y, r.name .. " (priv\195\169)", member and "Connect\195\169" or "Touche pour entrer le mot de passe",
                     LastSignal.distanceText(n.d), function(w2, relay)
@@ -135,12 +135,11 @@ APPS.antennas = { label = "Mes antennes", draw = function(win, st, pal)
         local r = n.r
         local sub = LastSignal.relayStatus(r) .. " \194\183 " .. whereText(player, r, n.d)
         local fn, title = nil, r.name
-        if r.kind == "private" and r.owner == name then
-            title = r.name .. " (\195\160 toi)"
+        -- Les relais que l'on gère s'ouvrent à distance dans le panneau du relais.
+        if W.canManage(r, name) then
+            title = r.name .. (r.owner == name and " (\195\160 toi)" or " (admin)")
             fn = function(w2, relay)
-                w2:askText("\195\137cris SUPPRIMER pour retirer \194\171 " .. relay.name .. " \194\187 :", "", function(t)
-                    if t == "SUPPRIMER" then LastSignal.send(w2.player, "relayRemove", { id = relay.id }) end
-                end)
+                if LastSignal.openRelayPanel then LastSignal.openRelayPanel(relay.id, w2.player) end
             end
         end
         table.insert(rows, { title = title, sub = sub, fn = fn, arg = r })

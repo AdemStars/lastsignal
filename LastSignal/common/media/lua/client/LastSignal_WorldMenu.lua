@@ -38,6 +38,7 @@ end
 
 -- ---------- Relais ----------
 local function relayStatus(r)
+    if r.off then return "\195\169teint" end
     if (r.disabledUntil or 0) > LastSignal.hours() then return "coup\195\169 (piratage)" end
     if W.ameriGlobeUp() and r.kind ~= "private" then return "en service (r\195\169seau d'origine)" end
     if not r.repaired and r.kind ~= "private" then return "en panne" end
@@ -65,33 +66,28 @@ local function repairRelay(player, r)
         if sq then LastSignal.send(p, "relayPower", { id = r.id, powered = LastSignal.hasPower(sq) }) end
     end)
 end
+LastSignal.repairRelay = repairRelay
 
-local function addRelayMenu(context, player, r)
-    local sub = ISContextMenu:getNew(context)
-    context:addSubMenu(context:addOption("Relais : " .. r.name), sub)
-    local opt = sub:addOption("\195\137tat : " .. relayStatus(r), nil, function() end)
-    opt.notAvailable = true
-
-    if r.kind ~= "private" and not r.repaired then
-        local o = sub:addOption("R\195\169parer le relais", player, repairRelay, r)
-        local inv = player:getInventory()
-        local ok = inv:containsTypeRecurse("Base.Screwdriver")
-            and inv:getCountTypeRecurse("Base.ElectronicsScrap") >= 2
-            and LastSignal.perkLevel(player, Perks.Electricity) >= 2
-        if not ok then
-            o.notAvailable = true
-            local tip = ISToolTip:new()
-            tip:initialise()
-            tip.description = "Il faut : \195\137lectricit\195\169 niveau 2, un tournevis et 2 ferrailles \195\169lectroniques."
-            o.toolTip = tip
-        end
+-- Ce qu'il faut pour réparer un relais (nil = tout est là).
+function LastSignal.repairMissing(player)
+    local inv = player:getInventory()
+    if inv:containsTypeRecurse("Base.Screwdriver")
+        and inv:getCountTypeRecurse("Base.ElectronicsScrap") >= 2
+        and LastSignal.perkLevel(player, Perks.Electricity) >= 2 then
+        return nil
     end
-    sub:addOption("V\195\169rifier le courant", nil, function()
-        local sq = getCell():getGridSquare(r.x, r.y, r.z)
-        local powered = sq and LastSignal.hasPower(sq) or false
-        LastSignal.send(player, "relayPower", { id = r.id, powered = powered })
-        player:Say(powered and "Le relais est aliment\195\169." or "Pas de courant : il faut un g\195\169n\195\169rateur \195\160 c\195\180t\195\169.")
+    return "Il faut : \195\137lectricit\195\169 niveau 2, un tournevis et 2 ferrailles \195\169lectroniques."
+end
+
+-- Clic droit près d'un relais : tout se gère dans le panneau du relais (LastSignal_RelayPanel.lua).
+local function addRelayMenu(context, player, r)
+    local opt = context:addOption("Panneau du relais : " .. r.name, r, function(relay)
+        if LastSignal.openRelayPanel then LastSignal.openRelayPanel(relay.id, player) end
     end)
+    local tip = ISToolTip:new()
+    tip:initialise()
+    tip.description = "\195\137tat : " .. relayStatus(r) .. ". Allumer, r\195\169gler, verrouiller, r\195\169parer."
+    opt.toolTip = tip
 end
 
 -- ---------- Menu du clic droit sur le monde ----------

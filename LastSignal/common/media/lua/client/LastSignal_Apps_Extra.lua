@@ -196,7 +196,7 @@ APPS.coverage = { label = "Couverture", draw = function(win, st, pal)
     local legend = 0
     for _, r in pairs(W.data().relays) do
         local active = W.relayActive(r) and W.canUse(r, name)
-        local radius = math.min(r.radius or 400, range)
+        local radius = math.min(W.relayRadius(r), range)
         local cx, cy = (r.x - px) * scale + size / 2, (r.y - py) * scale + size / 2
         if r.kind ~= "satellite" and cx > -radius * scale and cx < size + radius * scale and cy > -radius * scale and cy < size + radius * scale then
             -- Disque approché par des bandes horizontales.

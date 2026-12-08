@@ -419,10 +419,11 @@ end
 function LS_Computer:drawConsole()
     self:window("Console r\195\169seau AmeriGlobe")
     self:rect(CX, 56, CW, CH, BLACK)
-    local list = {}
+    local list, ids = {}, {}
     for _, n in ipairs(LastSignal.relaysByDistance and LastSignal.relaysByDistance(self.player) or {}) do
         local r = n.r
         table.insert(list, string.format("%-34s %-24s %s", r.name, LastSignal.relayStatus(r), LastSignal.distanceText(n.d)))
+        table.insert(ids, r.id)
     end
     if #list == 0 then list = { "Aucun relais enregistr\195\169." } end
     local GREEN = c(0.3, 1, 0.3)
@@ -433,17 +434,21 @@ function LS_Computer:drawConsole()
     for i = self.scroll + 1, #list do
         if y > maxY then break end
         self:text(list[i], CX + 8, y, GREEN, UIFont.Code or UIFont.Small)
+        -- Un clic sur un relais que l'on gère ouvre son panneau (à distance).
+        if ids[i] and LastSignal.openRelayPanel then
+            self:zone(CX, y, CW, 18, function(win, id) LastSignal.openRelayPanel(id, win.player) end, ids[i])
+        end
         y = y + 18
     end
     -- Mes réseaux privés : pare-feu et journal des intrusions.
     y = CY + CH - 110
     self:rect(CX, y - 4, CW, 1, GREEN)
-    self:text("MES R\195\137SEAUX : PARE-FEU (rend le piratage plus difficile) ET JOURNAL", CX + 8, y, GREEN, UIFont.Small)
+    self:text("MES R\195\137SEAUX (clic sur un relais ci-dessus : son panneau)", CX + 8, y, GREEN, UIFont.Small)
     y = y + 20
     local me = LastSignal.playerName(self.player)
     local mine = 0
     for _, r in pairs(W.data().relays) do
-        if r.owner == me and y < CY + CH - 18 then
+        if W.canManage(r, me) and y < CY + CH - 18 then
             mine = mine + 1
             local last = r.intrusions and r.intrusions[#r.intrusions]
             local info = last and ("derni\195\168re alerte : " .. last.action .. " il y a " .. math.floor(LastSignal.hours() - last.h) .. " h") or "aucune intrusion"

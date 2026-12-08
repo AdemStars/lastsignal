@@ -98,8 +98,29 @@ function W.ameriGlobeUp()
     return false
 end
 
+-- Puissance d'émission réglée dans le panneau du relais : 1 = faible, 2 = normale, 3 = forte.
+W.POWER = { 0.5, 1, 1.3 }
+
+-- Portée réelle d'un relais (en cases), selon sa sorte et sa puissance d'émission.
+function W.relayRadius(r)
+    local base = r.radius or W.RADIUS[r.kind] or 400
+    if base >= 99999 then return base end
+    return base * (W.POWER[r.power or 2] or 1)
+end
+
+-- Un relais est-il réservé à ses membres ? (réseau privé, ou relais verrouillé par mot de passe)
+function W.relayLocked(r)
+    return r.kind == "private" or r.locked == true
+end
+
+-- Un joueur gère-t-il ce relais ? (responsable ou administrateur)
+function W.canManage(r, name)
+    return r.owner ~= nil and (r.owner == name or (r.admins ~= nil and r.admins[name] == true))
+end
+
 -- Un relais fonctionne-t-il en ce moment ?
 function W.relayActive(r)
+    if r.off then return false end
     if (r.disabledUntil or 0) > LastSignal.hours() then return false end
     if r.kind == "private" then return r.powered == true end
     return r.repaired == true and r.powered == true
@@ -107,8 +128,9 @@ end
 
 -- Le joueur "name" a-t-il accès à ce relais ? (les réseaux privés ont un mot de passe)
 function W.canUse(r, name)
-    if r.kind ~= "private" then return true end
-    return r.members and r.members[name] == true
+    if not W.relayLocked(r) then return true end
+    if r.owner == name then return true end
+    return r.members ~= nil and r.members[name] == true
 end
 
 -- Un brouilleur allumé près de (x, y) ? Portable : 40 cases. Fixe (sur courant) : 150 cases.
@@ -143,7 +165,7 @@ end
 function W.landlineUp(x, y)
     if W.ameriGlobeUp() then return true end
     for _, r in pairs(W.data().relays) do
-        if r.kind == "exchange" and W.relayActive(r) and LastSignal.distance(x, y, r.x, r.y) <= (r.radius or 600) then
+        if r.kind == "exchange" and W.relayActive(r) and LastSignal.distance(x, y, r.x, r.y) <= W.relayRadius(r) then
             return true
         end
     end
@@ -161,7 +183,7 @@ function W.coverage(x, y, name)
     for _, r in pairs(W.data().relays) do
         if r.kind ~= "exchange" and r.kind ~= "broadcast" and W.relayActive(r) and W.canUse(r, name) then
             local d = LastSignal.distance(x, y, r.x, r.y)
-            local radius = r.radius or W.RADIUS[r.kind] or 400
+            local radius = W.relayRadius(r)
             if d <= radius then
                 local bars = math.max(1, math.min(4, math.ceil(4 * (1 - d / radius) + 0.5)))
                 if r.kind == "hq" then bars = 3 end
@@ -169,7 +191,7 @@ function W.coverage(x, y, name)
                 if bars > bestBars then
                     bestBars = bars
                     bestRelay = r
-                    if r.kind == "private" or r.kind == "antenna" then bestNet = r.name
+                    if W.relayLocked(r) or r.kind == "antenna" then bestNet = r.name
                     elseif r.kind == "satellite" then bestNet = "Satellite"
                     else bestNet = "AmeriGlobe" end
                 end

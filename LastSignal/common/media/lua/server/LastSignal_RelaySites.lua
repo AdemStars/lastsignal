@@ -123,6 +123,12 @@ function S.H.vanRelay(player, args)
         r.x, r.y, r.z = args.x, args.y, args.z or 0
         r.radius = W.RADIUS.mobile
         r.repaired, r.powered = true, true
+        -- Celui qui déploie l'antenne d'un camion sans responsable en devient responsable.
+        if not r.owner then
+            r.owner = LastSignal.playerName(player)
+            r.members = r.members or {}
+            r.members[r.owner] = true
+        end
     elseif relays[args.id] then
         relays[args.id].powered = false
     end

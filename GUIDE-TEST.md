@@ -48,6 +48,8 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 9 | iPhone : icône Messages avec un SMS non lu | Pastille rouge ronde |
 | 9 | Nouvelle partie (ou partie existante) | Tous les locaux techniques, salles de contrôle et stations de radio de la carte deviennent des relais (en panne au départ). En mode debug, la liste des pièces trouvées est écrite dans `Zomboid\Lua\LastSignal_pieces.txt` |
 | 9 | Clic droit sur un camion de télévision (van avec parabole) | « Déployer l'antenne (relais mobile) » : réseau à 1,2 km tant que le moteur tourne ou que la batterie tient. Le relais s'arrête si le camion bouge |
+| 9 | Clic droit près d'un relais > « Panneau du relais » | Baie télécom avec voyants (courant, signal, alarme, accès privé), interrupteur Marche/Arrêt et 5 touches : État, Réglages (puissance faible / normale / forte, renommer), Accès (mot de passe, membres, admin, pare-feu), Journal, Entretien (réparer, vérifier le courant, démonter). Celui qui répare un relais en devient responsable |
+| 9 | App Mes antennes (iPhone, Pixel) ; console de l'ordinateur | Toucher un relais que tu gères ouvre son panneau à distance (il faut du réseau) |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
