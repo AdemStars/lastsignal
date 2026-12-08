@@ -86,6 +86,33 @@ function Nokia.softRight(win)
     softRight(win)
 end
 
+-- ---------- Journal des appels ----------
+-- Comme le "Journal" des vrais Nokia : manqués, reçus, composés. Choisir = rappeler.
+-- Signes devant le nom : ! manqué, < reçu, > composé, x refusé.
+local SHORT = { out = "> ", ["in"] = "< ", missed = "! ", declined = "x " }
+
+Nokia.apps.n_log = {
+    draw = function(win)
+        Calls.seen(win.player)
+        local items = {}
+        for i, e in ipairs(Calls.history(win.player)) do
+            local name = Calls.label(win.player, e.num)
+            local rec = Calls.NUMBERS[e.num]
+            if rec and name == e.num then name = rec.label end
+            items[i] = (SHORT[e.dir] or "") .. name .. " " .. Calls.whenText(e)
+        end
+        list(win, "JOURNAL", items, "Aucun appel")
+        softLabels(win, #items > 0 and "Appeler" or nil, "Retour")
+    end,
+    left = function(win)
+        local e = Calls.history(win.player)[win.sel]
+        if e then
+            Calls.start(win.player, e.num)
+            win:open("n_call")
+        end
+    end,
+}
+
 -- ---------- Livres audio ----------
 local function books(win)
     local t = {}

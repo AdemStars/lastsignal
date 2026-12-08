@@ -184,11 +184,27 @@ local function phoneOptions(item, player, context)
     -- Options de test, visibles seulement en mode debug (-debug au lancement).
     if isDebugEnabled() then
         local label = LastSignal.debugNetworkDown and "[Test] R\195\169tablir le r\195\169seau" or "[Test] Couper le r\195\169seau"
-        context:addOption(label, nil, function() LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown end)
+        context:addOption(label, nil, function()
+            LastSignal.debugNetworkDown = not LastSignal.debugNetworkDown
+            local bars = LastSignal.signalBars(player)
+            LastSignal.notify(player, (LastSignal.debugNetworkDown and "[Test] R\195\169seau AmeriGlobe coup\195\169" or "[Test] R\195\169seau AmeriGlobe r\195\169tabli")
+                .. " : " .. bars .. " barre(s) ici")
+        end)
         context:addOption("[Test] Recevoir un SMS", nil, function()
             LastSignal.SMS.add(player, "Marc", "Tu as du r\195\169seau ? Le relais de Pigtail Road tourne encore.", false)
+            LastSignal.notify(player, "[Test] SMS re\195\167u de Marc")
         end)
-        context:addOption("[Test] Batterie \195\160 100 %", item, function(phone) LastSignal.setBattery(phone, 1.0) end)
+        context:addOption("[Test] Appel manqu\195\169", nil, function()
+            local C = LastSignal.Calls
+            if not C then return end
+            C.receive(player, { state = "ring", from = "555-0142" })
+            C.receive(player, { state = "hangup", from = "555-0142" })
+            C.current = nil
+        end)
+        context:addOption("[Test] Batterie \195\160 100 %", item, function(phone)
+            LastSignal.setBattery(phone, 1.0)
+            LastSignal.notify(player, "[Test] Batterie \195\160 100 %")
+        end)
     end
 end
 

@@ -151,17 +151,17 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             if name then
                 sub:addOption("Sprite : " .. name .. " (en faire un relais)", obj, function()
                     print("[LastSignal] Sprite relais : " .. name)
-                    LastSignal.send(player, "relayRegister", { x = square:getX(), y = square:getY(), z = square:getZ(),
+                    LastSignal.send(player, "relayRegister", { test = true, x = square:getX(), y = square:getY(), z = square:getZ(),
                         name = "Local technique (" .. square:getX() .. ", " .. square:getY() .. ")", kind = "minor", sprite = name })
                 end)
             end
         end
         sub:addOption("Cr\195\169er ici le si\195\168ge AmeriGlobe", nil, function()
-            LastSignal.send(player, "relayRegister", { x = square:getX(), y = square:getY(), z = square:getZ(),
+            LastSignal.send(player, "relayRegister", { test = true, x = square:getX(), y = square:getY(), z = square:getZ(),
                 name = "Si\195\168ge AmeriGlobe", kind = "hq" })
         end)
         sub:addOption("Cr\195\169er ici un grand relais", nil, function()
-            LastSignal.send(player, "relayRegister", { x = square:getX(), y = square:getY(), z = square:getZ(),
+            LastSignal.send(player, "relayRegister", { test = true, x = square:getX(), y = square:getY(), z = square:getZ(),
                 name = "Relais (" .. square:getX() .. ", " .. square:getY() .. ")", kind = "major" })
         end)
         sub:addOption("Ouvrir Bastion OS ici", nil, function()

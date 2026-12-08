@@ -205,8 +205,15 @@ end
 function H.relayRegister(player, args)
     -- On retient le sprite même si un relais existe déjà tout près.
     if args.sprite then W.data().sprites[args.sprite] = true end
-    local near = W.relayNear(args.x, args.y, 25)
+    local near, d = W.relayNear(args.x, args.y, args.test and 3 or 25)
     if near then
+        -- Menu [Test] : on change la sorte du relais déjà là (ex. local technique -> siège AmeriGlobe).
+        if args.test and args.kind and near.kind ~= args.kind then
+            near.kind, near.name, near.radius = args.kind, args.name or near.name, W.RADIUS[args.kind]
+            notify(player, "[Test] " .. near.name .. " : relais modifi\195\169 (" .. near.x .. ", " .. near.y .. ")")
+        elseif args.test then
+            notify(player, "[Test] D\195\169j\195\160 un relais ici : " .. tostring(near.name) .. " \195\160 " .. math.floor(d) .. " m")
+        end
         save()
         return
     end
@@ -214,6 +221,7 @@ function H.relayRegister(player, args)
     W.data().relays[id] = { id = id, x = args.x, y = args.y, z = args.z or 0,
         name = args.name or "Local technique", kind = args.kind or "minor",
         radius = W.RADIUS[args.kind or "minor"], repaired = false, powered = false, members = {}, log = {} }
+    if args.test then notify(player, "[Test] Relais cr\195\169\195\169 : " .. W.data().relays[id].name .. " (" .. args.x .. ", " .. args.y .. ")") end
     save()
 end
 

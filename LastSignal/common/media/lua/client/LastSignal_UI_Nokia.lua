@@ -24,6 +24,7 @@ local MENU = {
     { label = "Lampe",    app = "lamp" },
     { label = "Signal",   app = "signal" },
     { label = "Appeler",  app = "n_call" },
+    { label = "Journal",  app = "n_log" },
     { label = "Serpent",  app = "snake" },
     { label = "Livres audio", app = "n_books" },
     { label = "Minuteur", app = "n_timer" },
@@ -97,6 +98,8 @@ local function drawHome(win)
     win:text(LastSignal.clockText(), SX + SW / 2, SY + 40, INK, UIFont.Large, "center")
     local unread = LastSignal.SMS.unreadCount(win.player)
     if unread > 0 then line(win, unread .. " message(s)", 4, "center") end
+    local missed = LastSignal.Calls and LastSignal.Calls.missedCount and LastSignal.Calls.missedCount(win.player) or 0
+    if missed > 0 then line(win, missed .. " appel(s) manqu\195\169(s)", unread > 0 and 3 or 4, "center") end
     softLabels(win, "Menu", "Noms")
 end
 

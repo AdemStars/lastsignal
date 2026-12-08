@@ -59,11 +59,26 @@ local LOOT = {
     { "ArmyStorageElectronics", { "LastSignal.SatelliteDish", 1.5, "LastSignal.RadioBridge", 2, "LastSignal.JammerStation", 1,
                                "LastSignal.SignalDetector", 2, "LastSignal.AntennaKit", 1, "LastSignal.SolarCharger", 2 } },
     { "PoliceStorageGuns",   { "LastSignal.SignalDetector", 1, "LastSignal.Pager", 2 } },
+    -- Lot 10 : boîtier connecté des voitures, montre connectée
+    { "ElectronicStoreMisc", { "LastSignal.CarBox", 3, "LastSignal.SmartWatch_Left", 3 } },
+    { "CrateElectronics",    { "LastSignal.CarBox", 2, "LastSignal.SmartWatch_Left", 1.5 } },
+    { "GarageTools",         { "LastSignal.CarBox", 1 } },
+    { "BedroomDresser",      { "LastSignal.SmartWatch_Left", 0.4 } },
+    { "BedroomSideTable",    { "LastSignal.SmartWatch_Left", 0.4 } },
 }
+
+-- Dans les poches des zombies : téléphones, bipeurs, écouteurs, numéros griffonnés.
+local ZOMBIE = { "LastSignal.Nokia2110", 1.2, "LastSignal.IPhone", 0.7, "LastSignal.PixelPhone", 0.7,
+    "LastSignal.Earphones", 0.6, "LastSignal.Pager", 0.6, "LastSignal.BusinessCard", 0.8, "LastSignal.PostIt", 0.6,
+    "LastSignal.PhoneCharger", 0.2, "LastSignal.PowerBank", 0.2, "LastSignal.SmartWatch_Left", 0.3 }
+
+-- Boîtes à gants : chargeurs, téléphone oublié, traceur GPS.
+local GLOVEBOX = { "LastSignal.PhoneCharger", 3, "LastSignal.Nokia2110", 1, "LastSignal.IPhone", 0.6, "LastSignal.PixelPhone", 0.6,
+    "LastSignal.Earphones", 1, "LastSignal.GPSTracker", 0.3, "LastSignal.BusinessCard", 1, "LastSignal.CarBox", 0.3 }
 
 -- Objets impossibles en 1993 (retirés si l'option "Époque stricte" est cochée).
 local MODERN = { ["LastSignal.IPhone"] = true, ["LastSignal.PixelPhone"] = true, ["LastSignal.FlipperZero"] = true,
-    ["LastSignal.PowerBank"] = true }
+    ["LastSignal.PowerBank"] = true, ["LastSignal.SmartWatch_Left"] = true }
 
 local function addLoot()
     local vars = SandboxVars and SandboxVars.LastSignal
@@ -88,6 +103,25 @@ local function addLoot()
             end
             table.insert(found, row[1])
         end
+    end
+    -- Sur les zombies (poches) et dans les boîtes à gants des voitures.
+    local function addTo(tbl, name, entries)
+        if not (tbl and tbl.items) then return end
+        for i = 1, #entries, 2 do
+            if not (strict and MODERN[entries[i]]) then
+                table.insert(tbl.items, entries[i])
+                table.insert(tbl.items, entries[i + 1] * mult)
+            end
+        end
+        table.insert(found, name)
+    end
+    local all = SuburbsDistributions and SuburbsDistributions.all
+    if all then
+        addTo(all.inventorymale, "zombies (hommes)", ZOMBIE)
+        addTo(all.inventoryfemale, "zombies (femmes)", ZOMBIE)
+    end
+    if VehicleDistributions then
+        addTo(VehicleDistributions.GloveBox, "bo\195\174tes \195\160 gants", GLOVEBOX)
     end
     print("[LastSignal] Butin ajout\195\169 dans : " .. table.concat(found, ", ") .. (strict and " (\195\169poque stricte 1993)" or ""))
 end

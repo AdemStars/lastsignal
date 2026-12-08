@@ -274,9 +274,11 @@ local function iconWithLabel(win, st, id, x, y, labelCol)
             win:text(label, x + s / 2, y + s + 4, labelCol, UIFont.Small, "center")
         end
     end
-    -- Petit badge rouge : messages non lus.
-    if id == "messages" then
-        local n = LastSignal.SMS.unreadCount(win.player)
+    -- Petit badge rouge : messages non lus, appels manqués.
+    local n = 0
+    if id == "messages" then n = LastSignal.SMS.unreadCount(win.player)
+    elseif id == "phone" and LastSignal.Calls and LastSignal.Calls.missedCount then n = LastSignal.Calls.missedCount(win.player) end
+    do
         if n > 0 then
             -- Pastille ronde (une "pilule" quand il y a 2 chiffres ou plus).
             local label = n > 99 and "99+" or tostring(n)

@@ -3,7 +3,7 @@
 -- On supprimera ce fichier avant la publication : tout se trouve aussi dans le monde.
 require "LastSignal_Config"
 
-local KIT_VERSION = 4 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
+local KIT_VERSION = 5 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
 
 local KIT = {
     "LastSignal.Nokia2110", "LastSignal.IPhone", "LastSignal.PixelPhone",
@@ -19,6 +19,8 @@ local KIT = {
     "LastSignal.RadioBridge", "LastSignal.DataServer", "LastSignal.JammerStation", "LastSignal.AntennaKit",
     "LastSignal.SatelliteDish", "LastSignal.AnsweringMachine", "LastSignal.BusinessCard", "LastSignal.PostIt",
     "LastSignal.SmartPlug", "Base.WalkieTalkie2",
+    -- Lot 10
+    "LastSignal.CarBox", "LastSignal.SmartWatch_Left",
 }
 
 local function giveTestKit()

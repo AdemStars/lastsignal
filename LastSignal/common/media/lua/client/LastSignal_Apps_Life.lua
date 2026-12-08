@@ -2,6 +2,7 @@
 --   Jeux (Serpent), Maison (capteurs + lumières), Clés (voiture), Notes, Santé, Troc.
 require "LastSignal_UI_Smartphone"
 require "LastSignal_World"
+require "LastSignal_CarBox"
 
 local APPS = LastSignal.SmartApps
 local U = LastSignal.SmartUI
@@ -227,24 +228,9 @@ local function carKeys(player)
     return found
 end
 
-local function vehicleFor(player, keyId)
-    local v = LastSignal.nearestVehicle(player, 6)
-    if v and v:getKeyId() == keyId then return v end
-    return nil
-end
-
+-- Ouvrir / fermer : c'est le serveur qui verrouille les portes (marche aussi en multijoueur).
 local function setLocks(player, v, lock)
-    for i = 0, v:getPartCount() - 1 do
-        local part = v:getPartByIndex(i)
-        local door = part and part:getDoor()
-        if door then
-            if isClient() then
-                sendClientCommand(player, "vehicle", "setDoorLocked", { vehicle = v:getId(), part = part:getId(), locked = lock })
-            else
-                door:setLocked(lock)
-            end
-        end
-    end
+    LastSignal.send(player, "carLock", { vehicle = v:getId(), lock = lock })
 end
 Keys.setLocks = setLocks
 
@@ -257,8 +243,38 @@ function Keys.revoke(player, keyId)
     end
 end
 
+-- Action d'un bouton de la carte "clé".
+local function keyAction(w2, a)
+    local p, k = w2.player, a.key
+    local B = LastSignal.CarBox
+    local car = B.vehicleFor(p, k.id)
+    if a.act == "find" then
+        local pos = car and { x = car:getX(), y = car:getY() } or B.lastPosition(p, k.id)
+        if not pos then w2:toast("Position inconnue") return end
+        if LastSignal.Route then
+            LastSignal.Route.setNav(p, { name = k.name, x = pos.x, y = pos.y })
+            w2:toast("Itin\195\169raire vers la voiture dans Route")
+        end
+        return
+    end
+    if not car then w2:toast("Voiture hors de port\195\169e (" .. B.REMOTE .. " m)") return end
+    if not B.has(car) then w2:toast("Pas de bo\195\174tier connect\195\169 dans cette voiture") return end
+    if a.act == "start" then
+        if LastSignal.call(p, "getVehicle") ~= car or not car:isDriver(p) then
+            w2:toast("Assieds-toi au volant pour d\195\169marrer")
+            return
+        end
+        LastSignal.send(p, "carStart", { vehicle = car:getId(), stop = car:isEngineRunning() })
+    else
+        setLocks(p, car, a.act == "lock")
+        w2:toast(a.act == "lock" and "Voiture ferm\195\169e" or "Voiture ouverte")
+        getSoundManager():playUISound("UIToggleTickBox")
+    end
+end
+
 APPS.keys = { label = "Cl\195\169s", draw = function(win, st, pal)
     local p = win.player
+    local B = LastSignal.CarBox
     local y = U.header(win, st, pal, "Cl\195\169s", "+", function(w2)
         -- Copier les clés de voiture qu'on a sur soi.
         local data = w2.phone:getModData()
@@ -273,47 +289,53 @@ APPS.keys = { label = "Cl\195\169s", draw = function(win, st, pal)
     end)
     local keys = Keys.list(p, win.phone)
     if #keys == 0 then
-        U.note(win, st, pal, y + 10, "Aucune cl\195\169. Garde une cl\195\169 de voiture sur toi et touche + pour la copier dans le t\195\169l\195\169phone.", true)
+        U.note(win, st, pal, y + 10, "Aucune cl\195\169. Garde une cl\195\169 de voiture sur toi et touche + pour la copier dans le t\195\169l\195\169phone. Il faut aussi un bo\195\174tier connect\195\169 install\195\169 dans la voiture.", true)
         return
     end
-    for _, k in ipairs(keys) do
-        if y + 100 > U.bottom(st) then break end
-        local v = vehicleFor(p, k.id)
-        U.card(win, st, pal, y, 92)
-        win:text(win:ellipsis(k.name, UIFont.Small, st.sw - 60), st.sx + 28, y + 8, pal.text, UIFont.Small)
-        win:text(v and "Voiture \195\160 port\195\169e" or "Voiture hors de port\195\169e (6 m)", st.sx + 28, y + 26, pal.sub, UIFont.Small)
-        local w = (st.sw - 56) / 3
-        local labels = { { "Ouvrir", "open" }, { "Fermer", "lock" }, { "D\195\169marrer", "start" } }
-        for i, l in ipairs(labels) do
-            local x = st.sx + 28 + (i - 1) * w
-            win:text(l[1], x + w / 2, y + 52, v and st.accent or pal.sub, UIFont.Small, "center")
-            if v then
-                win:zone(x, y + 46, w, 30, function(w2, act)
-                    local car = vehicleFor(w2.player, k.id)
-                    if not car then return end
-                    if act == "start" then
-                        LastSignal.send(w2.player, "hotwire", { vehicle = car:getId() })
-                        w2:toast("D\195\169marrage sans cl\195\169 activ\195\169")
-                    else
-                        setLocks(w2.player, car, act == "lock")
-                        w2:toast(act == "lock" and "Voiture ferm\195\169e" or "Voiture ouverte")
-                    end
-                end, l[2])
-            end
+    if win.scroll > #keys - 1 then win.scroll = math.max(0, #keys - 1) end
+    for i = win.scroll + 1, #keys do
+        local k = keys[i]
+        if y + 112 > U.bottom(st) then
+            win:text("molette : voir la suite", st.sx + st.sw / 2, U.bottom(st) - 4, pal.sub, UIFont.Small, "center")
+            break
+        end
+        local v, d = B.vehicleFor(p, k.id)
+        local boxed = v and B.has(v)
+        local status
+        if v and not boxed then status = "Pas de bo\195\174tier connect\195\169"
+        elseif v then
+            status = (v:isEngineRunning() and "Moteur allum\195\169" or "\195\128 " .. math.floor(d) .. " m")
+        else
+            local pos = B.lastPosition(p, k.id)
+            status = pos and ("Vue \195\160 " .. LastSignal.distanceText(LastSignal.distance(p:getX(), p:getY(), pos.x, pos.y)) .. " " .. LastSignal.direction(p:getX(), p:getY(), pos.x, pos.y))
+                or "Hors de port\195\169e (" .. B.REMOTE .. " m)"
+        end
+        U.card(win, st, pal, y, 104)
+        win:text(win:ellipsis(k.name, UIFont.Small, st.sw - 140), st.sx + 28, y + 8, pal.text, UIFont.Small)
+        win:text(win:ellipsis(status, UIFont.Small, st.sw - 60), st.sx + 28, y + 26, boxed and pal.sub or (v and U.RED or pal.sub), UIFont.Small)
+        local running = boxed and v:isEngineRunning()
+        local labels = { { "Ouvrir", "open" }, { "Fermer", "lock" }, { running and "Couper" or "D\195\169marrer", "start" }, { "Trouver", "find" } }
+        local w = (st.sw - 56) / #labels
+        for j, l in ipairs(labels) do
+            local x = st.sx + 28 + (j - 1) * w
+            local on = boxed or l[2] == "find"
+            win:rect(x + 3, y + 50, w - 6, 30, on and st.accent or pal.sub, 0.15)
+            win:text(l[1], x + w / 2, y + 57, on and st.accent or pal.sub, UIFont.Small, "center")
+            win:zone(x, y + 48, w, 34, keyAction, { key = k, act = l[2] })
         end
         win:text("Partager", st.sx + st.sw - 28, y + 8, st.accent, UIFont.Small, "right")
-        win:zone(st.sx + st.sw - 100, y + 4, 80, 22, function(w2, key)
+        win:zone(st.sx + st.sw - 100, y + 4, 80, 20, function(w2, key)
             w2:askText("Partager la cl\195\169 avec (nom du joueur) :", "", function(to)
                 LastSignal.send(w2.player, "keyShare", { to = to, keyId = key.id, name = key.name })
             end)
         end, k)
-        win:text("Retirer", st.sx + st.sw - 28, y + 26, U.RED, UIFont.Small, "right")
-        win:zone(st.sx + st.sw - 100, y + 24, 80, 20, function(w2, key)
+        win:text("Retirer", st.sx + st.sw - 28, y + 86, U.RED, UIFont.Small, "right")
+        win:zone(st.sx + st.sw - 100, y + 84, 80, 20, function(w2, key)
             w2:askText("Retirer la cl\195\169 \195\160 (nom du joueur) :", "", function(to)
                 LastSignal.send(w2.player, "keyRevoke", { to = to, keyId = key.id, name = key.name })
             end)
         end, k)
-        y = y + 98
+        y = y + 110
     end
 end }
 
@@ -343,7 +365,9 @@ end }
 -- =====================================================================
 local function stat(player, newName, oldGetter)
     local stats = player:getStats()
-    local v = CharacterStat and LastSignal.call(stats, "get", CharacterStat[newName])
+    local key = nil
+    if CharacterStat then pcall(function() key = CharacterStat[newName] end) end
+    local v = key ~= nil and LastSignal.call(stats, "get", key) or nil
     if v == nil then v = LastSignal.call(stats, oldGetter) end
     return v
 end
@@ -353,18 +377,138 @@ local function pct(v, scale)
     return math.floor(v * (scale or 100) + 0.5) .. " %"
 end
 
+-- Les valeurs du jeu sont entre 0 et 1, ou entre 0 et 100 selon la version : on ramène à 0..1.
+local function unit(v)
+    if v == nil then return nil end
+    if v > 1 then v = v / 100 end
+    return math.max(0, math.min(1, v))
+end
+
+-- La montre connectée est-elle portée au poignet ?
+function LastSignal.wearsSmartWatch(player)
+    local worn = LastSignal.call(player, "getWornItems")
+    if not worn then return false end
+    for i = 0, worn:size() - 1 do
+        local it = LastSignal.call(worn:get(i), "getItem")
+        if it and string.find(it:getFullType(), "LastSignal.SmartWatch", 1, true) then return true end
+    end
+    return false
+end
+
+-- Podomètre : le téléphone compte les pas (1 case = 1 m, un pas = 0,7 m). Pas en voiture.
+local function steps(player)
+    local md = player:getModData()
+    local day = LastSignal.survivalDays()
+    local s = md.LastSignalSteps
+    if not s or s.day ~= day then
+        s = { day = day, dist = 0, lx = s and s.lx, ly = s and s.ly, yesterday = s and s.dist or 0 }
+        md.LastSignalSteps = s
+    end
+    return s
+end
+
+local function countSteps()
+    local p = getPlayer()
+    if not p or p:isDead() then return end
+    local s = steps(p)
+    local x, y = p:getX(), p:getY()
+    if s.lx and not LastSignal.call(p, "getVehicle") then
+        local d = LastSignal.distance(x, y, s.lx, s.ly)
+        if d < 150 then s.dist = s.dist + d end
+    end
+    s.lx, s.ly = x, y
+end
+Events.EveryOneMinute.Add(countSteps)
+
+-- Une ligne avec une barre colorée (vert = bien, rouge = mauvais).
+local function barRow(win, st, pal, y, label, value, good)
+    U.card(win, st, pal, y, 44)
+    win:text(label, st.sx + 28, y + 6, pal.text, UIFont.Small)
+    local txt = value and (math.floor(value * 100 + 0.5) .. " %") or "-"
+    win:text(txt, st.sx + st.sw - 28, y + 6, pal.sub, UIFont.Small, "right")
+    local bx, bw = st.sx + 28, st.sw - 56
+    win:rect(bx, y + 28, bw, 6, pal.sub, 0.25)
+    if value then
+        local bad = good and (1 - value) or value
+        local col = U.c(0.2 + 0.75 * bad, 0.78 - 0.55 * bad, 0.35 - 0.15 * bad)
+        win:rect(bx, y + 28, math.max(3, bw * value), 6, col)
+    end
+    return y + 50
+end
+
+-- Blessures visibles : saignements, morsures, griffures, fractures, brûlures.
+local function injuries(player)
+    local bd = LastSignal.call(player, "getBodyDamage")
+    local parts = LastSignal.call(bd, "getBodyParts")
+    local n = { bleed = 0, wound = 0, fracture = 0 }
+    if not parts then return n end
+    for i = 0, parts:size() - 1 do
+        local bp = parts:get(i)
+        if LastSignal.call(bp, "bleeding") then n.bleed = n.bleed + 1 end
+        if LastSignal.call(bp, "scratched") or LastSignal.call(bp, "deepWounded") or LastSignal.call(bp, "bitten")
+            or LastSignal.call(bp, "isCut") or (LastSignal.call(bp, "getBurnTime") or 0) > 0 then n.wound = n.wound + 1 end
+        if (LastSignal.call(bp, "getFractureTime") or 0) > 0 then n.fracture = n.fracture + 1 end
+    end
+    return n
+end
+
 APPS.health = { label = "Sant\195\169", draw = function(win, st, pal)
     local p = win.player
     local y = U.header(win, st, pal, "Sant\195\169")
-    local health = LastSignal.call(LastSignal.call(p, "getBodyDamage"), "getOverallBodyHealth")
+    -- Podomètre : le téléphone seul sait compter les pas.
+    local s = steps(p)
+    local n = math.floor(s.dist / 0.7)
+    U.card(win, st, pal, y, 62)
+    win:text("Pas aujourd'hui", st.sx + 28, y + 8, pal.sub, UIFont.Small)
+    win:text(tostring(n), st.sx + 28, y + 26, pal.text, UIFont.Large)
+    win:text(LastSignal.distanceText(s.dist), st.sx + st.sw - 28, y + 8, pal.sub, UIFont.Small, "right")
+    win:text("Hier : " .. math.floor((s.yesterday or 0) / 0.7), st.sx + st.sw - 28, y + 32, pal.sub, UIFont.Small, "right")
+    y = y + 70
+
+    if not LastSignal.wearsSmartWatch(p) then
+        U.card(win, st, pal, y, 120)
+        win:text("Montre connect\195\169e", st.sx + 28, y + 10, pal.text, UIFont.Medium)
+        local ny = y + 36
+        for _, l in ipairs(win:wrap("Porte une montre connect\195\169e au poignet pour voir ton coeur, ta temp\195\169rature, ta faim, ta soif, ta fatigue, ton stress et tes blessures.", UIFont.Small, st.sw - 60)) do
+            win:text(l, st.sx + 28, ny, pal.sub, UIFont.Small)
+            ny = ny + 17
+        end
+        return
+    end
+
+    -- Avec la montre : tout le reste.
+    local bd = LastSignal.call(p, "getBodyDamage")
+    local health = unit(LastSignal.call(bd, "getOverallBodyHealth"))
     local temp = LastSignal.call(p, "getTemperature")
-    y = U.row(win, st, pal, y, "Sant\195\169 g\195\169n\195\169rale", nil, health and (math.floor(health) .. " %") or "-")
-    y = U.row(win, st, pal, y, "Temp\195\169rature du corps", nil, temp and string.format("%.1f \194\176C", temp) or "-")
-    y = U.row(win, st, pal, y, "Faim", nil, pct(stat(p, "HUNGER", "getHunger")))
-    y = U.row(win, st, pal, y, "Soif", nil, pct(stat(p, "THIRST", "getThirst")))
-    y = U.row(win, st, pal, y, "Fatigue", nil, pct(stat(p, "FATIGUE", "getFatigue")))
-    y = U.row(win, st, pal, y, "Stress", nil, pct(stat(p, "STRESS", "getStress")))
-    U.note(win, st, pal, y + 6, "Le t\195\169l\195\169phone estime ces valeurs. Mange, bois et dors r\195\169guli\195\168rement.")
+    local panic = unit(stat(p, "PANIC", "getPanic")) or 0
+    local endurance = unit(stat(p, "ENDURANCE", "getEndurance")) or 1
+    local bpm = math.floor(62 + panic * 70 + (1 - endurance) * 55 + 0.5)
+    local half = (st.sw - 36) / 2
+    -- Deux cases : cœur et température.
+    U.card(win, st, pal, y, 58)
+    win:text("Coeur", st.sx + 28, y + 6, pal.sub, UIFont.Small)
+    win:text(bpm .. " bpm", st.sx + 28, y + 24, bpm > 110 and U.RED or pal.text, UIFont.Medium)
+    win:text("Temp\195\169rature", st.sx + 28 + half, y + 6, pal.sub, UIFont.Small)
+    local tcol = temp and (temp > 38 or temp < 35.5) and U.RED or pal.text
+    win:text(temp and string.format("%.1f \194\176C", temp) or "-", st.sx + 28 + half, y + 24, tcol, UIFont.Medium)
+    y = y + 64
+    y = barRow(win, st, pal, y, "Sant\195\169 g\195\169n\195\169rale", health, true)
+    if y + 50 > U.bottom(st) then return end
+    y = barRow(win, st, pal, y, "Faim", unit(stat(p, "HUNGER", "getHunger")), false)
+    if y + 50 > U.bottom(st) then return end
+    y = barRow(win, st, pal, y, "Soif", unit(stat(p, "THIRST", "getThirst")), false)
+    if y + 50 > U.bottom(st) then return end
+    y = barRow(win, st, pal, y, "Fatigue", unit(stat(p, "FATIGUE", "getFatigue")), false)
+    if y + 50 > U.bottom(st) then return end
+    y = barRow(win, st, pal, y, "Stress", unit(stat(p, "STRESS", "getStress")), false)
+    if y + 40 > U.bottom(st) then return end
+    local inj = injuries(p)
+    local parts = {}
+    if inj.bleed > 0 then table.insert(parts, inj.bleed .. " saignement(s)") end
+    if inj.wound > 0 then table.insert(parts, inj.wound .. " blessure(s)") end
+    if inj.fracture > 0 then table.insert(parts, inj.fracture .. " fracture(s)") end
+    local txt = #parts > 0 and table.concat(parts, ", ") or "Aucune blessure"
+    U.row(win, st, pal, y, "Blessures", nil, txt)
 end }
 
 -- =====================================================================

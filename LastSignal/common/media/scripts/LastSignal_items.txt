@@ -16,10 +16,10 @@ module LastSignal
         UseDelta = 0.0,
         cantBeConsolided = TRUE,
         ActivatedItem = TRUE,
-        LightStrength = 0.9,
-        LightDistance = 12,
+        LightStrength = 1.2,
+        LightDistance = 13,
         TorchCone = TRUE,
-        TorchDot = 0.9,
+        TorchDot = 0.7,
     }
 
     /* Les smartphones : à peine plus rares que le Nokia. Dessins originaux, sans logo. */
@@ -33,10 +33,10 @@ module LastSignal
         UseDelta = 0.0,
         cantBeConsolided = TRUE,
         ActivatedItem = TRUE,
-        LightStrength = 0.9,
-        LightDistance = 12,
+        LightStrength = 1.7,
+        LightDistance = 18,
         TorchCone = TRUE,
-        TorchDot = 0.9,
+        TorchDot = 0.55,
     }
 
     item PixelPhone
@@ -49,10 +49,10 @@ module LastSignal
         UseDelta = 0.0,
         cantBeConsolided = TRUE,
         ActivatedItem = TRUE,
-        LightStrength = 0.9,
-        LightDistance = 12,
+        LightStrength = 1.7,
+        LightDistance = 18,
         TorchCone = TRUE,
-        TorchDot = 0.9,
+        TorchDot = 0.55,
     }
 
     /* ===== Recharge ===== */
@@ -414,5 +414,56 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.01,
         Icon = PostIt,
+    }
+
+    /* ===== Lot 10 : boîtier connecté des voitures, montre connectée ===== */
+    item CarBox
+    {
+        DisplayName = Boîtier connecté,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = CarBox,
+    }
+
+    /* Montre connectée : une montre digitale (même dessin en 3D que celle du jeu) qui donne l'app Santé complète. */
+    item SmartWatch_Left
+    {
+        DisplayName = Montre connectée,
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = SmartWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:leftwrist,
+        ClothingExtraSubmenu = LeftWrist,
+        ClothingItem = WristWatch_Left_DigitalBlack,
+        ClothingItemExtra = LastSignal.SmartWatch_Right,
+        ClothingItemExtraOption = RightWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchBlack,
+        Tags = base:digital;base:hasmetal,
+    }
+
+    item SmartWatch_Right
+    {
+        DisplayName = Montre connectée,
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = SmartWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:rightwrist,
+        ClothingExtraSubmenu = RightWrist,
+        ClothingItem = WristWatch_Right_DigitalBlack,
+        ClothingItemExtra = LastSignal.SmartWatch_Left,
+        ClothingItemExtraOption = LeftWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchBlack,
+        Tags = base:digital;base:hasmetal,
     }
 }

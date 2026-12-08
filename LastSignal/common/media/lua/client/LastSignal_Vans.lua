@@ -9,6 +9,10 @@ require "TimedActions/LS_Action"
 
 local W = LastSignal.World
 
+-- Distance maximale (en cases, depuis le centre du camion) pour avoir l'option du clic droit.
+-- Un camion fait environ 5 cases de long : 4 cases = on touche la carrosserie.
+LastSignal.VAN_REACH = 4
+
 -- Les camions régie du jeu de base (Base.VanRadio, Base.VanRadio_3N...).
 function LastSignal.isNewsVan(vehicle)
     local name = LastSignal.call(vehicle, "getScriptName") or ""
@@ -56,6 +60,10 @@ function ISVehicleMenu.FillMenuOutsideVehicle(player, context, vehicle, test)
     local result = original(player, context, vehicle, test)
     if test or not LastSignal.isNewsVan(vehicle) then return result end
     local playerObj = getSpecificPlayer(player)
+    -- Il faut être tout contre le camion (le jeu propose le menu du véhicule même de loin).
+    if not playerObj or LastSignal.distance(playerObj:getX(), playerObj:getY(), vehicle:getX(), vehicle:getY()) > LastSignal.VAN_REACH then
+        return result
+    end
     local r = W.data().relays[relayId(vehicle)]
     if r and r.powered then
         context:addOption("Replier l'antenne du camion", playerObj, fold, vehicle)

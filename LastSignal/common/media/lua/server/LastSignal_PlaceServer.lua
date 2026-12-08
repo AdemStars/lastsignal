@@ -75,10 +75,14 @@ end
 -- ---------- Poser ----------
 function H.placeDevice(player, args)
     local def = REG[args.kind or ""]
-    if not def or not args.sprite or not getSprite(args.sprite) then return end
+    if not def then return end
+    if not args.sprite or not getSprite(args.sprite) then
+        notify(player, "Pose impossible : dessin introuvable (" .. tostring(args.sprite) .. ")")
+        return
+    end
     local x, y, z = math.floor(args.x or 0), math.floor(args.y or 0), math.floor(args.z or 0)
     local sq = getCell():getGridSquare(x, y, z)
-    if not sq then return end
+    if not sq then notify(player, "Pose impossible : case trop loin") return end
     local name = LastSignal.playerName(player)
     local label = tostring(args.name or "Appareil")
     if string.len(label) > 32 then label = string.sub(label, 1, 32) end
@@ -91,7 +95,23 @@ function H.placeDevice(player, args)
             return
         end
     end
-    if not takeItem(player, def.item, args.itemId) then return end
+    -- L'objet du monde : un meuble du jeu de base, marqué comme appareil Last Signal.
+    local obj
+    local ok, err = pcall(function()
+        obj = IsoObject.new(sq, args.sprite, "LastSignal")
+    end)
+    if not ok or not obj then
+        ok, err = pcall(function() obj = IsoObject.new(getCell(), sq, args.sprite) end)
+    end
+    if not ok or not obj then
+        print("[LastSignal] Pose impossible : " .. tostring(err))
+        notify(player, "Pose impossible (voir console.txt)")
+        return
+    end
+    if not takeItem(player, def.item, args.itemId) then
+        notify(player, "Pose impossible : l'objet n'est plus dans l'inventaire")
+        return
+    end
 
     if def.relay then
         local r = { id = id, x = x, y = y, z = z, name = label, kind = def.relay, radius = W.RADIUS[def.relay],
@@ -106,14 +126,12 @@ function H.placeDevice(player, args)
             radius = def.tbl == "jammers" and 150 or nil, h = LastSignal.hours(), placed = true }
     end
 
-    -- L'objet du monde : un meuble du jeu de base, marqué comme appareil Last Signal.
-    local obj = IsoObject.new(sq, args.sprite, "LastSignal")
     local md = obj:getModData()
     md.lsKind = args.kind
     md.lsId = id
     md.lsTbl = def.relay and "relays" or def.tbl
     sq:AddTileObject(obj)
-    obj:transmitCompleteItemToClients()
+    LastSignal.call(obj, "transmitCompleteItemToClients")
     save()
     if def.relay == "private" then
         notify(player, label .. " install\195\169. Mot de passe : panneau du relais > Acc\195\168s")

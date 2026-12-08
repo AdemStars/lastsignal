@@ -41,5 +41,8 @@
     "LastSignal.SatelliteDish": "Satellite Dish",
     "LastSignal.AnsweringMachine": "Answering Machine",
     "LastSignal.BusinessCard": "Business Card",
-    "LastSignal.PostIt": "Sticky Note"
+    "LastSignal.PostIt": "Sticky Note",
+    "LastSignal.CarBox": "Connected Car Box",
+    "LastSignal.SmartWatch_Left": "Smartwatch",
+    "LastSignal.SmartWatch_Right": "Smartwatch"
 }

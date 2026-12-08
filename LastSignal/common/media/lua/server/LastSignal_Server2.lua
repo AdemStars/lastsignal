@@ -197,6 +197,50 @@ function H.keyRevoke(player, args)
     S.deliver(target, LastSignal.playerName(player), "J'ai retir\195\169 ta cl\195\169 : " .. tostring(args.name))
 end
 
+-- ---------- Voitures : boîtier connecté, portes, démarrage ----------
+local function carById(id)
+    return id and getVehicleById and getVehicleById(id) or nil
+end
+
+-- Installer / retirer le boîtier (le client a déjà pris / rendu l'objet).
+function H.carBox(player, args)
+    local v = carById(args.vehicle)
+    if not v then return end
+    v:getModData().lsBox = args.on == true or nil
+    LastSignal.call(v, "transmitModData")
+    notify(player, args.on and "Bo\195\174tier connect\195\169 install\195\169" or "Bo\195\174tier connect\195\169 retir\195\169")
+end
+
+-- Verrouiller / déverrouiller toutes les portes (comme le fait le jeu, porte par porte).
+function H.carLock(player, args)
+    local v = carById(args.vehicle)
+    if not v then return end
+    local lock = args.lock == true
+    for i = 0, v:getPartCount() - 1 do
+        local part = v:getPartByIndex(i)
+        local door = part and part:getDoor()
+        if door and not door:isLockBroken() then
+            door:setLocked(lock)
+            LastSignal.call(v, "transmitPartDoor", part)
+        end
+    end
+end
+
+-- Démarrer (ou couper) le moteur avec la clé du téléphone : il faut être au volant.
+function H.carStart(player, args)
+    local v = carById(args.vehicle)
+    if not v or player:getVehicle() ~= v or not v:isDriver(player) then return end
+    if args.stop then
+        if v:isEngineRunning() then LastSignal.call(v, "shutOff") end
+        return
+    end
+    if not (v:getModData().lsBox == true) then
+        notify(player, "Pas de bo\195\174tier connect\195\169 dans cette voiture")
+        return
+    end
+    if not v:isEngineRunning() then v:tryStartEngine(true) end
+end
+
 -- ---------- Localiser mon téléphone ----------
 function H.phonePos(player, args)
     W.data().phones[args.id] = { owner = LastSignal.playerName(player), label = args.label,

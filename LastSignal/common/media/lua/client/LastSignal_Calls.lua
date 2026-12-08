@@ -46,8 +46,79 @@ function Calls.recorded(num)
 end
 
 -- ---------- État de l'appel en cours (un seul à la fois) ----------
--- Calls.current = { who, state = "out" | "incoming" | "talk" | "ended", start, lines = {}, recorded }
+-- Calls.current = { who, num, state = "out" | "incoming" | "talk" | "ended", start, lines = {}, recorded, entry, player }
 local function now() return getTimestampMs() end
+
+-- ---------- Journal des appels ----------
+-- Rangé dans le téléphone (comme les SMS) : chaque appel donne une ligne.
+--   { num, dir = "out" | "in" | "missed" | "declined", fail = texte ou nil, dur = secondes, h, clock, date }
+local MAX_LOG = 40
+
+local function phoneLog(player)
+    local phone = LastSignal.SMS and LastSignal.SMS.activePhone(player)
+    if not phone then return nil end
+    local d = LastSignal.SMS.phoneData(phone)
+    d.calls = d.calls or {}
+    return d
+end
+
+-- Liste des appels, le plus récent en premier.
+function Calls.history(player)
+    local d = phoneLog(player)
+    local t = {}
+    if not d then return t end
+    for i = #d.calls, 1, -1 do table.insert(t, d.calls[i]) end
+    return t
+end
+
+-- Appels manqués pas encore vus (pastille rouge sur l'app Téléphone).
+function Calls.missedCount(player)
+    local d = phoneLog(player)
+    return d and (d.missed or 0) or 0
+end
+
+function Calls.seen(player)
+    local d = phoneLog(player)
+    if d then d.missed = 0 end
+end
+
+function Calls.clearHistory(player)
+    local d = phoneLog(player)
+    if d then d.calls, d.missed = {}, 0 end
+end
+
+local function logCall(player, num, dir)
+    local d = phoneLog(player)
+    if not d then return nil end
+    local e = { num = num, dir = dir, dur = 0, h = LastSignal.hours(), clock = LastSignal.clockText(), date = LastSignal.dateText() }
+    table.insert(d.calls, e)
+    while #d.calls > MAX_LOG do table.remove(d.calls, 1) end
+    return e
+end
+
+-- Fin d'un appel : durée de la conversation, ou raison de l'échec.
+local function finish(c, fail)
+    local e = c.entry
+    if not e or e.done then return end
+    e.done = true
+    if c.state == "talk" then
+        e.dur = math.floor((now() - c.start) / 1000)
+    elseif c.state == "incoming" then
+        -- Pas décroché : appel manqué (ou refusé si on a appuyé sur Refuser).
+        if fail == "declined" then
+            e.dir = "declined"
+        else
+            e.dir = "missed"
+            local d = c.player and phoneLog(c.player)
+            if d then d.missed = (d.missed or 0) + 1 end
+            if c.player then LastSignal.notify(c.player, "Appel manqu\195\169 : " .. Calls.label(c.player, c.num)) end
+            if LastSignal.window then LastSignal.window.callTab = "recent" end
+        end
+    elseif fail then
+        e.fail = fail
+    end
+end
+Calls.finish = finish
 
 local function ring(player)
     local phone = LastSignal.hasChargedPhone(player)
@@ -75,15 +146,18 @@ end
 Calls.label = label
 
 function Calls.start(player, who)
+    if not who or who == "" then return end
     local rec = Calls.NUMBERS[who]
+    local entry = logCall(player, who, "out")
     if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
-        Calls.current = { who = who, state = "ended", start = now(), lines = { "Pas de r\195\169seau." } }
+        Calls.current = { who = who, num = who, state = "ended", start = now(), lines = { "Pas de r\195\169seau." }, entry = entry, player = player }
+        finish(Calls.current, "Pas de r\195\169seau")
         return
     end
     if rec then
-        Calls.current = { who = rec.label .. " (" .. who .. ")", state = "out", start = now(), lines = {}, recorded = rec.text }
+        Calls.current = { who = rec.label .. " (" .. who .. ")", num = who, state = "out", start = now(), lines = {}, recorded = rec.text, entry = entry, player = player }
     else
-        Calls.current = { who = who, state = "out", start = now(), lines = {} }
+        Calls.current = { who = who, num = who, state = "out", start = now(), lines = {}, entry = entry, player = player }
         LastSignal.send(player, "call", { to = who, state = "ring", from = myNumber(player) })
     end
 end
@@ -101,6 +175,7 @@ function Calls.hangup(player)
     if not c.recorded and c.state ~= "ended" then
         LastSignal.send(player, "call", { to = c.who, state = "hangup", from = myNumber(player) })
     end
+    finish(c, c.state == "incoming" and "declined" or (c.state == "out" and "Annul\195\169" or nil))
     Calls.current = nil
 end
 
@@ -117,9 +192,14 @@ function Calls.receive(player, p)
     if p.state == "ring" then
         if c and c.state ~= "ended" then
             LastSignal.send(player, "call", { to = p.from, state = "busy", from = myNumber(player) })
+            -- Double appel : il apparaît quand même comme manqué.
+            local e = logCall(player, p.from, "missed")
+            local d = e and phoneLog(player)
+            if d then d.missed = (d.missed or 0) + 1 end
             return
         end
-        Calls.current = { who = p.from, state = "incoming", start = now(), lines = {} }
+        Calls.current = { who = p.from, num = p.from, state = "incoming", start = now(), lines = {}, player = player,
+            entry = logCall(player, p.from, "in") }
         ring(player)
         LastSignal.notify(player, "Appel de " .. label(player, p.from))
         if LastSignal.window then
@@ -130,8 +210,13 @@ function Calls.receive(player, p)
     elseif c and c.who == p.from then
         if p.state == "answer" then c.state, c.start = "talk", now()
         elseif p.state == "text" then table.insert(c.lines, label(player, p.from) .. " : " .. (p.text or ""))
-        elseif p.state == "hangup" then c.state = "ended" ; table.insert(c.lines, "Appel termin\195\169.")
-        elseif p.state == "busy" then c.state = "ended" ; table.insert(c.lines, "Ligne occup\195\169e.")
+        elseif p.state == "hangup" then
+            finish(c)
+            table.insert(c.lines, c.state == "incoming" and "Appel manqu\195\169." or "Appel termin\195\169.")
+            c.state = "ended"
+        elseif p.state == "busy" then
+            finish(c, "Occup\195\169")
+            c.state = "ended" ; table.insert(c.lines, "Ligne occup\195\169e.")
         end
     end
 end
@@ -150,9 +235,16 @@ local function advance(c)
             c.state, c.start = "talk", now()
             table.insert(c.lines, c.recorded)
         elseif not c.recorded and waited > 20000 then
+            -- On prévient l'autre téléphone, sinon il sonnerait sans fin.
+            if c.player then LastSignal.send(c.player, "call", { to = c.who, state = "hangup", from = myNumber(c.player) }) end
+            finish(c, "Pas de r\195\169ponse")
             c.state = "ended"
             table.insert(c.lines, "Pas de r\195\169ponse.")
         end
+    elseif c.state == "incoming" and now() - c.start > 25000 then
+        finish(c)
+        c.state = "ended"
+        table.insert(c.lines, "Appel manqu\195\169.")
     end
 end
 
@@ -190,20 +282,108 @@ function Calls.draw(win, st, pal)
     local y = U.header(win, st, pal, "T\195\169l\195\169phone", "#", function(w2)
         w2:askText("Composer un num\195\169ro :", "555-", function(num) Calls.start(w2.player, num) end, true)
     end)
+    -- Deux onglets, comme sur les vrais téléphones : Récents (journal) et Contacts.
+    local p = win.player
+    if not win.callTab then win.callTab = (#Calls.history(p) > 0) and "recent" or "contacts" end
+    if win.callTab == "recent" then Calls.seen(p) end
+    y = Calls.tabs(win, st, pal, y)
+    if win.callTab == "recent" then
+        Calls.drawRecents(win, st, pal, y)
+        return
+    end
     local rows = {}
     local nums = {}
-    for num, label in pairs(Calls.knownNumbers(win.player)) do table.insert(nums, { num = num, label = label }) end
+    for num, label in pairs(Calls.knownNumbers(p)) do table.insert(nums, { num = num, label = label }) end
     table.sort(nums, function(a, b) return a.num < b.num end)
     for _, n in ipairs(nums) do
         table.insert(rows, { title = n.label, sub = n.num, fn = function(w2, num) Calls.start(w2.player, num) end, arg = n.num })
     end
-    for _, ct in ipairs(LastSignal.SMS.contacts(win.player)) do
+    for _, ct in ipairs(LastSignal.SMS.contacts(p)) do
         if not ct.service then
             table.insert(rows, { title = ct.name, sub = ct.number, fn = function(w2, who) Calls.start(w2.player, who) end, arg = ct.number })
         end
     end
     y = U.list(win, st, pal, y, rows)
     U.note(win, st, pal, y + 6, "# : composer un num\195\169ro. Les num\195\169ros cach\195\169s se trouvent sur des cartes de visite et des post-it.", true)
+end
+
+-- Onglets Récents / Contacts (avec le nombre d'appels manqués).
+local function setTab(win, tab) win.callTab, win.scroll = tab, 0 end
+
+function Calls.tabs(win, st, pal, y)
+    local x, w = st.sx + 14, st.sw - 28
+    local half = w / 2
+    local dark = win:settings().dark
+    local back = dark and U.c(0.18, 0.18, 0.2) or U.c(0.89, 0.89, 0.91)
+    local front = dark and U.c(0.36, 0.36, 0.39) or U.WHITE
+    win:imgTint("map_round", x, y, w, 30, back)
+    local missed = Calls.missedCount(win.player)
+    local tabs = {
+        { id = "recent", label = missed > 0 and ("R\195\169cents (" .. missed .. ")") or "R\195\169cents" },
+        { id = "contacts", label = "Contacts" },
+    }
+    for i, t in ipairs(tabs) do
+        local tx = x + (i - 1) * half
+        if win.callTab == t.id then win:imgTint("map_round", tx + 2, y + 2, half - 4, 26, front) end
+        local col = (t.id == "recent" and missed > 0 and win.callTab ~= "recent") and U.RED or pal.text
+        win:text(t.label, tx + half / 2, y + 15 - win:fontHeight(UIFont.Small) / 2, col, UIFont.Small, "center")
+        win:zone(tx, y, half, 30, setTab, t.id)
+    end
+    return y + 40
+end
+
+-- Texte court pour une ligne du journal.
+local DIR = { out = "Sortant", ["in"] = "Entrant", missed = "Manqu\195\169", declined = "Refus\195\169" }
+
+local function durText(secs)
+    if secs < 60 then return secs .. " s" end
+    return math.floor(secs / 60) .. " min " .. LastSignal.twoDigits(secs % 60)
+end
+
+function Calls.entryText(e)
+    local s = DIR[e.dir] or "Appel"
+    if e.fail then s = s .. " \194\183 " .. e.fail
+    elseif (e.dur or 0) > 0 then s = s .. " \194\183 " .. durText(e.dur) end
+    return s
+end
+
+-- Heure si c'est aujourd'hui, "Hier", sinon la date.
+function Calls.whenText(e)
+    if e.date == LastSignal.dateText() then return e.clock or "" end
+    if LastSignal.hours() - (e.h or 0) < 48 then return "Hier" end
+    return e.date or ""
+end
+
+function Calls.drawRecents(win, st, pal, y)
+    local list = Calls.history(win.player)
+    if #list == 0 then
+        U.note(win, st, pal, y + 10, "Aucun appel pour l'instant.", true)
+        return
+    end
+    if win.scroll > #list - 1 then win.scroll = math.max(0, #list - 1) end
+    for i = win.scroll + 1, #list do
+        local e = list[i]
+        if y + 54 > U.bottom(st) - 46 then
+            win:text("molette : voir la suite", st.sx + st.sw / 2, U.bottom(st) - 50, pal.sub, UIFont.Small, "center")
+            break
+        end
+        U.card(win, st, pal, y, 48)
+        local right = Calls.whenText(e)
+        local maxW = st.sw - 70 - win:textWidth(right)
+        local name = label(win.player, e.num)
+        local rec = Calls.NUMBERS[e.num]
+        if rec and name == e.num then name = rec.label end
+        local red = e.dir == "missed"
+        win:text(win:ellipsis(name, UIFont.Small, maxW), st.sx + 28, y + 8, red and U.RED or pal.text, UIFont.Small)
+        win:text(win:ellipsis(Calls.entryText(e), UIFont.Small, st.sw - 60), st.sx + 28, y + 27, pal.sub, UIFont.Small)
+        win:text(right, st.sx + st.sw - 28, y + 8, pal.sub, UIFont.Small, "right")
+        -- Toucher une ligne : on rappelle.
+        win:zone(st.sx + 14, y, st.sw - 28, 48, function(w2, num) Calls.start(w2.player, num) end, e.num)
+        y = y + 54
+    end
+    U.button(win, st, pal, U.bottom(st) - 44, "Effacer l'historique", function(w2)
+        Calls.clearHistory(w2.player)
+    end, nil, U.RED)
 end
 
 -- Réponses du serveur en multijoueur.

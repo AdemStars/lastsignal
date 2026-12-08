@@ -7,60 +7,261 @@ local U = LastSignal.SmartUI
 local W = LastSignal.World
 
 -- =====================================================================
--- Météo : temps actuel et prévisions (données envoyées par le réseau).
+-- Météo : temps actuel, détails et prévisions sur 5 jours (données du réseau).
+-- La grosse police du jeu (Massive) n'a ni le signe moins ni le degré :
+-- on les dessine à part (un trait et un petit anneau).
 -- =====================================================================
 local function climate()
     return getClimateManager and getClimateManager()
 end
 
-local function weatherWord(rain, fog, clouds)
-    if rain > 0.5 then return "Forte pluie" end
-    if rain > 0.05 then return "Pluie" end
-    if fog > 0.4 then return "Brouillard" end
-    if clouds > 0.6 then return "Nuageux" end
-    if clouds > 0.25 then return "\195\137claircies" end
-    return "Ensoleill\195\169"
+local WX_WHITE = U.c(1, 1, 1)
+local WX_SOFT = U.c(1, 1, 1, 0.72)
+
+-- Celsius ou Fahrenheit selon l'option du jeu.
+local function celsius()
+    local v = LastSignal.call(getCore(), "getOptionDisplayAsCelsius")
+    return v ~= false
 end
 
-APPS.weather = { label = "M\195\169t\195\169o", draw = function(win, st, pal)
-    local y = U.header(win, st, pal, "M\195\169t\195\169o")
-    if not U.needNetwork(win, st, pal, y) then return end
+local function toUnit(t)
+    if celsius() then return t end
+    return t * 9 / 5 + 32
+end
+
+local function deg(t) return math.floor(toUnit(t) + 0.5) .. "\194\176" end
+
+local function isNight(cm)
+    local ns = LastSignal.call(cm, "getNightStrength")
+    if ns then return ns > 0.5 end
+    local h = getGameTime():getHour()
+    return h < 6 or h >= 21
+end
+
+-- Mot et icône du temps qu'il fait maintenant.
+local function nowCondition(c)
+    if c.storm then return "Orage", "wx_storm" end
+    if c.snow then return "Neige", "wx_snow" end
+    if c.rain > 0.5 then return "Forte pluie", "wx_heavy" end
+    if c.rain > 0.05 then return "Pluie", "wx_rain" end
+    if c.fog > 0.4 then return "Brouillard", "wx_fog" end
+    if c.clouds > 0.6 then return "Couvert", "wx_cloud" end
+    if c.clouds > 0.25 then
+        if c.night then return "Nuageux", "wx_partly_night" end
+        return "\195\137claircies", "wx_partly"
+    end
+    if c.night then return "Nuit claire", "wx_moon" end
+    return "Ensoleill\195\169", "wx_sun"
+end
+
+-- Mot et icône d'une journée de prévision.
+local function dayCondition(f)
+    local call = LastSignal.call
+    if call(f, "isHasStorm") or call(f, "isHasTropicalStorm") then return "Orage", "wx_storm" end
+    if call(f, "isHasBlizzard") then return "Blizzard", "wx_snow" end
+    local wet = call(f, "isWeatherStarts") == true or (call(f, "getWeatherOverlap") or false) ~= false
+    if call(f, "isHasHeavyRain") then return "Forte pluie", "wx_heavy" end
+    if wet then
+        if call(f, "isChanceOnSnow") then return "Neige", "wx_snow" end
+        return "Pluie", "wx_rain"
+    end
+    if call(f, "isHasFog") then return "Brouillard", "wx_fog" end
+    local clouds = call(call(f, "getCloudiness"), "getTotalMean") or 0
+    if clouds > 0.6 then return "Couvert", "wx_cloud" end
+    if clouds > 0.3 then return "\195\137claircies", "wx_partly" end
+    return "Ensoleill\195\169", "wx_sun"
+end
+
+-- Mesures du moment (nil si le jeu ne les donne pas).
+local function readNow(player)
     local cm = climate()
-    if not cm then return end
-    local temp = LastSignal.call(cm, "getTemperature") or 0
-    local rain = LastSignal.call(cm, "getPrecipitationIntensity") or 0
-    local wind = LastSignal.call(cm, "getWindspeedKph") or 0
-    local fog = LastSignal.call(cm, "getFogIntensity") or 0
-    local clouds = LastSignal.call(cm, "getCloudIntensity") or 0
-    local snow = LastSignal.call(cm, "isSnowing")
+    if not cm then return nil end
+    local call = LastSignal.call
+    local c = {
+        temp = call(cm, "getTemperature") or 0,
+        feels = call(cm, "getAirTemperatureForCharacter", player),
+        rain = call(cm, "getPrecipitationIntensity") or 0,
+        wind = call(cm, "getWindspeedKph") or 0,
+        windDir = nil,
+        fog = call(cm, "getFogIntensity") or 0,
+        clouds = call(cm, "getCloudIntensity") or 0,
+        humidity = call(cm, "getHumidity"),
+        night = isNight(cm),
+    }
+    -- Direction du vent (8 points cardinaux) à partir de l'angle en degrés.
+    local deg = call(cm, "getWindAngleDegrees")
+    if type(deg) == "number" then
+        local dirs = { "N", "NE", "E", "SE", "S", "SO", "O", "NO" }
+        c.windDir = dirs[LastSignal.mod(math.floor((deg + 22.5) / 45), 8) + 1]
+    end
+    c.snow = (call(cm, "isSnowing") == true) or (c.rain > 0.05 and call(cm, "getPrecipitationIsSnow") == true)
+    c.word, c.icon = nowCondition(c)
+    return c
+end
 
-    U.card(win, st, pal, y, 130)
-    win:text(math.floor(temp + 0.5) .. "\194\176", st.sx + 30, y + 12, pal.text, UIFont.Massive)
-    win:text(snow and "Neige" or weatherWord(rain, fog, clouds), st.sx + 150, y + 22, pal.text, UIFont.Medium)
-    win:text("Vent " .. math.floor(wind) .. " km/h", st.sx + 150, y + 48, pal.sub, UIFont.Small)
-    win:text("Comt\195\169 de Knox", st.sx + 150, y + 68, pal.sub, UIFont.Small)
-    win:text("Pluie " .. math.floor(rain * 100) .. " % \194\183 Brouillard " .. math.floor(fog * 100) .. " %", st.sx + 30, y + 100, pal.sub, UIFont.Small)
-    y = y + 138
-
-    -- Prévisions des jours suivants (si le jeu les fournit).
-    y = U.section(win, st, pal, y, "Pr\195\169visions")
-    local forecaster = LastSignal.World.forecastUp() and LastSignal.call(cm, "getClimateForecaster")
-    local shown = 0
-    if forecaster then
-        for day = 1, 3 do
-            local f = LastSignal.call(forecaster, "getForecast", day)
-            if f then
-                local mean = LastSignal.call(LastSignal.call(f, "getTemperature"), "getTotalMean")
-                local rainy = LastSignal.call(f, "isHasHeavyRain") or LastSignal.call(f, "isChanceOnRain")
-                local fogDay = LastSignal.call(f, "isHasFog")
-                local label = day == 1 and "Demain" or ("Dans " .. day .. " jours")
-                local txt = rainy and "Pluie probable" or (fogDay and "Brouillard" or "Sec")
-                y = U.row(win, st, pal, y, label, nil, (mean and (math.floor(mean + 0.5) .. "\194\176 \194\183 ") or "") .. txt)
-                shown = shown + 1
-            end
+-- Prévisions : aujourd'hui (0) et les 4 jours suivants.
+local function readForecast()
+    local cm = climate()
+    local fc = cm and LastSignal.World.forecastUp() and LastSignal.call(cm, "getClimateForecaster")
+    if not fc then return nil end
+    local days = {}
+    for d = 0, 4 do
+        local f = LastSignal.call(fc, "getForecast", d)
+        if not f then break end
+        local t = LastSignal.call(f, "getTemperature")
+        local lo, hi = LastSignal.call(t, "getTotalMin"), LastSignal.call(t, "getTotalMax")
+        local mean = LastSignal.call(t, "getTotalMean")
+        if lo and hi then
+            local word, icon = dayCondition(f)
+            table.insert(days, { d = d, lo = lo, hi = hi, mean = mean, word = word, icon = icon })
         end
     end
-    if shown == 0 then U.note(win, st, pal, y, "Pr\195\169visions indisponibles : il faut une parabole satellite ou une station de radio remise en marche.") end
+    return #days > 0 and days or nil
+end
+
+-- Ciel en fond d'écran : bleu le jour, nuit bleu nuit, gris s'il pleut.
+local function sky(win, st, c)
+    local top, bottom
+    if c and c.night then top, bottom = U.c(0.05, 0.07, 0.17), U.c(0.17, 0.21, 0.38)
+    elseif c and (c.rain > 0.05 or c.clouds > 0.6 or c.fog > 0.4) then top, bottom = U.c(0.33, 0.39, 0.48), U.c(0.55, 0.6, 0.67)
+    else top, bottom = U.c(0.16, 0.45, 0.85), U.c(0.45, 0.7, 0.95) end
+    local bands = 24
+    local h = st.sh / bands
+    for i = 0, bands - 1 do
+        local k = i / (bands - 1)
+        win:rect(st.sx, st.sy + i * h, st.sw, h + 1, U.c(top.r + (bottom.r - top.r) * k, top.g + (bottom.g - top.g) * k, top.b + (bottom.b - top.b) * k))
+    end
+end
+
+-- Grosse température : chiffres en Massive, signe moins et degré dessinés.
+local function bigTemp(win, t, cx, y)
+    local n = math.floor(toUnit(t) + 0.5)
+    local digits = tostring(math.abs(n))
+    local font = UIFont.Massive
+    local fh = win:fontHeight(font)
+    local wd = win:textWidth(digits, font)
+    local ring = math.max(10, math.floor(fh * 0.2))
+    local minusW = n < 0 and math.floor(fh * 0.38) or 0
+    local x = cx - (minusW + wd + ring + 4) / 2
+    if n < 0 then win:rect(x, y + fh * 0.52, minusW - 6, math.max(3, fh * 0.08), WX_WHITE) end
+    win:text(digits, x + minusW, y, WX_WHITE, font)
+    win:imgTint("wx_degree", x + minusW + wd + 3, y + fh * 0.14, ring, ring, WX_WHITE)
+    return fh
+end
+
+-- Petite case "détail" (fond blanc transparent).
+local function tile(win, x, y, w, h, label, value)
+    win:rect(x, y, w, h, U.c(1, 1, 1), 0.16)
+    win:text(label, x + 10, y + 7, WX_SOFT, UIFont.Small)
+    win:text(win:ellipsis(value, UIFont.Medium, w - 16), x + 10, y + 26, WX_WHITE, UIFont.Medium)
+end
+
+local function dayName(d)
+    if d == 0 then return "Auj." end
+    if d == 1 then return "Demain" end
+    return LastSignal.DAYS[(LastSignal.weekday() + d) % 7 + 1]
+end
+
+-- Le téléphone garde les dernières mesures : utile quand le réseau tombe.
+local function cache(win, c)
+    local md = win.phone:getModData()
+    if c then
+        md.lsWeather = { temp = c.temp, word = c.word, icon = c.icon, h = LastSignal.hours() }
+    end
+    return md.lsWeather
+end
+
+APPS.weather = { label = "M\195\169t\195\169o", ownBackground = true, draw = function(win, st, pal)
+    local p = win.player
+    local net = LastSignal.isNetworkUp(p)
+    local c = net and readNow(p) or nil
+    local last = cache(win, c)
+    sky(win, st, c)
+    U.statusBar(win, st, WX_WHITE)
+    -- Retour
+    win:text(st.name == "iphone" and "< Retour" or "<-", st.sx + 16, st.sy + 44, WX_WHITE, UIFont.Medium)
+    win:zone(st.sx + 8, st.sy + 38, 100, 30, function(w2) w2:back() end)
+
+    local cx = st.sx + st.sw / 2
+    local y = st.sy + 78
+    win:text("Comt\195\169 de Knox", cx, y, WX_WHITE, UIFont.Medium, "center")
+    y = y + 24
+    if not c then
+        -- Pas de réseau : dernières mesures gardées dans le téléphone.
+        if last then
+            y = y + bigTemp(win, last.temp, cx, y)
+            win:text(last.word or "", cx, y, WX_WHITE, UIFont.Medium, "center")
+            local ago = math.floor(LastSignal.hours() - (last.h or 0))
+            win:text("Derni\195\168re mise \195\160 jour il y a " .. ago .. " h", cx, y + 24, WX_SOFT, UIFont.Small, "center")
+            y = y + 52
+        end
+        local msg = net and "Donn\195\169es m\195\169t\195\169o indisponibles." or "Pas de r\195\169seau : la m\195\169t\195\169o ne se met plus \195\160 jour."
+        for _, l in ipairs(win:wrap(msg, UIFont.Small, st.sw - 60)) do
+            win:text(l, cx, y, WX_WHITE, UIFont.Small, "center")
+            y = y + 17
+        end
+        return
+    end
+
+    local days = readForecast()
+    local today = days and days[1] and days[1].d == 0 and days[1] or nil
+    y = y + bigTemp(win, c.temp, cx, y) - 4
+    win:text(c.word, cx, y, WX_WHITE, UIFont.Medium, "center")
+    y = y + 22
+    if today then
+        win:text("Max. " .. deg(today.hi) .. "   Min. " .. deg(today.lo), cx, y, WX_WHITE, UIFont.Small, "center")
+    end
+    win:imgTint(c.icon, st.sx + st.sw - 74, st.sy + 100, 54, 54, WX_WHITE)
+    y = y + 28
+
+    -- Détails : 2 x 2 cases.
+    local gap = 8
+    local tw = (st.sw - 28 - gap) / 2
+    local x1, x2 = st.sx + 14, st.sx + 14 + tw + gap
+    local wind = math.floor(c.wind + 0.5) .. " km/h"
+    if not celsius() then wind = math.floor(c.wind * 0.621 + 0.5) .. " mph" end
+    if c.windDir and c.windDir ~= "" then wind = wind .. " " .. c.windDir end
+    tile(win, x1, y, tw, 52, "Ressenti", c.feels and deg(c.feels) or deg(c.temp))
+    tile(win, x2, y, tw, 52, "Vent", wind)
+    y = y + 52 + gap
+    tile(win, x1, y, tw, 52, "Humidit\195\169", c.humidity and (math.floor(c.humidity * 100 + 0.5) .. " %") or "-")
+    tile(win, x2, y, tw, 52, c.snow and "Neige" or (c.fog > c.rain and "Brouillard" or "Pr\195\169cipitations"),
+        math.floor(math.max(c.rain, c.fog > c.rain and c.fog or 0) * 100 + 0.5) .. " %")
+    y = y + 52 + 12
+
+    -- Prévisions sur 5 jours, avec une barre min / max comme sur les vrais téléphones.
+    local boxH = U.bottom(st) - y - 4
+    if days then boxH = math.min(boxH, 38 + #days * 34) else boxH = math.min(boxH, 100) end
+    win:rect(st.sx + 14, y, st.sw - 28, boxH, U.c(1, 1, 1), 0.16)
+    win:text("PR\195\137VISIONS SUR 5 JOURS", st.sx + 26, y + 8, WX_SOFT, UIFont.Small)
+    local ry = y + 30
+    if not days then
+        for _, l in ipairs(win:wrap("Il faut une parabole satellite ou une station de radio remise en marche pour les pr\195\169visions.", UIFont.Small, st.sw - 60)) do
+            win:text(l, st.sx + 26, ry, WX_WHITE, UIFont.Small)
+            ry = ry + 17
+        end
+        return
+    end
+    local lo, hi = 999, -999
+    for _, d in ipairs(days) do lo = math.min(lo, d.lo) ; hi = math.max(hi, d.hi) end
+    local span = math.max(1, hi - lo)
+    local rowH = math.min(34, (boxH - 34) / #days)
+    local barX, barW = st.sx + 160, st.sw - 230
+    for _, d in ipairs(days) do
+        win:rect(st.sx + 26, ry - 3, st.sw - 52, 1, U.c(1, 1, 1), 0.2)
+        local ty = ry + (rowH - win:fontHeight(UIFont.Small)) / 2
+        win:text(dayName(d.d), st.sx + 26, ty, WX_WHITE, UIFont.Small)
+        win:imgTint(d.icon, st.sx + 86, ry + (rowH - 26) / 2, 26, 26, WX_WHITE)
+        win:text(deg(d.lo), barX - 8, ty, WX_SOFT, UIFont.Small, "right")
+        local by = ry + rowH / 2 - 2
+        win:rect(barX, by, barW, 4, U.c(0, 0, 0), 0.25)
+        local a = barX + barW * (d.lo - lo) / span
+        local b = barX + barW * (d.hi - lo) / span
+        local warm = (d.hi - lo) / span
+        win:rect(a, by, math.max(4, b - a), 4, U.c(0.4 + 0.6 * warm, 0.85 - 0.25 * warm, 1 - 0.8 * warm))
+        win:text(deg(d.hi), barX + barW + 8, ty, WX_WHITE, UIFont.Small)
+        ry = ry + rowH
+    end
 end }
 
 -- Route (carte façon Waze / Google Maps) : voir LastSignal_Route.lua.

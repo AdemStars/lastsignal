@@ -7,7 +7,8 @@
 -- Les dessins sont ceux des meubles du jeu de base : le mod cherche au lancement, dans toutes les tuiles
 -- du jeu, celles dont le nom ressemble à l'appareil (serveur, antenne, parabole, radio...).
 -- La liste trouvée est écrite dans Zomboid\Lua\LastSignal_tuiles.txt.
-require "BuildingObjects/ISBuildingObject"
+-- (ISBuildingObject est rangé dans le dossier "server" en Build 42 : il n'existe pas encore quand
+--  ce fichier client se charge. Le fantôme est donc créé au début de la partie, voir P.cursorClass.)
 require "TimedActions/LS_Action"
 require "LastSignal_Config"
 require "LastSignal_World"
@@ -97,10 +98,34 @@ local function isBad(text)
     return false
 end
 
+-- Dessins choisis à la main dans la liste LastSignal_tuiles.txt (tuiles du jeu de base, une seule case).
+-- S'il en manque un (autre version du jeu), on revient à la recherche par mots-clés.
+P.PRESET = {
+    server    = { W = "DylansElectronics01_62", N = "DylansElectronics01_63", E = "DylansElectronics01_62", S = "DylansElectronics01_63", label = "Servers" },
+    satellite = { W = "appliances_com_01_21", N = "appliances_com_01_20", E = "appliances_com_01_21", S = "appliances_com_01_20", label = "Satellite Dish" },
+    antenna   = { W = "DylansRandomFurniture03_15", N = "DylansRandomFurniture03_14", E = "DylansRandomFurniture03_12", S = "DylansRandomFurniture03_13", label = "Army Radio" },
+    bridge    = { W = "appliances_com_01_11", N = "appliances_com_01_10", E = "appliances_com_01_9", S = "appliances_com_01_8", label = "US ARMY COMM. Ham Radio" },
+    jammer    = { W = "DylansRandomFurniture03_19", N = "DylansRandomFurniture03_18", E = "DylansRandomFurniture03_16", S = "DylansRandomFurniture03_17", label = "Radio Device" },
+    private   = { W = "appliances_com_01_59", N = "appliances_com_01_58", E = "appliances_com_01_57", S = "appliances_com_01_56", label = "Makeshift Ham Radio" },
+    camera    = { W = "DylansElectronics01_52", N = "DylansElectronics01_53", E = "DylansElectronics01_52", S = "DylansElectronics01_53", label = "CCTV" },
+}
+
+local function presetOk(t)
+    if not t or not getSprite then return false end
+    for _, f in ipairs({ "W", "N", "E", "S" }) do
+        if not getSprite(t[f]) then return false end
+    end
+    return true
+end
+
 -- Choisit les dessins d'un appareil : { W = ..., N = ..., E = ..., S = ... } (selon les orientations trouvées).
 function P.sprites(kind)
     P.chosen = P.chosen or {}
     if P.chosen[kind] ~= nil then return P.chosen[kind] or nil end
+    if presetOk(P.PRESET[kind]) then
+        P.chosen[kind] = P.PRESET[kind]
+        return P.chosen[kind]
+    end
     local def = P.KINDS[kind]
     local found = false
     for _, key in ipairs(def and def.keywords or {}) do
@@ -137,27 +162,6 @@ function P.sprites(kind)
 end
 
 -- ---------- Le fantôme qui suit la souris ----------
-LS_PlaceCursor = ISBuildingObject:derive("LS_PlaceCursor")
-
-function LS_PlaceCursor:new(player, item, kind, sprites)
-    local o = {}
-    setmetatable(o, self)
-    self.__index = self
-    o:init()
-    o:setSprite(sprites.W)
-    o:setNorthSprite(sprites.N)
-    o:setEastSprite(sprites.E)
-    o:setSouthSprite(sprites.S)
-    o.player = player:getPlayerNum()
-    o.character = player
-    o.item = item
-    o.kind = kind
-    o.skipBuildAction = true
-    o.dragNilAfterPlace = true
-    o.noNeedHammer = true
-    return o
-end
-
 local function hasDevice(square)
     local objects = square:getObjects()
     for i = 0, objects:size() - 1 do
@@ -176,42 +180,85 @@ local function isOutside(square)
     return LastSignal.call(square, "isOutside") == true
 end
 
-function LS_PlaceCursor:isValid(square)
-    if not square then return false end
-    if LastSignal.call(square, "getFloor") == nil and (square:getZ() or 0) > 0 then return false end
-    if LastSignal.call(square, "isVehicleIntersecting") == true then return false end
-    if LastSignal.call(square, "isFreeOrMidair", true) == false then return false end
-    if hasDevice(square) then return false end
-    local def = P.KINDS[self.kind]
-    if def and def.outside and not isOutside(square) then return false end
-    -- Une antenne ou une parabole : pas deux relais sur la même case.
-    if (self.kind == "antenna" or self.kind == "satellite" or self.kind == "private")
-        and W.data().relays[W.relayId(square:getX(), square:getY(), square:getZ())] then
-        return false
+-- Crée la classe du fantôme (une seule fois), quand ISBuildingObject du jeu est chargé.
+function P.cursorClass()
+    if LS_PlaceCursor then return LS_PlaceCursor end
+    if not ISBuildingObject then pcall(require, "BuildingObjects/ISBuildingObject") end
+    if not ISBuildingObject or not ISBuildingObject.derive then return nil end
+    local C = ISBuildingObject:derive("LS_PlaceCursor")
+
+    function C:new(player, item, kind, sprites)
+        local o = {}
+        setmetatable(o, self)
+        self.__index = self
+        o:init()
+        o:setSprite(sprites.W)
+        o:setNorthSprite(sprites.N)
+        o:setEastSprite(sprites.E)
+        o:setSouthSprite(sprites.S)
+        o.player = player:getPlayerNum()
+        o.character = player
+        o.item = item
+        o.kind = kind
+        o.skipBuildAction = true
+        o.dragNilAfterPlace = true
+        o.noNeedHammer = true
+        return o
     end
-    return true
+
+    function C:isValid(square)
+        if not square then return false end
+        if LastSignal.call(square, "getFloor") == nil and (square:getZ() or 0) > 0 then return false end
+        if LastSignal.call(square, "isVehicleIntersecting") == true then return false end
+        if LastSignal.call(square, "isFreeOrMidair", true) == false then return false end
+        if hasDevice(square) then return false end
+        local def = P.KINDS[self.kind]
+        if def and def.outside and not isOutside(square) then return false end
+        -- Une antenne ou une parabole : pas deux relais sur la même case.
+        if (self.kind == "antenna" or self.kind == "satellite" or self.kind == "private")
+            and W.data().relays[W.relayId(square:getX(), square:getY(), square:getZ())] then
+            return false
+        end
+        return true
+    end
+
+    -- Appelé quand on clique : le personnage marche jusqu'à la case (déjà demandé), puis installe.
+    function C:create(x, y, z, north, sprite)
+        local kind, item, player = self.kind, self.item, self.character
+        local def = P.KINDS[kind]
+        LastSignal.doAction(player, def.time, "Craft", function(p)
+            if not p:getInventory():containsRecursive(item) then
+                p:Say("Je n'ai plus l'objet sur moi.")
+                return
+            end
+            local sq = getCell():getGridSquare(x, y, z)
+            LastSignal.send(p, "placeDevice", { kind = kind, x = x, y = y, z = z, sprite = sprite, itemId = item:getID(),
+                item = def.item, name = def.name .. " de " .. LastSignal.playerName(p),
+                powered = sq and LastSignal.hasPower and LastSignal.hasPower(sq) or false })
+            LastSignal.addXP(p, Perks.Electricity, def.xp)
+        end)
+    end
+
+    LS_PlaceCursor = C
+    return C
 end
 
--- Appelé quand on clique : le personnage marche jusqu'à la case (déjà demandé), puis installe.
-function LS_PlaceCursor:create(x, y, z, north, sprite)
-    local kind, item, player = self.kind, self.item, self.character
-    local def = P.KINDS[kind]
-    LastSignal.doAction(player, def.time, "Craft", function(p)
-        if not p:getInventory():containsRecursive(item) then return end
-        local sq = getCell():getGridSquare(x, y, z)
-        LastSignal.send(p, "placeDevice", { kind = kind, x = x, y = y, z = z, sprite = sprite, itemId = item:getID(),
-            item = def.item, name = def.name .. " de " .. LastSignal.playerName(p),
-            powered = sq and LastSignal.hasPower and LastSignal.hasPower(sq) or false })
-        LastSignal.addXP(p, Perks.Electricity, def.xp)
-    end)
-end
-
--- Lance le fantôme. Renvoie false si aucun dessin n'a été trouvé (on garde alors l'ancienne installation).
+-- Lance le fantôme. Renvoie false si c'est impossible (on garde alors l'ancienne installation, sur place).
 function P.start(player, item, kind)
     local sprites = P.sprites(kind)
-    if not sprites then return false end
-    local cursor = LS_PlaceCursor:new(player, item, kind, sprites)
-    getCell():setDrag(cursor, player:getPlayerNum())
+    local C = P.cursorClass()
+    if not sprites or not C then
+        print("[LastSignal] Fant\195\180me impossible pour " .. tostring(kind) .. " : dessins=" .. tostring(sprites ~= nil) .. " classe=" .. tostring(C ~= nil))
+        return false
+    end
+    local ok, err = pcall(function()
+        local cursor = C:new(player, item, kind, sprites)
+        getCell():setDrag(cursor, player:getPlayerNum())
+    end)
+    if not ok then
+        print("[LastSignal] Fant\195\180me impossible : " .. tostring(err))
+        return false
+    end
     return true
 end
 
@@ -293,5 +340,8 @@ local function protectMoveables()
 end
 Events.OnGameStart.Add(protectMoveables)
 
--- On cherche les dessins pendant le chargement de la partie (pas au premier clic).
-Events.OnGameStart.Add(function() P.scan() end)
+-- On cherche les dessins et on crée le fantôme au début de la partie (pas au premier clic).
+Events.OnGameStart.Add(function()
+    P.scan()
+    P.cursorClass()
+end)

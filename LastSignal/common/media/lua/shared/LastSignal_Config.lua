@@ -228,15 +228,25 @@ local DAYS = { "Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam." }
 local MONTHS = { "janvier", "f\195\169vrier", "mars", "avril", "mai", "juin", "juillet",
     "ao\195\187t", "septembre", "octobre", "novembre", "d\195\169cembre" }
 
--- "Ven. 9 juillet" : calcul du jour de la semaine (formule de Zeller simplifiée).
-function LastSignal.dateText(withYear)
+LastSignal.DAYS = DAYS
+
+-- Jour de la semaine d'aujourd'hui (0 = dimanche), formule de Zeller simplifiée.
+function LastSignal.weekday()
     local gt = getGameTime()
     local d, m, y = gt:getDay() + 1, gt:getMonth() + 1, gt:getYear()
     local mm, yy = m, y
     if mm < 3 then mm = mm + 12; yy = yy - 1 end
     local k, j = yy % 100, math.floor(yy / 100)
     local h = (d + math.floor(13 * (mm + 1) / 5) + k + math.floor(k / 4) + math.floor(j / 4) + 5 * j) % 7
-    local weekday = (h + 6) % 7 -- 0 = dimanche
+    return (h + 6) % 7
+end
+
+-- "Ven. 9 juillet"
+function LastSignal.dateText(withYear)
+    local gt = getGameTime()
+    local d, m = gt:getDay() + 1, gt:getMonth() + 1
+    local y = gt:getYear()
+    local weekday = LastSignal.weekday()
     local text = DAYS[weekday + 1] .. " " .. d .. " " .. MONTHS[m]
     if withYear then text = text .. " " .. y end
     return text

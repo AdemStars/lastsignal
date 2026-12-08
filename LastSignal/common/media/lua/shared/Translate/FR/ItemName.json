@@ -41,5 +41,8 @@
     "LastSignal.SatelliteDish": "Parabole satellite",
     "LastSignal.AnsweringMachine": "Répondeur",
     "LastSignal.BusinessCard": "Carte de visite",
-    "LastSignal.PostIt": "Post-it"
+    "LastSignal.PostIt": "Post-it",
+    "LastSignal.CarBox": "Boîtier connecté",
+    "LastSignal.SmartWatch_Left": "Montre connectée",
+    "LastSignal.SmartWatch_Right": "Montre connectée"
 }

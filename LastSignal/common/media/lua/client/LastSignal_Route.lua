@@ -3,13 +3,16 @@
 --  - Barre "Où aller ?" : choisir une destination (points enregistrés, traceurs, signalements).
 --  - Un appui sur la carte pose une épingle ; "Itinéraire" lance le guidage.
 --  - Guidage : bandeau vert avec flèche et consigne, ligne bleue, temps restant, heure d'arrivée.
+--    Le trajet suit les rues (LastSignal_RouteGraph.lua) ; sans plan des rues, c'est une ligne droite.
 --  - Bouton orange : signaler une horde, un danger, du ravitaillement, un refuge (partagé avec tous).
 --  - La carte est entièrement découverte (décision d'Adi : un smartphone a toute la carte).
 -- Si la carte du jeu ne peut pas s'afficher, une vue simplifiée (quadrillage) la remplace.
 require "ISUI/ISUIElement"
 require "LastSignal_UI_Smartphone"
 require "LastSignal_World"
+require "LastSignal_RouteGraph"
 
+local G = LastSignal.RouteGraph
 local APPS = LastSignal.SmartApps
 local U = LastSignal.SmartUI
 local W = LastSignal.World
@@ -545,17 +548,54 @@ function R.drawFlatMap(win, M, proj, dark)
 end
 
 -- Bandeau de guidage (en haut, vert).
-local function banner(win, M, rt, nav)
+-- Consigne d'un virage du trajet (angle en degrés, + = droite).
+local function turnText(d)
+    local a = math.abs(d)
+    local right = d > 0
+    local side = right and "droite" or "gauche"
+    if a < 60 then return "Serrez \195\160 " .. side, right and "nav_NE" or "nav_NO" end
+    if a <= 140 then return "Tournez \195\160 " .. side, right and "nav_E" or "nav_O" end
+    return "Faites demi-tour", "nav_S"
+end
+
+-- Ce que dit le bandeau : par la route si le trajet est calculé, sinon la direction à vol d'oiseau.
+local function guidance(win, rt, nav)
     local p = win.player
-    local text, arrow = instruction(rt, p:getX(), p:getY(), nav.x, nav.y)
+    local px, py = p:getX(), p:getY()
+    local cur = rt.cur
+    local q = cur and cur.q
+    if q and q.state == "found" then
+        local turn = G.nextTurn(cur, px, py)
+        local left = G.remaining(cur, px, py) or 0
+        if turn then
+            local text, arrow = turnText(turn.turn)
+            local sub = turn.dist <= 15 and "maintenant" or ("dans " .. LastSignal.distanceText(turn.dist))
+            if turn.street and turn.street ~= "" then sub = sub .. " \194\183 " .. turn.street end
+            return text, arrow, sub
+        end
+        local street = G.streetHere(cur)
+        return "Continuez tout droit", "nav_N", "arriv\195\169e dans " .. LastSignal.distanceText(left) .. (street and (" \194\183 " .. street) or "")
+    end
+    local text, arrow = instruction(rt, px, py, nav.x, nav.y)
+    local dist = LastSignal.distance(px, py, nav.x, nav.y)
+    local status = G.status()
+    local sub
+    if (q and q.state == "search") or status == "collect" or status == "nodes" or status == "link" then
+        sub = "Calcul de l'itin\195\169raire... " .. math.floor(G.progress() * 100) .. " %"
+    else
+        sub = LastSignal.distanceText(dist) .. " \194\183 vers " .. tostring(nav.name)
+    end
+    return text, arrow, sub
+end
+
+local function banner(win, M, rt, nav)
+    local text, arrow, sub = guidance(win, rt, nav)
     local x, y, w, h = M.x + 10, M.y + 8, M.w - 20, 74
     win:imgTint("map_round", x + 1, y + 3, w, h, BLACK, 0.22)
     win:imgTint("map_round", x, y, w, h, NAV_GREEN)
     win:imgTint(arrow, x + 12, y + 15, 44, 44, U.WHITE)
     win:text(win:ellipsis(text, UIFont.Medium, w - 80), x + 66, y + 14, U.WHITE, UIFont.Medium)
-    local dist = LastSignal.distance(p:getX(), p:getY(), nav.x, nav.y)
-    win:text(win:ellipsis(LastSignal.distanceText(dist) .. " \194\183 vers " .. tostring(nav.name), UIFont.Small, w - 80),
-        x + 66, y + 44, c(0.82, 0.95, 0.86), UIFont.Small)
+    win:text(win:ellipsis(sub, UIFont.Small, w - 80), x + 66, y + 44, c(0.82, 0.95, 0.86), UIFont.Small)
 end
 
 -- Barre de recherche (en haut).
@@ -582,16 +622,18 @@ local function sheetContent(win, st, pal, M, rt, nav, net)
     local light = c(pal.line.r, pal.line.g, pal.line.b)
 
     if nav then
-        local dist = LastSignal.distance(p:getX(), p:getY(), nav.x, nav.y)
+        local road = G.remaining(rt.cur, p:getX(), p:getY())
+        local dist = road or LastSignal.distance(p:getX(), p:getY(), nav.x, nav.y)
         local speed = rt.speed
         if not speed or speed < 30 then speed = defaultSpeed(p) end
         local hours = dist / speed
         win:text(etaText(hours), X, top + 18, c(0.1, 0.6, 0.3), UIFont.Large)
         win:text("Arriv\195\169e " .. arrivalClock(hours), X + W2, top + 22, pal.sub, UIFont.Small, "right")
         local how = p:getVehicle() and "en voiture" or "\195\160 pied"
-        win:text(win:ellipsis(LastSignal.distanceText(dist) .. " \195\160 vol d'oiseau \194\183 " .. how, UIFont.Small, W2), X, top + 46, pal.sub, UIFont.Small)
+        win:text(win:ellipsis(LastSignal.distanceText(dist) .. (road and " par la route" or " \195\160 vol d'oiseau") .. " \194\183 " .. how, UIFont.Small, W2), X, top + 46, pal.sub, UIFont.Small)
         pill(win, X, btnY, 120, "Arr\195\170ter", c(0.85, 0.2, 0.18), U.WHITE, function(w2)
             R.setNav(w2.player, nil)
+            G.clear()
             w2:toast("Guidage arr\195\170t\195\169")
         end)
         pill(win, X + 130, btnY, 120, "Recentrer", light, st.accent, function(w2) R.state(w2).follow = true end)
@@ -704,8 +746,20 @@ function R.overlay(win)
     end
     local px, py = proj.toUI(p:getX(), p:getY())
     if nav then
-        local nx, ny = proj.toUI(nav.x, nav.y)
-        routeLine(win, px, py, nx, ny, M)
+        local q = rt.cur and rt.cur.q
+        if q and q.state == "found" then
+            -- Le trajet par les rues, depuis l'endroit où en est le joueur.
+            local pts = q.path
+            local ax, ay = px, py
+            for i = math.min(#pts, rt.cur.idx + 1), #pts do
+                local bx, by = proj.toUI(pts[i].x, pts[i].y)
+                routeLine(win, ax, ay, bx, by, M)
+                ax, ay = bx, by
+            end
+        else
+            local nx, ny = proj.toUI(nav.x, nav.y)
+            routeLine(win, px, py, nx, ny, M)
+        end
     end
     for _, it in ipairs(R.items(p)) do
         local x, y = proj.toUI(it.x, it.y)
@@ -819,8 +873,18 @@ APPS.route = { label = "Route", ownBackground = true, draw = function(win, st, p
     local nav = R.nav(p)
     if nav and LastSignal.distance(p:getX(), p:getY(), nav.x, nav.y) < 12 then
         R.setNav(p, nil)
+        G.clear()
+        nav = nil
         win:toast("Vous \195\170tes arriv\195\169")
         getSoundManager():playUISound("UIToggleTickBox")
+    end
+    -- Trajet par les rues (calculé petit à petit, voir LastSignal_RouteGraph.lua).
+    if nav then
+        rt.cur = G.route(p:getX(), p:getY(), nav.x, nav.y)
+        G.follow(rt.cur, p:getX(), p:getY())
+    else
+        rt.cur = nil
+        G.clear()
     end
 
     if rt.view == "search" then
@@ -837,6 +901,7 @@ APPS.route = { label = "Route", ownBackground = true, draw = function(win, st, p
     local mv = R.mapView(win, M)
     if mv then
         local api = mv.mapAPI
+        G.ensure(LastSignal.call(api, "getStreetsAPI"))
         if rt.centerTo then
             api:centerOn(rt.centerTo.x, rt.centerTo.y)
             rt.centerTo = nil
