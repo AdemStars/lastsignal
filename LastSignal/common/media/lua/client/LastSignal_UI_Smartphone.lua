@@ -19,6 +19,9 @@ local RED = c(0.85, 0.2, 0.2)
 local IOS = {
     name = "iphone", width = 340, height = 700, body = "iphone_body",
     sx = 17, sy = 17, sw = 306, sh = 666,                  -- l'écran dans la fenêtre
+    -- Coins arrondis de l'écran : marge à gauche et à droite pour chaque ligne du haut (et du bas),
+    -- relevée sur ios_light.png. Sert aux apps qui peignent leur propre fond (Météo).
+    corner = { 37, 31, 28, 25, 24, 22, 20, 18, 17, 16, 14, 13, 12, 11, 10, 10, 9, 8, 7, 7, 6, 6, 5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1 },
     walls = { "ios_wall1", "ios_wall2", "ios_wall3" },
     wallDarkText = { false, false, false },
     bgLight = "ios_light", bgDark = "ios_dark", bgChatLight = "ios_white", bgChatDark = "ios_dark",
@@ -48,6 +51,7 @@ local IOS = {
 local PIXEL = {
     name = "pixel", width = 340, height = 700, body = "pixel_body",
     sx = 15, sy = 15, sw = 310, sh = 670,
+    corner = { 26, 23, 20, 18, 16, 14, 13, 12, 10, 9, 8, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1 },
     walls = { "px_wall1", "px_wall2", "px_wall3" },
     wallDarkText = { true, false, false },
     bgLight = "px_light", bgDark = "px_dark", bgChatLight = "px_light", bgChatDark = "px_dark",
@@ -81,6 +85,40 @@ LastSignal.SmartUI = U
 U.c = c
 U.WHITE = WHITE
 U.RED = RED
+
+-- Fond en dégradé vertical (couleur "top" en haut, "bottom" en bas) qui suit les coins arrondis de l'écran.
+-- Les lignes des coins sont dessinées une par une, le milieu en grandes bandes.
+function U.gradientScreen(win, st, top, bottom)
+    local corner = st.corner or {}
+    local R = #corner
+    local function col(y)
+        local k = math.max(0, math.min(1, y / st.sh))
+        return U.c(top.r + (bottom.r - top.r) * k, top.g + (bottom.g - top.g) * k, top.b + (bottom.b - top.b) * k)
+    end
+    -- Coins : une ligne par pixel, rétrécie de la marge du coin (on regroupe les lignes de même marge).
+    local function cornerRows(fromTop)
+        local i = 1
+        while i <= R do
+            local j = i
+            while j < R and corner[j + 1] == corner[i] do j = j + 1 end
+            local inset, rows = corner[i], j - i + 1
+            local y = fromTop and (i - 1) or (st.sh - j)
+            win:rect(st.sx + inset, st.sy + y, st.sw - 2 * inset, rows, col(y))
+            i = j + 1
+        end
+    end
+    cornerRows(true)
+    cornerRows(false)
+    -- Milieu : bandes pleine largeur.
+    -- (positions entières : avec des demi-pixels, il resterait une fine ligne entre deux bandes)
+    local bands = 24
+    local h = (st.sh - 2 * R) / bands
+    for i = 0, bands - 1 do
+        local y0 = R + math.floor(i * h)
+        local y1 = (i == bands - 1) and (st.sh - R) or (R + math.floor((i + 1) * h))
+        win:rect(st.sx, st.sy + y0, st.sw, y1 - y0, col((y0 + y1) / 2))
+    end
+end
 
 function U.bottom(st)
     return st.sy + st.sh - 40

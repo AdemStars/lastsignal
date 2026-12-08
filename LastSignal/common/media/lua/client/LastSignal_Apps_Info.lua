@@ -119,18 +119,13 @@ local function readForecast()
     return #days > 0 and days or nil
 end
 
--- Ciel en fond d'écran : bleu le jour, nuit bleu nuit, gris s'il pleut.
+-- Ciel en fond d'écran : bleu le jour, nuit bleu nuit, gris s'il pleut (coins arrondis comme l'écran).
 local function sky(win, st, c)
     local top, bottom
     if c and c.night then top, bottom = U.c(0.05, 0.07, 0.17), U.c(0.17, 0.21, 0.38)
     elseif c and (c.rain > 0.05 or c.clouds > 0.6 or c.fog > 0.4) then top, bottom = U.c(0.33, 0.39, 0.48), U.c(0.55, 0.6, 0.67)
     else top, bottom = U.c(0.16, 0.45, 0.85), U.c(0.45, 0.7, 0.95) end
-    local bands = 24
-    local h = st.sh / bands
-    for i = 0, bands - 1 do
-        local k = i / (bands - 1)
-        win:rect(st.sx, st.sy + i * h, st.sw, h + 1, U.c(top.r + (bottom.r - top.r) * k, top.g + (bottom.g - top.g) * k, top.b + (bottom.b - top.b) * k))
-    end
+    U.gradientScreen(win, st, top, bottom)
 end
 
 -- Grosse température : chiffres en Massive, signe moins et degré dessinés.
@@ -150,10 +145,15 @@ local function bigTemp(win, t, cx, y)
 end
 
 -- Petite case "détail" (fond blanc transparent).
+-- Hauteur d'une case : suit la taille des polices du jeu (réglable dans les options).
+local function tileHeight(win)
+    return 7 + win:fontHeight(UIFont.Small) + 3 + win:fontHeight(UIFont.Medium) + 7
+end
+
 local function tile(win, x, y, w, h, label, value)
     win:rect(x, y, w, h, U.c(1, 1, 1), 0.16)
-    win:text(label, x + 10, y + 7, WX_SOFT, UIFont.Small)
-    win:text(win:ellipsis(value, UIFont.Medium, w - 16), x + 10, y + 26, WX_WHITE, UIFont.Medium)
+    win:text(win:ellipsis(label, UIFont.Small, w - 16), x + 10, y + 7, WX_SOFT, UIFont.Small)
+    win:text(win:ellipsis(value, UIFont.Medium, w - 16), x + 10, y + 10 + win:fontHeight(UIFont.Small), WX_WHITE, UIFont.Medium)
 end
 
 local function dayName(d)
@@ -176,90 +176,120 @@ APPS.weather = { label = "M\195\169t\195\169o", ownBackground = true, draw = fun
     local net = LastSignal.isNetworkUp(p)
     local c = net and readNow(p) or nil
     local last = cache(win, c)
+    -- Toutes les hauteurs suivent la taille réelle des polices (option "taille de police" du jeu).
+    local fS, fM = win:fontHeight(UIFont.Small), win:fontHeight(UIFont.Medium)
     sky(win, st, c)
     U.statusBar(win, st, WX_WHITE)
-    -- Retour
+    -- Retour (même place que dans les autres apps)
     win:text(st.name == "iphone" and "< Retour" or "<-", st.sx + 16, st.sy + 44, WX_WHITE, UIFont.Medium)
     win:zone(st.sx + 8, st.sy + 38, 100, 30, function(w2) w2:back() end)
 
     local cx = st.sx + st.sw / 2
-    local y = st.sy + 78
+    local y = st.sy + 44 + fM + 10
     win:text("Comt\195\169 de Knox", cx, y, WX_WHITE, UIFont.Medium, "center")
-    y = y + 24
+    y = y + fM + 2
     if not c then
         -- Pas de réseau : dernières mesures gardées dans le téléphone.
         if last then
-            y = y + bigTemp(win, last.temp, cx, y)
+            y = y + bigTemp(win, last.temp, cx, y) - 4
             win:text(last.word or "", cx, y, WX_WHITE, UIFont.Medium, "center")
+            y = y + fM + 4
             local ago = math.floor(LastSignal.hours() - (last.h or 0))
-            win:text("Derni\195\168re mise \195\160 jour il y a " .. ago .. " h", cx, y + 24, WX_SOFT, UIFont.Small, "center")
-            y = y + 52
+            win:text("Derni\195\168re mise \195\160 jour il y a " .. ago .. " h", cx, y, WX_SOFT, UIFont.Small, "center")
+            y = y + fS + 14
         end
         local msg = net and "Donn\195\169es m\195\169t\195\169o indisponibles." or "Pas de r\195\169seau : la m\195\169t\195\169o ne se met plus \195\160 jour."
         for _, l in ipairs(win:wrap(msg, UIFont.Small, st.sw - 60)) do
             win:text(l, cx, y, WX_WHITE, UIFont.Small, "center")
-            y = y + 17
+            y = y + fS + 2
         end
         return
     end
 
     local days = readForecast()
     local today = days and days[1] and days[1].d == 0 and days[1] or nil
-    y = y + bigTemp(win, c.temp, cx, y) - 4
+    local tempY = y
+    local fh = bigTemp(win, c.temp, cx, y)
+    -- Icône du temps à droite, centrée sur la grosse température.
+    local ic = math.max(40, math.min(64, fh))
+    win:imgTint(c.icon, st.sx + st.sw - 20 - ic, tempY + (fh - ic) / 2, ic, ic, WX_WHITE)
+    y = y + fh - 4
     win:text(c.word, cx, y, WX_WHITE, UIFont.Medium, "center")
-    y = y + 22
+    y = y + fM + 2
     if today then
         win:text("Max. " .. deg(today.hi) .. "   Min. " .. deg(today.lo), cx, y, WX_WHITE, UIFont.Small, "center")
+        y = y + fS
     end
-    win:imgTint(c.icon, st.sx + st.sw - 74, st.sy + 100, 54, 54, WX_WHITE)
-    y = y + 28
+    y = y + 12
 
     -- Détails : 2 x 2 cases.
     local gap = 8
+    local th = tileHeight(win)
     local tw = (st.sw - 28 - gap) / 2
     local x1, x2 = st.sx + 14, st.sx + 14 + tw + gap
     local wind = math.floor(c.wind + 0.5) .. " km/h"
     if not celsius() then wind = math.floor(c.wind * 0.621 + 0.5) .. " mph" end
     if c.windDir and c.windDir ~= "" then wind = wind .. " " .. c.windDir end
-    tile(win, x1, y, tw, 52, "Ressenti", c.feels and deg(c.feels) or deg(c.temp))
-    tile(win, x2, y, tw, 52, "Vent", wind)
-    y = y + 52 + gap
-    tile(win, x1, y, tw, 52, "Humidit\195\169", c.humidity and (math.floor(c.humidity * 100 + 0.5) .. " %") or "-")
-    tile(win, x2, y, tw, 52, c.snow and "Neige" or (c.fog > c.rain and "Brouillard" or "Pr\195\169cipitations"),
+    tile(win, x1, y, tw, th, "Ressenti", c.feels and deg(c.feels) or deg(c.temp))
+    tile(win, x2, y, tw, th, "Vent", wind)
+    y = y + th + gap
+    tile(win, x1, y, tw, th, "Humidit\195\169", c.humidity and (math.floor(c.humidity * 100 + 0.5) .. " %") or "-")
+    tile(win, x2, y, tw, th, c.snow and "Neige" or (c.fog > c.rain and "Brouillard" or "Pr\195\169cipitations"),
         math.floor(math.max(c.rain, c.fog > c.rain and c.fog or 0) * 100 + 0.5) .. " %")
-    y = y + 52 + 12
+    y = y + th + 12
 
     -- Prévisions sur 5 jours, avec une barre min / max comme sur les vrais téléphones.
-    local boxH = U.bottom(st) - y - 4
-    if days then boxH = math.min(boxH, 38 + #days * 34) else boxH = math.min(boxH, 100) end
-    win:rect(st.sx + 14, y, st.sw - 28, boxH, U.c(1, 1, 1), 0.16)
-    win:text("PR\195\137VISIONS SUR 5 JOURS", st.sx + 26, y + 8, WX_SOFT, UIFont.Small)
-    local ry = y + 30
+    -- La case fait juste la hauteur des lignes ; s'il manque de place, on montre moins de jours.
+    local headH = 8 + fS + 6
+    local avail = U.bottom(st) - 6 - y
+    local bx, bw = st.sx + 14, st.sw - 28
     if not days then
-        for _, l in ipairs(win:wrap("Il faut une parabole satellite ou une station de radio remise en marche pour les pr\195\169visions.", UIFont.Small, st.sw - 60)) do
-            win:text(l, st.sx + 26, ry, WX_WHITE, UIFont.Small)
-            ry = ry + 17
+        local lines = win:wrap("Il faut une parabole satellite ou une station de radio remise en marche pour les pr\195\169visions.", UIFont.Small, bw - 24)
+        local boxH = math.min(avail, headH + #lines * (fS + 2) + 8)
+        win:rect(bx, y, bw, boxH, U.c(1, 1, 1), 0.16)
+        win:text("PR\195\137VISIONS SUR 5 JOURS", bx + 12, y + 8, WX_SOFT, UIFont.Small)
+        local ry = y + headH
+        for _, l in ipairs(lines) do
+            if ry + fS > y + boxH then break end
+            win:text(l, bx + 12, ry, WX_WHITE, UIFont.Small)
+            ry = ry + fS + 2
         end
         return
     end
+    local rowH = math.max(30, fS + 14)
+    local shown = math.min(#days, math.floor((avail - headH - 4) / rowH))
+    if shown < 1 then return end
+    local boxH = headH + shown * rowH + 4
+    win:rect(bx, y, bw, boxH, U.c(1, 1, 1), 0.16)
+    win:text("PR\195\137VISIONS SUR " .. shown .. " JOURS", bx + 12, y + 8, WX_SOFT, UIFont.Small)
+    -- Colonnes calculées d'après la largeur réelle des textes.
+    local nameW = 0
+    for i = 1, shown do nameW = math.max(nameW, win:textWidth(dayName(days[i].d), UIFont.Small)) end
+    local degW = win:textWidth("-00\194\176", UIFont.Small)
+    local iconS = math.min(26, rowH - 6)
+    local iconX = bx + 12 + nameW + 8
+    local loRight = iconX + iconS + 8 + degW
+    local hiX = bx + bw - 12 - degW
+    local barX = loRight + 8
+    local barW = math.max(20, hiX - 8 - barX)
     local lo, hi = 999, -999
-    for _, d in ipairs(days) do lo = math.min(lo, d.lo) ; hi = math.max(hi, d.hi) end
+    for i = 1, shown do lo = math.min(lo, days[i].lo) ; hi = math.max(hi, days[i].hi) end
     local span = math.max(1, hi - lo)
-    local rowH = math.min(34, (boxH - 34) / #days)
-    local barX, barW = st.sx + 160, st.sw - 230
-    for _, d in ipairs(days) do
-        win:rect(st.sx + 26, ry - 3, st.sw - 52, 1, U.c(1, 1, 1), 0.2)
-        local ty = ry + (rowH - win:fontHeight(UIFont.Small)) / 2
-        win:text(dayName(d.d), st.sx + 26, ty, WX_WHITE, UIFont.Small)
-        win:imgTint(d.icon, st.sx + 86, ry + (rowH - 26) / 2, 26, 26, WX_WHITE)
-        win:text(deg(d.lo), barX - 8, ty, WX_SOFT, UIFont.Small, "right")
+    local ry = y + headH
+    for i = 1, shown do
+        local d = days[i]
+        win:rect(bx + 12, ry, bw - 24, 1, U.c(1, 1, 1), 0.2)
+        local ty = ry + (rowH - fS) / 2
+        win:text(dayName(d.d), bx + 12, ty, WX_WHITE, UIFont.Small)
+        win:imgTint(d.icon, iconX, ry + (rowH - iconS) / 2, iconS, iconS, WX_WHITE)
+        win:text(deg(d.lo), loRight, ty, WX_SOFT, UIFont.Small, "right")
         local by = ry + rowH / 2 - 2
         win:rect(barX, by, barW, 4, U.c(0, 0, 0), 0.25)
         local a = barX + barW * (d.lo - lo) / span
         local b = barX + barW * (d.hi - lo) / span
         local warm = (d.hi - lo) / span
         win:rect(a, by, math.max(4, b - a), 4, U.c(0.4 + 0.6 * warm, 0.85 - 0.25 * warm, 1 - 0.8 * warm))
-        win:text(deg(d.hi), barX + barW + 8, ty, WX_WHITE, UIFont.Small)
+        win:text(deg(d.hi), hiX, ty, WX_WHITE, UIFont.Small)
         ry = ry + rowH
     end
 end }
