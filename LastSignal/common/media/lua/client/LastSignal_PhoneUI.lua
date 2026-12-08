@@ -42,6 +42,10 @@ function LS_Phone:new(x, y, phone, player, model)
     o.zones = {}       -- zones cliquables, recalculées à chaque image
     o.moveWithMouse = true
     o.background = false
+    -- Le jeu garde normalement toute fenêtre entière dans l'écran (ISUIElement:setY).
+    -- Le téléphone doit pouvoir descendre sous le bord (rangé, seul le haut dépasse) :
+    -- on coupe cette règle, et keepInside() la remplace quand le téléphone est sorti.
+    o.keepOnScreen = false
     return o
 end
 
@@ -266,9 +270,22 @@ function LS_Phone:powerOff()
     getSoundManager():playUISound("UIToggleTickBox")
 end
 
+-- Téléphone sorti (pas rangé, pas en train de glisser) : on le garde entier dans l'écran,
+-- par exemple si on l'a déplacé à la souris trop près d'un bord.
+function LS_Phone:keepInside()
+    if self.sliding or self.tucked then return end
+    local maxX = getCore():getScreenWidth() - self.width
+    local maxY = screenH() - self.height
+    local x = math.max(0, math.min(self:getX(), maxX))
+    local y = math.max(0, math.min(self:getY(), maxY))
+    if x ~= self:getX() then self:setX(x) end
+    if y ~= self:getY() then self:setY(y) end
+end
+
 function LS_Phone:prerender()
     self.zones = {}
     if self:updateSlide() then return end
+    LS_Phone.keepInside(self)
     -- Téléphone vide ou plus dans l'inventaire : on ferme.
     if LastSignal.getBattery(self.phone) <= 0 or not self.player:getInventory():containsRecursive(self.phone) then
         self:close()

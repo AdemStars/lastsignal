@@ -64,6 +64,7 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 10 | Montre connectée portée au poignet (clic droit > porter) | App Santé complète : coeur, température, faim, soif, fatigue, stress, blessures. Sans montre : seulement le podomètre (pas du jour, distance) |
 | 10 | Poser un appareil (serveur, antenne, parabole, pont radio, brouilleur, relais privé, caméra) | Le fantôme suit la souris. Dessins : baie de serveurs, parabole, radio militaire, radio ham, caméra CCTV. Un message dit si la pose échoue |
 | 10 | App Route : « Itinéraire » | La ligne bleue suit les rues ; le bandeau dit « Tournez à droite · dans 120 m · nom de la rue ». Le temps restant compte la distance par la route. Hors du trajet de plus de 30 m : nouveau calcul. Au premier guidage, « Calcul de l'itinéraire... » pendant quelques secondes |
+| 10 | Ranger le téléphone (flèche du haut ou bouton de verrouillage) | Le téléphone descend sous le bord de l'écran : on ne voit plus que son haut (heure, réseau). Avant, le jeu le gardait entier à l'écran. Sorti, on peut le déplacer à la souris sans qu'il sorte de l'écran |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
