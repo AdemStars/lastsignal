@@ -2,7 +2,8 @@
 -- Le panneau (client/LastSignal_RelayPanel.lua) envoie l'ordre "relayAdmin" avec une opération :
 --   toggle (allumer / éteindre), power (puissance d'émission 1 à 3), rename, lock / unlock (mot de passe),
 --   kick (retirer un membre), admin (donner ou retirer les droits), claim (devenir responsable),
---   firewall (renforcer le pare-feu), remove (supprimer un réseau ou démonter une antenne).
+--   firewall (renforcer le pare-feu), remove (supprimer un réseau ou démonter une antenne),
+--   roaming (ouvrir ou fermer l'itinérance aux SIM des autres opérateurs).
 -- Chaque relais garde un journal (r.events) et compte les messages du jour (r.traffic).
 require "LastSignal_Config"
 require "LastSignal_World"
@@ -55,6 +56,14 @@ function OPS.power(player, r, args, name)
     r.power = level
     local label = ({ "faible", "normale", "forte" })[level]
     S.relayEvent(r, "Puissance " .. label .. " (" .. name .. ")")
+end
+
+-- Itinérance : le relais accepte aussi les SIM des autres opérateurs.
+function OPS.roaming(player, r, args, name)
+    if W.relayLocked(r) or LastSignal.Sim.relayOperator(r) == nil then return end
+    r.roaming = not r.roaming or nil
+    S.relayEvent(r, (r.roaming and "Itin\195\169rance ouverte par " or "Itin\195\169rance ferm\195\169e par ") .. name)
+    notify(player, r.name .. (r.roaming and " : toutes les SIM sont accept\195\169es" or " : seulement les SIM " .. LastSignal.Sim.opName(LastSignal.Sim.relayOperator(r))))
 end
 
 function OPS.rename(player, r, args, name)

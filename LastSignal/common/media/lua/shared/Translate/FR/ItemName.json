@@ -45,5 +45,7 @@
     "LastSignal.CarBox": "Boîtier connecté",
     "LastSignal.SmartWatch_Left": "Montre connectée",
     "LastSignal.SmartWatch_Right": "Montre connectée",
-    "LastSignal.ServerRack": "Baie de serveurs"
+    "LastSignal.ServerRack": "Baie de serveurs",
+
+    "LastSignal.SimCard": "Carte SIM"
 }

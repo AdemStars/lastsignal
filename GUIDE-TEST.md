@@ -70,6 +70,13 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 11 | Clic droit sur un objet du mod > `[Test] Régler le modèle 3D` | Fenêtre de réglage : décalage, rotation et taille, dans la main ou au sol. Le modèle bouge tout de suite. Le bouton « Écrire dans console.txt » note le réglage pour Claude |
 | 11 | Baie de serveurs (kit de test v6) posée par terre | Grande armoire noire en 3D avec des serveurs rangés. On l'ouvre comme un sac posé au sol : elle n'accepte que les serveurs de données (50 de capacité) |
 | 11 | Option de la partie « Version française des objets » (Automatique / Toujours / Jamais) | Sur une carte Project France (ou avec « Toujours ») : chargeur et prise connectée à prise ronde, répondeur en français avec cordon et prise en T, bipeur bleu « RAPPELER », carte de visite tricolore, avec leurs icônes. Un message « objets en version française » apparaît dans console.txt |
+| SIM | Kit de test v7 : deux cartes SIM | « Carte SIM Knox Cellular (555-xxxx) » avec le code PIN 1234, et « Carte SIM Riverside Mobile » sans code |
+| SIM | Ton ancien téléphone (partie déjà commencée) | Il garde son numéro sur une SIM AmeriGlobe sans code. Ses contacts et ses messages restent dans le téléphone |
+| SIM | Clic droit sur un téléphone > « Retirer la carte SIM » | La carte arrive dans l'inventaire. Téléphone sans SIM : « Pas de carte SIM » (accueil Nokia, Paramètres > Carte SIM, Contacts), SMS et appels refusés, sauf le 911. Les contacts sont toujours là |
+| SIM | Clic droit sur le téléphone > « Mettre une carte SIM » (ou clic droit sur la carte > « Mettre dans ») | L'écran se ferme ; à la prochaine ouverture, le téléphone demande le code PIN sur le pavé. 3 erreurs : SIM bloquée. Paramètres > Carte SIM (Nokia : Réglages > SIM) redemande le code |
+| SIM | SIM bloquée + Flipper Zero (Électricité 3) | Clic droit > « Débloquer la SIM (Flipper Zero) » : plus de code PIN |
+| SIM | Après la grande panne : réseau par opérateur | Chaque relais de la carte appartient à un opérateur (panneau du relais > État > Opérateur ; app Mes antennes). Une SIM d'un autre opérateur n'y capte pas, sauf si on ouvre l'itinérance (panneau > Réglages > Itinérance : Ouvrir). En itinérance, le réseau s'appelle « Knox Cellular (itin.) ». Les antennes, paraboles et camions des joueurs servent toutes les SIM |
+| SIM | Téléphones trouvés dans le monde | 1 fois sur 10 sans SIM ; sinon une fois sur deux avec un code PIN (souvent 0000 ou 1234, parfois donné par un SMS de « Maman »). Cartes SIM dans les magasins d'électronique, les bureaux et sur les zombies |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
@@ -87,3 +94,4 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - La lumière froide de la lampe et la montre connectée (dessin 3D de la montre digitale du jeu) : à vérifier en jeu.
 - Le démarrage avec le boîtier : la fonction du jeu `tryStartEngine` est utilisée comme la vraie clé.
 - Les modèles 3D (lot 11) : la taille réelle et la position dans la main sont des valeurs de départ. Si le téléphone est trop grand, trop petit ou mal tenu, utilise `[Test] Régler le modèle 3D` puis « Écrire dans console.txt ».
+- Les noms des opérateurs (Knox Cellular, Riverside Mobile ; France Télécom et Hexafone sur Project France) sont provisoires. La carte Project France est reconnue si le nom d'un mod actif contient « projectfrance » : à vérifier avec le vrai mod.

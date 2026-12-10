@@ -150,8 +150,10 @@ function Calls.start(player, who)
     local rec = Calls.NUMBERS[who]
     local entry = logCall(player, who, "out")
     if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
-        Calls.current = { who = who, num = who, state = "ended", start = now(), lines = { "Pas de r\195\169seau." }, entry = entry, player = player }
-        finish(Calls.current, "Pas de r\195\169seau")
+        -- La raison exacte quand elle vient du téléphone (pas de SIM, code PIN, mode avion...).
+        local why = LastSignal.noNetworkReason(player) or "Pas de r\195\169seau"
+        Calls.current = { who = who, num = who, state = "ended", start = now(), lines = { why .. "." }, entry = entry, player = player }
+        finish(Calls.current, why)
         return
     end
     if rec then

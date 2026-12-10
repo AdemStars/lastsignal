@@ -511,3 +511,26 @@ GADGETS = [phone_charger, crank_charger, power_bank, solar_charger, bike_dynamo,
            jammer_station, gps_tracker, motion_sensor, smart_plug, door_sensor, security_camera,
            answering_machine, business_card, post_it, car_box, private_relay, radio_bridge, small_antenna,
            antenna_kit, satellite_dish, data_server]
+
+
+def sim_card():
+    """Carte SIM : blanche, coin coupé, puce dorée, bande bleue en bas (comme l'icône)."""
+    tx = Tex(64)
+    d = tx.draw
+    W, H = 0.025, 0.015
+    d.polygon([(2, 2), (52, 2), (60, 10), (60, 36), (2, 36)], fill=(246, 246, 242, 255))   # coin coupé en haut à droite
+    d.rectangle([2, 28, 60, 36], fill=(40, 90, 190, 255))
+    d.rounded_rectangle([8, 9, 24, 23], 2, fill=(214, 176, 70, 255))
+    d.line([8, 16, 24, 16], fill=(160, 120, 30, 255)); d.line([16, 9, 16, 23], fill=(160, 120, 30, 255))
+    top = tx.region(2, 2, 59, 35)
+    s = tx.color((240, 240, 236))
+    c = 0.004
+    outline = lambda dd: [(W / 2 - dd, -H / 2 + dd), (W / 2 - dd, H / 2 - c - dd * 0.4), (W / 2 - c - dd * 0.4, H / 2 - dd),
+                          (-W / 2 + dd, H / 2 - dd), (-W / 2 + dd, -H / 2 + dd)]
+    mo = Model("SimCard")
+    mo.prism(outline, 0.0, 0.0008, top, s, s)
+    mo.views = [(70, -20)]
+    return mo, tx
+
+
+GADGETS.append(sim_card)

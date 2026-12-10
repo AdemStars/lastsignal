@@ -79,6 +79,8 @@ def preview(obj, png, outdir):
         cam_data = bpy.data.cameras.new("cam")
         cam_data.type = "ORTHO"
         cam_data.ortho_scale = size * 1.5
+        cam_data.clip_start = size * 0.01
+        cam_data.clip_end = size * 20
         cam = bpy.data.objects.new("cam", cam_data)
         scn.collection.objects.link(cam)
         e, a = math.radians(elev), math.radians(az)

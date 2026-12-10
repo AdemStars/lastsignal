@@ -66,12 +66,18 @@ local LOOT = {
     { "GarageTools",         { "LastSignal.CarBox", 1 } },
     { "BedroomDresser",      { "LastSignal.SmartWatch_Left", 0.4 } },
     { "BedroomSideTable",    { "LastSignal.SmartWatch_Left", 0.4 } },
+    -- Cartes SIM : magasins d'électronique, bureaux, tiroirs (souvent avec un code PIN)
+    { "ElectronicStoreMisc", { "LastSignal.SimCard", 8 } },
+    { "CrateElectronics",    { "LastSignal.SimCard", 4 } },
+    { "DeskGeneric",         { "LastSignal.SimCard", 1.5 } },
+    { "OfficeDesk",          { "LastSignal.SimCard", 1.5 } },
+    { "BedroomDresser",      { "LastSignal.SimCard", 0.8 } },
 }
 
 -- Dans les poches des zombies : téléphones, bipeurs, écouteurs, numéros griffonnés.
 local ZOMBIE = { "LastSignal.Nokia2110", 1.2, "LastSignal.IPhone", 0.7, "LastSignal.PixelPhone", 0.7,
     "LastSignal.Earphones", 0.6, "LastSignal.Pager", 0.6, "LastSignal.BusinessCard", 0.8, "LastSignal.PostIt", 0.6,
-    "LastSignal.PhoneCharger", 0.2, "LastSignal.PowerBank", 0.2, "LastSignal.SmartWatch_Left", 0.3 }
+    "LastSignal.PhoneCharger", 0.2, "LastSignal.PowerBank", 0.2, "LastSignal.SmartWatch_Left", 0.3, "LastSignal.SimCard", 0.5 }
 
 -- Boîtes à gants : chargeurs, téléphone oublié, traceur GPS.
 local GLOVEBOX = { "LastSignal.PhoneCharger", 3, "LastSignal.Nokia2110", 1, "LastSignal.IPhone", 0.6, "LastSignal.PixelPhone", 0.6,

@@ -52,7 +52,7 @@ local TABS = {
 }
 
 local KINDS = {
-    minor = "Relais secondaire AmeriGlobe", major = "Grand relais AmeriGlobe", hq = "Si\195\168ge AmeriGlobe",
+    minor = "Relais secondaire", major = "Grand relais", hq = "Si\195\168ge",
     private = "R\195\169seau priv\195\169", antenna = "Antenne construite", satellite = "Parabole satellite",
     exchange = "Central t\195\169l\195\169phonique", broadcast = "Station de radio", mobile = "Relais mobile (camion)",
 }
@@ -231,11 +231,15 @@ function LS_RelayPanel:drawState(r, y)
     local traffic = (r.traffic and r.traffic.day == LastSignal.survivalDays()) and r.traffic.n or 0
     y = self:line("T\195\169l\195\169phones", phonesInRange(r) .. " \195\160 port\195\169e (derni\195\168re heure)", y)
     y = self:line("Messages", traffic .. " aujourd'hui", y)
+    local rop = LastSignal.Sim.relayOperator(r)
+    if rop and not W.relayLocked(r) then
+        y = self:line("Op\195\169rateur", LastSignal.Sim.opName(rop) .. (r.roaming and "  (itin\195\169rance ouverte)" or ""), y)
+    end
     y = self:line("Responsable", r.owner and (r.owner == self:me() and r.owner .. " (toi)" or r.owner) or "personne", y)
     y = self:line("Acc\195\168s", W.relayLocked(r) and "r\195\169serv\195\169 aux membres" or "public", y, W.relayLocked(r) and AMBER or GREEN)
     y = y + 6
     if W.ameriGlobeUp() and r.kind ~= "private" then
-        y = self:note("Le r\195\169seau d'origine AmeriGlobe marche encore : ce relais servira apr\195\168s la grande panne.", y)
+        y = self:note("Le r\195\169seau d'origine marche encore : ce relais servira apr\195\168s la grande panne.", y)
     elseif not r.repaired and r.kind ~= "private" then
         y = self:note("Le relais est en panne : touche ENTRETIEN pour le r\195\169parer.", y, AMBER)
     elseif not r.powered then
@@ -280,6 +284,18 @@ function LS_RelayPanel:drawSettings(r, y)
         y = self:note(help[r.power or 2], y, (r.power or 2) == 3 and AMBER or DIM)
     end
     y = y + 6
+
+    -- Itinérance : accepter aussi les SIM des autres opérateurs.
+    local rop = LastSignal.Sim.relayOperator(r)
+    if rop and not W.relayLocked(r) then
+        self:text("Itin\195\169rance", LX, y, DIM, UIFont.Small)
+        self:text(r.roaming and "OUVERTE" or "FERM\195\137E", VALUE_X, y, r.roaming and GREEN or AMBER, UIFont.Small)
+        self:lcdButton(LX + LW, y, r.roaming and "Fermer" or "Ouvrir", function(win) win:send("roaming") end, nil, nil, "right")
+        y = y + ROW
+        y = self:note(r.roaming and ("Toutes les cartes SIM captent ce relais.")
+            or ("Seules les SIM " .. LastSignal.Sim.opName(rop) .. " captent ce relais."), y)
+        y = y + 6
+    end
 
     -- Nom.
     self:text("Nom", LX, y, DIM, UIFont.Small)
@@ -535,7 +551,8 @@ function LS_RelayPanel:prerender()
     -- Haut de l'écran : onglet + heure.
     local tabLabel = "?"
     for _, t in ipairs(TABS) do if t.id == self.tab then tabLabel = t.label end end
-    self:text((MODELS[r.kind] or "AMERIGLOBE  RX-93") .. "  >  " .. tabLabel, LX, SY + 8, DIM, UIFont.Small)
+    local model = MODELS[r.kind] or (LastSignal.Sim.brand(LastSignal.Sim.relayOperator(r)) .. "  RX-93")
+    self:text(model .. "  >  " .. tabLabel, LX, SY + 8, DIM, UIFont.Small)
     self:text(LastSignal.clockText(), LX + LW, SY + 8, DIM, UIFont.Small, "right")
     self:rect(LX, SY + 28, LW, 1, FAINT)
     local y = SY + 40

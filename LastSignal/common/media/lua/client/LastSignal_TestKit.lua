@@ -3,7 +3,7 @@
 -- On supprimera ce fichier avant la publication : tout se trouve aussi dans le monde.
 require "LastSignal_Config"
 
-local KIT_VERSION = 6 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
+local KIT_VERSION = 8 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
 
 local KIT = {
     "LastSignal.Nokia2110", "LastSignal.IPhone", "LastSignal.PixelPhone",
@@ -21,6 +21,8 @@ local KIT = {
     "LastSignal.SmartPlug", "Base.WalkieTalkie2",
     -- Lot 10
     "LastSignal.CarBox", "LastSignal.SmartWatch_Left",
+    -- Cartes SIM : une Knox Cellular avec le code PIN 1234, une Riverside Mobile sans code
+    "LastSignal.SimCard", "LastSignal.SimCard",
     -- Lot 11
     "LastSignal.ServerRack",
 }
@@ -42,6 +44,13 @@ local function giveTestKit()
                 item:getModData().lsOrigin = "kit" -- pas d'anciens messages sur les téléphones du kit
             end
             if item and fullType == "LastSignal.PowerBank" then item:getModData().charge = 1 end
+            if item and fullType == "LastSignal.SimCard" and LastSignal.Sim then
+                local first = wanted[fullType] == 1
+                local sim = LastSignal.Sim.new(first and "knoxcell" or "riverside", false)
+                if first then sim.pin = "1234" end
+                item:getModData().sim = sim
+                LastSignal.Sim.nameItem(item)
+            end
         end
     end
     player:Say("Kit de test Last Signal re\195\167u.")

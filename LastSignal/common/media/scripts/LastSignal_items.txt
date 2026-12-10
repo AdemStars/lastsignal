@@ -496,6 +496,17 @@ module LastSignal
         WorldStaticModel = LastSignal.PostIt_Ground,
     }
 
+    /* ===== Cartes SIM : le numéro, l'opérateur et les contacts ===== */
+    item SimCard
+    {
+        DisplayName = Carte SIM,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = SimCard,
+        WorldStaticModel = LastSignal.SimCard_Ground,
+    }
+
     /* ===== Lot 10 : boîtier connecté des voitures, montre connectée ===== */
     item CarBox
     {

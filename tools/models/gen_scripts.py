@@ -34,7 +34,7 @@ GROUND = ["Nokia2110", "IPhone", "PixelPhone", "PhoneCharger", "CrankCharger", "
           "DesktopPC486", "DesktopCompact", "DesktopTower2026", "DesktopAllInOne2026",
           # versions françaises (même objet, autre modèle : LastSignal_France.lua) + Minitel, télécarte (lot 11)
           "PhoneCharger_FR", "SmartPlug_FR", "AnsweringMachine_FR", "BusinessCard_FR", "Pager_FR",
-          "Minitel", "Telecarte", "ServerRack"]
+          "Minitel", "Telecarte", "ServerRack", "SimCard"]
 
 
 def v3(t):

@@ -525,8 +525,12 @@ APPS.contacts = { label = "Contacts", draw = function(win, st, pal)
     end)
     -- Ma fiche : mon numéro, et le bouton pour le donner aux joueurs tout proches.
     local mine = LastSignal.phoneNumber(win.phone, win.player)
-    y = U.row(win, st, pal, y, "Mon num\195\169ro : " .. mine, "Toucher pour le donner aux joueurs \195\160 moins de 6 m", nil,
-        function(w2) SMS.shareNumber(w2.player) end)
+    if mine then
+        y = U.row(win, st, pal, y, "Mon num\195\169ro : " .. mine, "Toucher pour le donner aux joueurs \195\160 moins de 6 m", nil,
+            function(w2) SMS.shareNumber(w2.player) end)
+    else
+        y = U.row(win, st, pal, y, "Pas de carte SIM", "Clic droit sur le t\195\169l\195\169phone pour en mettre une")
+    end
     local rows = {}
     for _, ct in ipairs(SMS.contacts(win.player)) do
         table.insert(rows, { title = ct.name, sub = not ct.service and ct.number or "Service client", fn = function(w2, c2)
@@ -535,7 +539,7 @@ APPS.contacts = { label = "Contacts", draw = function(win, st, pal)
         end, arg = ct })
     end
     y = U.list(win, st, pal, y, rows)
-    U.note(win, st, pal, y + 10, "Chaque t\195\169l\195\169phone a son num\195\169ro. \195\137change-le avec les joueurs proches ou note celui d'une carte de visite.", true)
+    U.note(win, st, pal, y + 10, "Ton num\195\169ro est celui de la carte SIM ; les contacts restent dans le t\195\169l\195\169phone. \195\137change ton num\195\169ro avec les joueurs proches ou note celui d'une carte de visite.", true)
 end }
 
 APPS.clock = { label = "Horloge", draw = function(win, st, pal)
@@ -630,7 +634,13 @@ APPS.settings = { label = "Param\195\168tres", draw = function(win, st, pal)
     local tones = { "R\195\169veil 93", "Carillon", "Bip bip" }
     local canHide = U.has(win, "LastSignal.FlipperZero") and LastSignal.perkLevel(win.player, Perks.Electricity) >= 5
     local items = {
-        function(y) return U.row(win, st, pal, y, "Op\195\169rateur", nil, LastSignal.networkName(win.player) or "Aucun") end,
+        function(y) return U.row(win, st, pal, y, "R\195\169seau", nil, LastSignal.networkName(win.player) or "Aucun") end,
+        -- La carte SIM : opérateur et numéro ; toucher pour taper le code PIN quand il le faut.
+        function(y)
+            local sim = LastSignal.Sim.get(win.phone)
+            return U.row(win, st, pal, y, "Carte SIM", sim and sim.number or "Clic droit sur le t\195\169l\195\169phone pour en mettre une",
+                LastSignal.Sim.stateText(win.phone), function(w2) LastSignal.Sim.askPin(w2) end)
+        end,
         function(y) return U.row(win, st, pal, y, "Batterie", nil, math.floor(LastSignal.getBattery(win.phone) * 100)
             .. " % \194\183 sant\195\169 " .. math.floor(LastSignal.getCapacity(win.phone) * 100) .. " %") end,
         function(y) return U.toggleRow(win, st, pal, y, "Mode avion", s.airplane == true,

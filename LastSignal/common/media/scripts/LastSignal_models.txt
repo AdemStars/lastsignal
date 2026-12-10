@@ -875,4 +875,18 @@ module LastSignal
         }
     }
 
+    model SimCard_Ground
+    {
+        mesh = LastSignal/SimCard,
+        texture = LastSignal/SimCard,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
 }
