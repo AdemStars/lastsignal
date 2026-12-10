@@ -31,18 +31,26 @@ Sim.OPERATORS = {
 }
 
 -- La région du jeu : "france" sur la carte Project France, sinon "kentucky".
+-- On demande à LastSignal.isFrance() (LastSignal_France.lua : option de partie FranceMode, carte, mods),
+-- pour que la même option règle les objets français et les opérateurs. Sans ce fichier : nom des mods.
 local regionCache = nil
 function Sim.region()
     if regionCache then return regionCache end
-    local region = "kentucky"
-    pcall(function()
-        local mods = getActivatedMods()
-        for i = 0, mods:size() - 1 do
-            local id = string.lower(tostring(mods:get(i)))
-            if string.find(id, "projectfrance", 1, true) then region = "france" end
-        end
-    end)
-    regionCache = region
+    local france = false
+    if LastSignal.isFrance then
+        local ok, res = pcall(LastSignal.isFrance)
+        france = ok and res == true
+    else
+        pcall(function()
+            local mods = getActivatedMods()
+            for i = 0, mods:size() - 1 do
+                if string.find(string.lower(tostring(mods:get(i))), "projectfrance", 1, true) then france = true end
+            end
+        end)
+    end
+    local region = france and "france" or "kentucky"
+    -- On ne retient la réponse qu'une fois la partie chargée (options de partie connues).
+    if SandboxVars and getGameTime and getGameTime() then regionCache = region end
     return region
 end
 
