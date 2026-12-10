@@ -3,7 +3,7 @@
 -- On supprimera ce fichier avant la publication : tout se trouve aussi dans le monde.
 require "LastSignal_Config"
 
-local KIT_VERSION = 8 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
+local KIT_VERSION = 9 -- on l'augmente quand on veut redonner le kit (nouveaux objets à tester)
 
 local KIT = {
     "LastSignal.Nokia2110", "LastSignal.IPhone", "LastSignal.PixelPhone",
@@ -23,7 +23,9 @@ local KIT = {
     "LastSignal.CarBox", "LastSignal.SmartWatch_Left",
     -- Cartes SIM : une Knox Cellular avec le code PIN 1234, une Riverside Mobile sans code
     "LastSignal.SimCard", "LastSignal.SimCard",
-    -- Lot 11
+    -- Lot 11 : les 4 portables (batterie pleine, sans mot de passe) et un Macintosh à poser
+    "LastSignal.Laptop486", "LastSignal.PowerBook", "LastSignal.Laptop2026", "LastSignal.MacBook",
+    "LastSignal.DesktopCompact",
     "LastSignal.ServerRack",
 }
 
@@ -44,6 +46,10 @@ local function giveTestKit()
                 item:getModData().lsOrigin = "kit" -- pas d'anciens messages sur les téléphones du kit
             end
             if item and fullType == "LastSignal.PowerBank" then item:getModData().charge = 1 end
+            if item and LastSignal.OS and LastSignal.OS.MODELS[fullType] then
+                item:getModData().lsOrigin = "kit" -- pas de mot de passe ni de virus, batterie pleine
+                item:getModData().lsCharge = 1
+            end
             if item and fullType == "LastSignal.SimCard" and LastSignal.Sim then
                 local first = wanted[fullType] == 1
                 local sim = LastSignal.Sim.new(first and "knoxcell" or "riverside", false)

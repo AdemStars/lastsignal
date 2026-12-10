@@ -85,6 +85,11 @@ local CARDS = {
 
 local function readCard(item, player)
     local d = item:getModData()
+    -- Post-it caché près d'un ordinateur verrouillé : il donne son mot de passe.
+    if d.pcPass then
+        player:Say("Mot de passe de l'ordinateur" .. (d.pcOwner and (" de " .. d.pcOwner) or "") .. " : " .. d.pcPass)
+        return
+    end
     if not d.card then d.card = ZombRand(#CARDS) + 1 end
     local c = CARDS[d.card]
     player:Say(c.text)

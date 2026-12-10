@@ -298,3 +298,43 @@ local function morningBroadcast()
     end
 end
 Events.EveryHours.Add(morningBroadcast)
+
+-- ---------- Ordinateurs (lot 11) ----------
+-- Serveur de fichiers : un document publié par un joueur, lisible sur tous les ordinateurs en ligne.
+function H.fileShare(player, args)
+    if type(args.title) ~= "string" or type(args.text) ~= "string" then return end
+    local d = W.data()
+    table.insert(d.files, { title = string.sub(args.title, 1, 60), text = string.sub(args.text, 1, 2000),
+        author = LastSignal.playerName(player), h = LastSignal.hours() })
+    trim(d.files, 40)
+    save()
+end
+
+-- Au premier allumage d'un PC du jeu verrouillé, son mot de passe est noté sur un post-it
+-- rangé dans un meuble proche (même étage, 8 cases au plus). Pas de meuble : rien.
+function H.pcPostIt(player, args)
+    local cell = getCell()
+    if not cell or not args.pass then return end
+    local x, y, z = math.floor(args.x or 0), math.floor(args.y or 0), math.floor(args.z or 0)
+    local best, bestDist = nil, 999
+    for dx = -8, 8 do
+        for dy = -8, 8 do
+            local sq = cell:getGridSquare(x + dx, y + dy, z)
+            if sq then
+                local objects = sq:getObjects()
+                for i = 0, objects:size() - 1 do
+                    local obj = objects:get(i)
+                    local cont = LastSignal.call(obj, "getContainer")
+                    local dist = math.abs(dx) + math.abs(dy)
+                    if cont and dist > 0 and dist < bestDist then best, bestDist = cont, dist end
+                end
+            end
+        end
+    end
+    if not best then return end
+    local item = best:AddItem("LastSignal.PostIt")
+    if not item then return end
+    item:getModData().pcPass = args.pass
+    item:getModData().pcOwner = args.owner
+    if isServer() and sendAddItemToContainer then pcall(sendAddItemToContainer, best, item) end
+end

@@ -16,7 +16,8 @@ Sim.ITEM = "LastSignal.SimCard"
 Sim.TRIES = 3
 
 -- ---------- Les opérateurs ----------
--- PROVISOIRE : les noms définitifs attendent la décision d'Adi (vrais noms ou noms inventés).
+-- Project France : vrais noms (décision d'Adi, 2026-12-10) ; en 1993, France Télécom (Itineris) et SFR.
+-- Kentucky : AmeriGlobe (entreprise du jeu) et deux opérateurs inventés.
 -- weight = part des relais de la carte qui appartiennent à cet opérateur (et des SIM trouvées).
 Sim.OPERATORS = {
     kentucky = {
@@ -26,7 +27,7 @@ Sim.OPERATORS = {
     },
     france = {
         { id = "ftelecom", name = "France T\195\169l\195\169com", brand = "FRANCE TELECOM", weight = 65 },
-        { id = "hexafone", name = "Hexafone", brand = "HEXAFONE", weight = 35 },
+        { id = "sfr", name = "SFR", brand = "SFR", weight = 35 },
     },
 }
 
@@ -52,6 +53,11 @@ function Sim.region()
     -- On ne retient la réponse qu'une fois la partie chargée (options de partie connues).
     if SandboxVars and getGameTime and getGameTime() then regionCache = region end
     return region
+end
+
+-- Oublie la région retenue (banc d'essai, changement d'option en cours de partie).
+function Sim.resetRegion()
+    regionCache = nil
 end
 
 function Sim.operators()

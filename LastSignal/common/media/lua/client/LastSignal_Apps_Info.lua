@@ -18,8 +18,9 @@ end
 local WX_WHITE = U.c(1, 1, 1)
 local WX_SOFT = U.c(1, 1, 1, 0.72)
 
--- Celsius ou Fahrenheit selon l'option du jeu.
+-- Celsius ou Fahrenheit selon l'option du jeu (toujours Celsius sur Project France).
 local function celsius()
+    if LastSignal.Sim and LastSignal.Sim.region() == "france" then return true end
     local v = LastSignal.call(getCore(), "getOptionDisplayAsCelsius")
     return v ~= false
 end

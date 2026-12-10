@@ -324,12 +324,194 @@ function Solitaire.draw(win, g, x, y, w, h, theme, player)
     end
 end
 
--- Liste des jeux (le Serpent est dans LastSignal_Apps_Life.lua, le Démineur dans l'ordinateur).
+-- =====================================================================
+-- Serpent (pour l'ordinateur) : le même jeu que sur le Nokia, avec des boutons.
+-- Le moteur LastSignal.Snake est dans LastSignal_Apps_Life.lua.
+-- =====================================================================
+local SnakeGame = {}
+Games.snake = SnakeGame
+
+function SnakeGame.new()
+    return LastSignal.Snake and LastSignal.Snake.new(22, 14) or { alive = false, cells = {}, score = 0, w = 22, h = 14 }
+end
+
+function SnakeGame.draw(win, g, x, y, w, h, theme, player)
+    local S = LastSignal.Snake
+    if not S then return end
+    S.update(g, player)
+    local cell = math.floor(math.min(w / g.w, (h - 70) / g.h))
+    local gx = x + math.floor((w - cell * g.w) / 2)
+    win:rect(gx, y, cell * g.w, cell * g.h, DARK)
+    if g.food then win:rect(gx + g.food.x * cell + 2, y + g.food.y * cell + 2, cell - 4, cell - 4, COLORS[1]) end
+    for _, s in ipairs(g.cells) do
+        win:rect(gx + s.x * cell + 1, y + s.y * cell + 1, cell - 2, cell - 2, COLORS[4])
+    end
+    local by = y + cell * g.h + 4
+    win:text("Score : " .. g.score, x + w / 2, by, theme.text, UIFont.Small, "center")
+    if not g.alive then
+        win:text("Perdu !", x + w / 2, y + cell * g.h / 2 - 10, WHITE, UIFont.Large, "center")
+    end
+    by = by + 20
+    local bw = (w - 40) / 5
+    local keys = { { "<", "O" }, { "^", "N" }, { "v", "S" }, { ">", "E" } }
+    for i, k in ipairs(keys) do
+        button(win, x + (i - 1) * (bw + 10), by, bw, 34, k[1], function(w2, d)
+            if w2.game and w2.game.alive then S.turn(w2.game, d) end
+        end, k[2], theme)
+    end
+    button(win, x + 4 * (bw + 10), by, bw, 34, "Rejouer", function(w2) w2.game = SnakeGame.new() end, nil, theme)
+end
+
+-- =====================================================================
+-- Flipper : une bille, trois champignons, deux batteurs.
+-- Un clic sur un batteur le lève pendant un quart de seconde.
+-- =====================================================================
+local Pinball = {}
+Games.pinball = Pinball
+
+local BUMPERS = { { x = 60, y = 70, r = 12 }, { x = 140, y = 70, r = 12 }, { x = 100, y = 120, r = 14 } }
+local FLIP_MS = 260
+-- Rampes de chaque côté : elles mènent la bille vers les batteurs.
+local GUIDES = { { 0, 196, 50, 226 }, { 200, 196, 150, 226 } }
+
+function Pinball.new()
+    return { W = 200, H = 260, bx = 190, by = 180, vx = 0, vy = 0, launched = false, lives = 3, score = 0,
+        left = 0, right = 0, last = getTimestampMs(), alive = true }
+end
+
+-- Pivot et bout de chaque batteur (levé ou baissé).
+local function flipper(g, side, now)
+    local up = now - (side == "L" and g.left or g.right) < FLIP_MS
+    if side == "L" then return 50, 226, 86, up and 212 or 242, up end
+    return 150, 226, 114, up and 212 or 242, up
+end
+
+-- Distance entre la bille et un segment (et la position sur le segment, de 0 à 1).
+local function segDist(px, py, ax, ay, bx, by)
+    local dx, dy = bx - ax, by - ay
+    local t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)
+    t = math.max(0, math.min(1, t))
+    local qx, qy = ax + t * dx, ay + t * dy
+    return math.sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy)), t
+end
+
+function Pinball.update(g, player)
+    local now = getTimestampMs()
+    local total = math.min(60, now - g.last) / 1000
+    g.last = now
+    if not g.alive then return end
+    if not g.launched then g.bx, g.by, g.vx, g.vy = 190, 180, 0, 0 return end
+    -- Petits pas pour que la bille ne traverse pas les obstacles.
+    local steps = 4
+    local dt = total / steps
+    for _ = 1, steps do
+        g.vy = g.vy + 260 * dt
+        g.bx, g.by = g.bx + g.vx * dt, g.by + g.vy * dt
+        if g.bx < 4 then g.bx, g.vx = 4, math.abs(g.vx) * 0.9 end
+        if g.bx > g.W - 4 then g.bx, g.vx = g.W - 4, -math.abs(g.vx) * 0.9 end
+        if g.by < 4 then g.by, g.vy = 4, math.abs(g.vy) * 0.9 end
+        -- Champignons : la bille rebondit plus fort et marque des points.
+        for _, b in ipairs(BUMPERS) do
+            local dx, dy = g.bx - b.x, g.by - b.y
+            local d = math.sqrt(dx * dx + dy * dy)
+            if d < b.r + 4 and d > 0 then
+                local nx, ny = dx / d, dy / d
+                local speed = math.min(420, math.sqrt(g.vx * g.vx + g.vy * g.vy) + 60)
+                g.vx, g.vy = nx * speed, ny * speed
+                g.bx, g.by = b.x + nx * (b.r + 5), b.y + ny * (b.r + 5)
+                g.score = g.score + 10
+            end
+        end
+        -- Rampes : la bille rebondit dessus (un peu amortie).
+        for _, s in ipairs(GUIDES) do
+            local d, t = segDist(g.bx, g.by, s[1], s[2], s[3], s[4])
+            if d < 4 and d > 0 then
+                local qx, qy = s[1] + t * (s[3] - s[1]), s[2] + t * (s[4] - s[2])
+                local nx, ny = (g.bx - qx) / d, (g.by - qy) / d
+                local vn = g.vx * nx + g.vy * ny
+                if vn < 0 then g.vx, g.vy = g.vx - 1.7 * vn * nx, g.vy - 1.7 * vn * ny end
+                g.bx, g.by = qx + nx * 4, qy + ny * 4
+            end
+        end
+        -- Batteurs.
+        for _, side in ipairs({ "L", "R" }) do
+            local ax, ay, tx, ty, up = flipper(g, side, now)
+            local d, t = segDist(g.bx, g.by, ax, ay, tx, ty)
+            -- Batteur baissé : la bille glisse vers le bout et tombe dans le trou du milieu.
+            if d < 6 and g.vy > -50 and (up or t < 0.8) then
+                if up then
+                    g.vy = -300 - 120 * t
+                    g.vx = (side == "L" and 1 or -1) * (40 + 140 * (1 - t))
+                else
+                    g.vy = -math.abs(g.vy) * 0.35
+                    g.vx = (side == "L" and 1 or -1) * 50
+                end
+                g.by = g.by - 3
+            end
+        end
+    end
+    -- Bille perdue entre les batteurs.
+    if g.by > g.H + 6 then
+        g.lives = g.lives - 1
+        g.launched = false
+        if g.lives <= 0 then g.alive = false ; finish(player, math.floor(g.score / 30)) end
+    end
+end
+
+function Pinball.draw(win, g, x, y, w, h, theme, player)
+    Pinball.update(g, player)
+    local scale = math.min(w / g.W, (h - 64) / g.H)
+    local ox = x + (w - g.W * scale) / 2
+    local function box(px, py, pw, ph, col) win:rect(ox + px * scale, y + py * scale, pw * scale, ph * scale, col) end
+    box(0, 0, g.W, g.H, DARK)
+    for i, b in ipairs(BUMPERS) do
+        box(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, COLORS[i + 1])
+        box(b.x - b.r / 2, b.y - b.r / 2, b.r, b.r, WHITE)
+    end
+    for _, s in ipairs(GUIDES) do
+        for i = 0, 10 do
+            box(s[1] + (s[3] - s[1]) * i / 10 - 2, s[2] + (s[4] - s[2]) * i / 10 - 2, 4, 4, COLORS[7])
+        end
+    end
+    -- Les batteurs : une rangée de petits carrés le long du segment.
+    local now = getTimestampMs()
+    for _, side in ipairs({ "L", "R" }) do
+        local ax, ay, tx, ty = flipper(g, side, now)
+        for i = 0, 8 do
+            local px, py = ax + (tx - ax) * i / 8, ay + (ty - ay) * i / 8
+            box(px - 3, py - 3, 6, 6, COLORS[3])
+        end
+    end
+    box(g.bx - 3, g.by - 3, 6, 6, WHITE)
+    win:text("Points : " .. g.score .. "   Billes : " .. g.lives, x + w / 2, y + g.H * scale + 4, theme.text, UIFont.Small, "center")
+    if not g.alive then
+        win:text("Partie finie", x + w / 2, y + g.H * scale / 2, WHITE, UIFont.Large, "center")
+    end
+    local by = y + g.H * scale + 24
+    local bw = (w - 20) / 3
+    button(win, x, by, bw, 36, "Batteur G", function(w2) w2.game.left = getTimestampMs() end, nil, theme)
+    button(win, x + bw + 10, by, bw, 36, g.alive and (g.launched and "..." or "Lancer") or "Rejouer", function(w2)
+        local gg = w2.game
+        if not gg.alive then w2.game = Pinball.new() return end
+        if not gg.launched then
+            gg.launched = true
+            gg.vx, gg.vy = -60 - ZombRand(40), -420
+        end
+    end, nil, theme)
+    button(win, x + 2 * (bw + 10), by, bw, 36, "Batteur D", function(w2) w2.game.right = getTimestampMs() end, nil, theme)
+end
+
+-- Liste des jeux (le Serpent des téléphones est dans LastSignal_Apps_Life.lua, le Démineur dans l'ordinateur).
 Games.LIST = {
     { id = "blocks", label = "Blocs" },
     { id = "breakout", label = "Casse-briques" },
     { id = "solitaire", label = "R\195\169ussite" },
+    { id = "pinball", label = "Flipper" },
 }
+
+-- Sur l'ordinateur, le Serpent est en tête de liste.
+Games.PC_LIST = { { id = "snake", label = "Serpent" } }
+for _, g in ipairs(Games.LIST) do table.insert(Games.PC_LIST, g) end
 
 function Games.newGame(id)
     return Games[id] and Games[id].new() or nil

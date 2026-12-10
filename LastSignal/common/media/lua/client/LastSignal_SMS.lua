@@ -363,6 +363,7 @@ function SMS.addStory(player, s)
     if service ~= "AmeriGlobe" and string.find(from, "AmeriGlobe", 1, true) == 1 then
         from = string.gsub(from, "AmeriGlobe", service)
         text = string.gsub(text, "AmeriGlobe", service)
+        if LastSignal.Sim.region() == "france" then text = string.gsub(text, "dans le Kentucky", "dans les Yvelines") end
     end
     SMS.add(player, from, text, false)
 end

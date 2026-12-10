@@ -67,7 +67,7 @@ end
 APPS.games = { label = "Jeux", draw = function(win, st, pal)
     local y = U.header(win, st, pal, "Jeux")
     local rows = { { title = "Serpent", sub = "Mange les points, \195\169vite ta queue", fn = function(w2) w2:open("snake") end } }
-    local subs = { blocks = "Compl\195\168te des lignes", breakout = "Casse toutes les briques", solitaire = "Une patience rapide" }
+    local subs = { blocks = "Compl\195\168te des lignes", breakout = "Casse toutes les briques", solitaire = "Une patience rapide", pinball = "Garde la bille en jeu" }
     for _, g in ipairs(LastSignal.Games and LastSignal.Games.LIST or {}) do
         table.insert(rows, { title = g.label, sub = subs[g.id], arg = g.id, fn = function(w2, id)
             w2.gameId = nil

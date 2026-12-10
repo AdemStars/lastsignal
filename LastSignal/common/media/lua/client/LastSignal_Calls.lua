@@ -15,13 +15,31 @@ local Calls = LastSignal.Calls
 -- ---------- Numéros enregistrés ----------
 -- Les numéros cachés se trouvent sur des cartes de visite et des post-it (voir LastSignal_Story.lua).
 Calls.NUMBERS = {
-    ["555-0100"] = { label = "AmeriGlobe", text = "AmeriGlobe, bonjour. Tous nos conseillers sont occup\195\169s. En cas de panne de r\195\169seau, nos techniciens interviennent depuis le si\195\168ge de Lower River Road. Merci de votre patience.", always = true },
-    ["911"]      = { label = "Urgences", text = "Vous \195\170tes bien au 911. Toutes les lignes sont satur\195\169es. Restez chez vous, fermez vos portes. Ne vous approchez pas des personnes malades.", always = true },
+    ["555-0100"] = { label = "AmeriGlobe", region = "kentucky", text = "AmeriGlobe, bonjour. Tous nos conseillers sont occup\195\169s. En cas de panne de r\195\169seau, nos techniciens interviennent depuis le si\195\168ge de Lower River Road. Merci de votre patience.", always = true },
+    ["911"]      = { label = "Urgences", region = "kentucky", emergency = true, text = "Vous \195\170tes bien au 911. Toutes les lignes sont satur\195\169es. Restez chez vous, fermez vos portes. Ne vous approchez pas des personnes malades.", always = true },
     ["555-0142"] = { label = "Linda", text = "Ici Linda. Si tu entends \195\167a, on est partis vers le nord. J'ai laiss\195\169 des conserves dans la cave, la cl\195\169 est sous le pot de fleurs. Prends tout." },
     ["555-0177"] = { label = "Garage Harlan", text = "Garage Harlan, Muldraugh. Nous sommes ferm\195\169s jusqu'\195\160 nouvel ordre. Les pi\195\168ces de rechange sont dans l'atelier derri\195\168re, servez-vous si c'est la fin du monde." },
     ["555-0193"] = { label = "Bob (radio)", text = "Bob \195\160 l'appareil, enfin, mon r\195\169pondeur. Fr\195\169quences encore actives au jour 3 : 91.2 et 103.5. Le relais de Riverside tient. Le si\195\168ge d'AmeriGlobe a un g\195\169n\195\169rateur, il para\195\174t." },
     ["555-0118"] = { label = "Ray (AmeriGlobe)", text = "C'est Ray, technicien AmeriGlobe. Le g\195\169n\195\169rateur du si\195\168ge tiendra deux jours. Apr\195\168s, plus rien. Les armoires des locaux techniques repartent avec un tournevis et un peu de ferraille. Si quelqu'un entend \195\167a..." },
+    -- Project France : les numéros d'urgence français et l'agence France Télécom (le 14 en 1993).
+    ["112"] = { label = "Urgences (112)", region = "france", emergency = true, always = true, text = "Vous \195\170tes bien au 112, num\195\169ro d'urgence europ\195\169en. Toutes les lignes sont satur\195\169es. Restez chez vous et fermez vos volets." },
+    ["15"]  = { label = "SAMU", region = "france", emergency = true, always = true, text = "SAMU des Yvelines. Nous ne pouvons plus envoyer d'ambulance. Ne touchez pas les personnes mordues. Isolez-les." },
+    ["17"]  = { label = "Police secours", region = "france", emergency = true, always = true, text = "Police secours. Toutes les patrouilles sont engag\195\169es. Barricadez-vous et attendez les consignes de la Pr\195\169fecture." },
+    ["18"]  = { label = "Pompiers", region = "france", emergency = true, always = true, text = "Sapeurs-pompiers, centre de traitement de l'alerte. Plus aucun camion disponible. Si un incendie se d\195\169clare, quittez les lieux." },
+    ["14"]  = { label = "France T\195\169l\195\169com", region = "france", always = true, text = "France T\195\169l\195\169com, votre agence commerciale. Suite \195\160 des incidents, le r\195\169seau est perturb\195\169. Nos techniciens interviennent depuis les centraux et les relais. Merci de votre patience." },
 }
+
+-- La région du jeu : "france" avec Project France, sinon "kentucky".
+local function region()
+    return LastSignal.Sim and LastSignal.Sim.region() or "kentucky"
+end
+
+-- Un numéro enregistré, seulement s'il existe dans la région (pas de 911 en France, pas de 112 au Kentucky).
+function Calls.number(num)
+    local n = Calls.NUMBERS[num]
+    if n and n.region and n.region ~= region() then return nil end
+    return n
+end
 
 -- Numéros que le joueur connaît (trouvés dans le monde, plus les numéros publics).
 function Calls.knownNumbers(player)
@@ -29,7 +47,7 @@ function Calls.knownNumbers(player)
     md.LastSignalNumbers = md.LastSignalNumbers or {}
     local list = {}
     for num, n in pairs(Calls.NUMBERS) do
-        if n.always or md.LastSignalNumbers[num] then list[num] = n.label end
+        if Calls.number(num) and (n.always or md.LastSignalNumbers[num]) then list[num] = n.label end
     end
     return list
 end
@@ -41,7 +59,7 @@ function Calls.learn(player, num)
 end
 
 function Calls.recorded(num)
-    local n = Calls.NUMBERS[num]
+    local n = Calls.number(num)
     return n and n.text or nil
 end
 
@@ -147,9 +165,9 @@ Calls.label = label
 
 function Calls.start(player, who)
     if not who or who == "" then return end
-    local rec = Calls.NUMBERS[who]
+    local rec = Calls.number(who)
     local entry = logCall(player, who, "out")
-    if not LastSignal.isNetworkUp(player) and not (rec and who == "911") then
+    if not LastSignal.isNetworkUp(player) and not (rec and rec.emergency) then
         -- La raison exacte quand elle vient du téléphone (pas de SIM, code PIN, mode avion...).
         local why = LastSignal.noNetworkReason(player) or "Pas de r\195\169seau"
         Calls.current = { who = who, num = who, state = "ended", start = now(), lines = { why .. "." }, entry = entry, player = player }
@@ -373,7 +391,7 @@ function Calls.drawRecents(win, st, pal, y)
         local right = Calls.whenText(e)
         local maxW = st.sw - 70 - win:textWidth(right)
         local name = label(win.player, e.num)
-        local rec = Calls.NUMBERS[e.num]
+        local rec = Calls.number(e.num)
         if rec and name == e.num then name = rec.label end
         local red = e.dir == "missed"
         win:text(win:ellipsis(name, UIFont.Small, maxW), st.sx + 28, y + 8, red and U.RED or pal.text, UIFont.Small)
