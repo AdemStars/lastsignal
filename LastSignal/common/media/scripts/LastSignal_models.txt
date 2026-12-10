@@ -742,4 +742,137 @@ module LastSignal
         }
     }
 
+    model PhoneCharger_FR_Ground
+    {
+        mesh = LastSignal/PhoneCharger_FR,
+        texture = LastSignal/PhoneCharger_FR,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SmartPlug_FR_Ground
+    {
+        mesh = LastSignal/SmartPlug_FR,
+        texture = LastSignal/SmartPlug_FR,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model AnsweringMachine_FR_Ground
+    {
+        mesh = LastSignal/AnsweringMachine_FR,
+        texture = LastSignal/AnsweringMachine_FR,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model BusinessCard_FR_Ground
+    {
+        mesh = LastSignal/BusinessCard_FR,
+        texture = LastSignal/BusinessCard_FR,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Pager_FR_Hand
+    {
+        mesh = LastSignal/Pager_FR,
+        texture = LastSignal/Pager_FR,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Pager_FR_Ground
+    {
+        mesh = LastSignal/Pager_FR,
+        texture = LastSignal/Pager_FR,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Minitel_Ground
+    {
+        mesh = LastSignal/Minitel,
+        texture = LastSignal/Minitel,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Telecarte_Ground
+    {
+        mesh = LastSignal/Telecarte,
+        texture = LastSignal/Telecarte,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model ServerRack_Ground
+    {
+        mesh = LastSignal/ServerRack,
+        texture = LastSignal/ServerRack,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
 }

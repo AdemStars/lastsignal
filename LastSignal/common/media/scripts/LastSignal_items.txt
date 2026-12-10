@@ -418,6 +418,22 @@ module LastSignal
         WorldStaticModel = LastSignal.DataServer_Ground,
     }
 
+    /* Baie de serveurs : un meuble qui ne reçoit que des serveurs de données (voir LastSignal_France.lua
+       pour AcceptItemFunction.LastSignalServerRack). Posée par terre, on l'ouvre comme un sac. */
+    item ServerRack
+    {
+        DisplayName = Baie de serveurs,
+        DisplayCategory = Electronics,
+        ItemType = base:container,
+        Weight = 25.0,
+        Capacity = 50,
+        WeightReduction = 10,
+        Icon = ServerRack,
+        AcceptItemFunction = AcceptItemFunction.LastSignalServerRack,
+        PutInSound = PutItemInBag,
+        WorldStaticModel = LastSignal.ServerRack_Ground,
+    }
+
     item JammerStation
     {
         DisplayName = Brouilleur fixe,

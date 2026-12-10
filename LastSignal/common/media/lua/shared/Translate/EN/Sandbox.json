@@ -9,5 +9,10 @@
     "Sandbox_LastSignal_LootMultiplier": "Loot multiplier",
     "Sandbox_LastSignal_LootMultiplier_tooltip": "Multiplies the chance of finding Last Signal items. 0 = none in the world.",
     "Sandbox_LastSignal_PhoneInHand": "Hold the phone while using it",
-    "Sandbox_LastSignal_PhoneInHand_tooltip": "When the phone is out, the character holds it in a free hand (visible in 3D). It goes back in the inventory when the phone is put away."
+    "Sandbox_LastSignal_PhoneInHand_tooltip": "When the phone is out, the character holds it in a free hand (visible in 3D). It goes back in the inventory when the phone is put away.",
+    "Sandbox_LastSignal_FranceMode": "French version of the items",
+    "Sandbox_LastSignal_FranceMode_tooltip": "Round-pin charger and smart plug, French answering machine with T plug, pager, business card... Automatic: only on a French map (Project France).",
+    "Sandbox_LastSignal_FranceMode_option1": "Automatic",
+    "Sandbox_LastSignal_FranceMode_option2": "Always",
+    "Sandbox_LastSignal_FranceMode_option3": "Never"
 }

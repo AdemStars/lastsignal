@@ -21,6 +21,7 @@ HAND = {
     "SignalDetector": ((0.0, 0.0, 0.0), (150.0, 180.0, 0.0)),
     "FlipperZero":    ((0.0, 0.0, 0.0), (150.0, 180.0, 0.0)),
     "Jammer":         ((0.0, 0.0, 0.0), (150.0, 180.0, 0.0)),
+    "Pager_FR":       ((0.0, 0.0, 0.0), (150.0, 180.0, 0.0)),
 }
 
 # Objets posés au sol (tous les modèles). Les PC n'ont pas encore d'objet (lot 11).
@@ -30,7 +31,10 @@ GROUND = ["Nokia2110", "IPhone", "PixelPhone", "PhoneCharger", "CrankCharger", "
           "SmartPlug", "DoorSensor", "SecurityCamera", "AnsweringMachine", "BusinessCard", "PostIt", "CarBox",
           "PrivateRelay", "RadioBridge", "SmallAntenna", "AntennaKit", "SatelliteDish", "DataServer",
           "Laptop486", "PowerBook", "Laptop2026", "MacBook",
-          "DesktopPC486", "DesktopCompact", "DesktopTower2026", "DesktopAllInOne2026"]
+          "DesktopPC486", "DesktopCompact", "DesktopTower2026", "DesktopAllInOne2026",
+          # versions françaises (même objet, autre modèle : LastSignal_France.lua) + Minitel, télécarte (lot 11)
+          "PhoneCharger_FR", "SmartPlug_FR", "AnsweringMachine_FR", "BusinessCard_FR", "Pager_FR",
+          "Minitel", "Telecarte", "ServerRack"]
 
 
 def v3(t):

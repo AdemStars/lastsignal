@@ -68,6 +68,8 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 11 | Sortir un téléphone (clic droit > ouvrir, ou flèche du haut) | Le personnage prend le téléphone dans une main libre (main gauche d'abord, l'arme reste dans la main droite) et on voit le téléphone en 3D dans sa main. Le ranger ou le fermer le remet dans l'inventaire (sauf si la lampe est allumée). Option de la partie : « Téléphone en main quand on l'utilise » |
 | 11 | Poser un objet du mod par terre (glisser hors de l'inventaire) | Chaque objet a son modèle 3D : téléphones, chargeurs, cassettes, gadgets, antennes, parabole, serveur... |
 | 11 | Clic droit sur un objet du mod > `[Test] Régler le modèle 3D` | Fenêtre de réglage : décalage, rotation et taille, dans la main ou au sol. Le modèle bouge tout de suite. Le bouton « Écrire dans console.txt » note le réglage pour Claude |
+| 11 | Baie de serveurs (kit de test v6) posée par terre | Grande armoire noire en 3D avec des serveurs rangés. On l'ouvre comme un sac posé au sol : elle n'accepte que les serveurs de données (50 de capacité) |
+| 11 | Option de la partie « Version française des objets » (Automatique / Toujours / Jamais) | Sur une carte Project France (ou avec « Toujours ») : chargeur et prise connectée à prise ronde, répondeur en français avec cordon et prise en T, bipeur bleu « RAPPELER », carte de visite tricolore, avec leurs icônes. Un message « objets en version française » apparaît dans console.txt |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 

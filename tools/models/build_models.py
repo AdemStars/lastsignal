@@ -22,6 +22,11 @@ try:
 except ImportError:
     pass
 try:
+    import items_france  # noqa: E402
+    ALL += items_france.FRANCE
+except ImportError:
+    pass
+try:
     import items_computers  # noqa: E402
     ALL += items_computers.COMPUTERS
 except ImportError:
@@ -102,6 +107,28 @@ def preview(obj, png, outdir):
         bpy.data.objects.remove(so, do_unlink=True)
 
 
+# Icônes d'inventaire (32 x 32) rendues depuis le modèle : seulement pour ces objets
+# (les autres ont déjà leur icône dessinée à la main).
+ICONS = ["PhoneCharger_FR", "SmartPlug_FR", "AnsweringMachine_FR", "BusinessCard_FR", "Pager_FR", "ServerRack"]
+
+
+def icon(obj, png):
+    import tempfile
+    from PIL import Image
+    tmp = tempfile.mkdtemp()
+    VIEWS[obj.name] = [(35, -30)]
+    preview(obj, png, tmp)
+    im = Image.open(os.path.join(tmp, obj.name + "_0.png")).convert("RGBA")
+    box = im.getbbox()
+    if box:
+        im = im.crop(box)
+    side = max(im.size)
+    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    sq.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2))
+    sq = sq.resize((32, 32), Image.LANCZOS)
+    sq.save(os.path.join(ROOT, "textures", "Item_" + obj.name + ".png"))
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     prev = None
@@ -121,6 +148,8 @@ def main():
         export(obj)
         dims = [round(x, 4) for x in obj.dimensions]
         print("OK", mo.name, "faces", len(obj.data.polygons), "taille (m)", dims)
+        if obj.name in ICONS:
+            icon(obj, png)
         if prev:
             VIEWS[obj.name] = getattr(mo, "views", None)
             preview(obj, png, prev)

@@ -45,3 +45,13 @@ option LastSignal.PhoneInHand
     page = LastSignal,
     translation = LastSignal_PhoneInHand,
 }
+
+option LastSignal.FranceMode
+{
+    type = enum,
+    numValues = 3,
+    default = 1,
+    page = LastSignal,
+    translation = LastSignal_FranceMode,
+    valueTranslation = LastSignal_FranceMode,
+}

@@ -343,7 +343,7 @@ def security_camera():
     return mo, tx
 
 
-def answering_machine():
+def answering_machine(name="AnsweringMachine", names=("PLAY", "STOP", "REW", "FF", "MEMO", "DEL")):
     tx = Tex(256)
     blk = (34, 34, 38)
     top = panel(tx, 4, 4, 200, 150, blk, 8)
@@ -354,14 +354,13 @@ def answering_machine():
         d.ellipse([x - 9, 36, x + 9, 54], fill=(230, 230, 230, 255))
     d.rectangle([124, 20, 188, 44], fill=(170, 40, 30, 255))
     txt(tx, (156, 32), "0 3", 16, (255, 110, 90))
-    names = ["PLAY", "STOP", "REW", "FF", "MEMO", "DEL"]
     for i, n in enumerate(names):
         x, y = 18 + (i % 3) * 62, 90 + (i // 3) * 30
         d.rounded_rectangle([x, y, x + 54, y + 22], 6, fill=(80, 80, 86, 255))
         txt(tx, (x + 27, y + 11), n, 9, (230, 230, 230))
     d.ellipse([170, 56, 182, 68], fill=(80, 255, 80, 255))
     s = tx.color(blk)
-    mo = Model("AnsweringMachine")
+    mo = Model(name)
     # boîtier en pente : dessus incliné vers l'avant
     m = rot("X", -8, (0, -0.075, 0.02))
     mo.rbox(0.20, 0.15, 0.0, 0.04, 0.01, top, s, s, bevel=0.004, m=m)
