@@ -1,6 +1,6 @@
 -- Last Signal : les SMS.
--- Chaque téléphone a son numéro et garde ses messages et ses contacts dans ses données (ModData) :
--- si on donne son téléphone, on donne aussi ses messages. Les messages vers un téléphone éteint,
+-- Le numéro est sur la carte SIM (voir LastSignal_Sim.lua). Les messages et les contacts restent
+-- dans les données du téléphone (ModData) : si on donne son téléphone, on donne aussi ses messages. Les messages vers un téléphone éteint,
 -- loin ou sans réseau attendent sur la messagerie du réseau (côté serveur).
 -- Deux sortes de messages :
 --   1. les messages "d'histoire" envoyés par AmeriGlobe et des inconnus au début de l'épidémie ;
@@ -37,30 +37,28 @@ SMS.LATE = {
 }
 
 -- =====================================================================
--- Numéros de téléphone : chaque téléphone a le sien (comme une carte SIM)
+-- Numéros de téléphone : ils sont sur la carte SIM du téléphone
 -- =====================================================================
 -- Format 555-XXXX (les numéros 555-01XX sont réservés aux messages enregistrés de l'histoire).
 function LastSignal.isNumber(s)
     return type(s) == "string" and string.match(s, "^%d%d%d%-%d%d%d%d$") ~= nil
 end
 
--- Numéro du téléphone (créé la première fois). Le serveur note qui le possède.
+-- Numéro du téléphone = celui de sa carte SIM (nil sans SIM). Le serveur note qui le possède.
 function LastSignal.phoneNumber(phone, player)
-    local d = phone:getModData()
-    if not d.number then
-        local used = LastSignal.World.data().numbers or {}
-        local n
-        for _ = 1, 50 do
-            n = "555-" .. tostring(2000 + ZombRand(8000))
-            if not used[n] then break end
-        end
-        d.number = n
+    local sim = LastSignal.Sim.get(phone)
+    if not sim then return nil end
+    if player and sim.sent ~= LastSignal.playerName(player) then
+        sim.sent = LastSignal.playerName(player)
+        LastSignal.send(player, "numberRegister", { number = sim.number, op = sim.op })
     end
-    if player and not d.numberSent then
-        d.numberSent = true
-        LastSignal.send(player, "numberRegister", { number = d.number })
-    end
-    return d.number
+    return sim.number
+end
+
+-- Le nom du service client de l'opérateur de la SIM ("AmeriGlobe" sans SIM).
+function SMS.serviceName(phone)
+    local sim = phone and LastSignal.Sim.get(phone)
+    return sim and LastSignal.Sim.opName(sim.op) or "AmeriGlobe"
 end
 
 -- Les données du personnage : avancée des messages d'histoire, messages en attente d'un téléphone.
@@ -72,10 +70,11 @@ function SMS.getData(player)
     return md.LastSignalSMS
 end
 
--- Les données d'un téléphone : ses messages et ses contacts.
+-- Les données d'un téléphone : ses messages et ses contacts (ils restent dans le téléphone, même sans SIM).
 function SMS.phoneData(phone)
     local d = phone:getModData()
     if not d.sms then d.sms = { msgs = {}, contacts = {} } end
+    d.sms.msgs = d.sms.msgs or {}
     d.sms.contacts = d.sms.contacts or {}
     return d.sms
 end
@@ -103,7 +102,7 @@ end
 -- Le téléphone de ce numéro, s'il est sur le personnage.
 function SMS.phoneByNumber(player, number)
     for _, phone in ipairs(LastSignal.findPhones(player)) do
-        if phone:getModData().number == number then return phone end
+        if LastSignal.Sim.number(phone) == number then return phone end
     end
     return nil
 end
@@ -145,10 +144,11 @@ function SMS.displayName(player, key, phone)
     return key
 end
 
--- Les contacts du téléphone actif : { name, number }. AmeriGlobe est toujours là.
+-- Les contacts du téléphone actif : { name, number }. Le service client de l'opérateur est toujours là.
 function SMS.contacts(player)
-    local list = { { name = "AmeriGlobe", number = "AmeriGlobe", service = true } }
     local phone = SMS.activePhone(player)
+    local service = SMS.serviceName(phone)
+    local list = { { name = service, number = service, service = true } }
     if phone then
         local own = {}
         for _, c in ipairs(SMS.phoneData(phone).contacts) do table.insert(own, c) end
@@ -181,8 +181,12 @@ end
 -- Donner son numéro aux joueurs tout proches (ils le reçoivent comme une carte de visite).
 function SMS.shareNumber(player)
     local phone = SMS.activePhone(player)
-    if not phone then return end
-    LastSignal.send(player, "shareNumber", { number = LastSignal.phoneNumber(phone, player), name = SMS.myName(player) })
+    local number = phone and LastSignal.phoneNumber(phone, player)
+    if not number then
+        if phone then LastSignal.notify(player, "Pas de carte SIM") end
+        return
+    end
+    LastSignal.send(player, "shareNumber", { number = number, name = SMS.myName(player) })
 end
 
 function SMS.receiveCard(player, args)
@@ -272,17 +276,21 @@ function SMS.send(player, to, text)
     if not text or text == "" then return false, "Message vide" end
     local phone = SMS.activePhone(player)
     if not phone then return false, "Pas de t\195\169l\195\169phone" end
+    local myNumber = LastSignal.phoneNumber(phone, player)
+    if not myNumber then return false, "Pas de carte SIM" end
+    local problem = LastSignal.Sim.problem(LastSignal.Sim.get(phone))
+    if problem then return false, problem end
     local hidden = LastSignal.getSettings(phone).hiddenNumber or false
-    if to == "AmeriGlobe" then
+    if to == "AmeriGlobe" or to == SMS.serviceName(phone) then
         if not LastSignal.isNetworkUp(player) then return false, "Pas de r\195\169seau" end
         SMS.add(player, to, text, true, phone)
         -- Le service client répond automatiquement (en solo, ça permet de tester l'envoi).
-        SMS.add(player, "AmeriGlobe", "Merci pour votre message. Nos bureaux sont ferm\195\169s jusqu'\195\160 nouvel ordre.", false, phone)
+        SMS.add(player, to, "Merci pour votre message. Nos bureaux sont ferm\195\169s jusqu'\195\160 nouvel ordre.", false, phone)
         return true
     end
     if to == "Num\195\169ro masqu\195\169" then return false, "Impossible de r\195\169pondre \195\160 un num\195\169ro masqu\195\169" end
     SMS.add(player, to, text, true, phone)
-    LastSignal.send(player, "sms", { to = to, text = text, hidden = hidden, from = LastSignal.phoneNumber(phone, player) })
+    LastSignal.send(player, "sms", { to = to, text = text, hidden = hidden, from = myNumber })
     return true
 end
 
@@ -291,8 +299,8 @@ function SMS.receive(player, args)
     local phone = nil
     if args.to then
         phone = SMS.phoneByNumber(player, args.to)
-        if not phone then
-            -- Ce téléphone n'est plus sur moi : le message retourne à la messagerie du réseau.
+        if not phone or LastSignal.Sim.problem(LastSignal.Sim.get(phone)) then
+            -- Ce téléphone n'est plus sur moi (ou sa SIM attend son code PIN) : le message retourne à la messagerie du réseau.
             LastSignal.send(player, "smsKeep", args)
             return
         end
@@ -300,13 +308,24 @@ function SMS.receive(player, args)
     SMS.add(player, args.from, args.text, false, phone)
 end
 
--- Relever la messagerie du réseau pour tous les téléphones qu'on porte.
+-- Relever la messagerie du réseau pour tous les téléphones qu'on porte (allumés, avec une SIM utilisable).
+-- On donne aussi l'opérateur de la SIM du téléphone actif : le serveur s'en sert pour la couverture.
 function SMS.fetch(player)
-    local numbers = {}
+    local numbers, op = {}, nil
+    local active = SMS.activePhone(player)
     for _, phone in ipairs(LastSignal.findPhones(player)) do
-        if LastSignal.getBattery(phone) > 0 then table.insert(numbers, LastSignal.phoneNumber(phone, player)) end
+        local sim = LastSignal.Sim.get(phone)
+        if LastSignal.getBattery(phone) > 0 and sim and not LastSignal.Sim.problem(sim) then
+            table.insert(numbers, LastSignal.phoneNumber(phone, player))
+            -- L'opérateur : celui du téléphone actif, sinon du premier téléphone utilisable.
+            if phone == active or op == nil then op = sim.op end
+        end
     end
-    if #numbers > 0 then LastSignal.send(player, "smsFetch", { numbers = numbers }) end
+    if #numbers > 0 then
+        LastSignal.send(player, "smsFetch", { numbers = numbers, op = op })
+    else
+        LastSignal.send(player, "simState", {})
+    end
 end
 
 local function onServerCommand(module, command, args)
@@ -330,6 +349,24 @@ Events.EveryTenMinutes.Add(function()
     if player then SMS.fetch(player) end
 end)
 
+-- Le téléphone actif a-t-il une SIM utilisable ? (sinon, les messages du réseau attendent)
+function SMS.simReady(player)
+    local phone = SMS.activePhone(player)
+    local sim = phone and LastSignal.Sim.get(phone)
+    return sim ~= nil and LastSignal.Sim.problem(sim) == nil
+end
+
+-- Un message d'histoire "AmeriGlobe" arrive au nom de l'opérateur de la SIM.
+function SMS.addStory(player, s)
+    local from, text = s.from, s.text
+    local service = SMS.serviceName(SMS.activePhone(player))
+    if service ~= "AmeriGlobe" and string.find(from, "AmeriGlobe", 1, true) == 1 then
+        from = string.gsub(from, "AmeriGlobe", service)
+        text = string.gsub(text, "AmeriGlobe", service)
+    end
+    SMS.add(player, from, text, false)
+end
+
 -- Toutes les 10 minutes de jeu : arrivée des messages d'histoire.
 local function deliverStory()
     local player = getPlayer()
@@ -342,9 +379,9 @@ local function deliverStory()
         if not data.story[s.id] and due then
             if not LastSignal.World.ameriGlobeUp() then
                 data.story[s.id] = "perdu" -- le réseau est tombé : ce message n'arrivera jamais
-            elseif LastSignal.hasChargedPhone(player) then
+            elseif LastSignal.hasChargedPhone(player) and SMS.simReady(player) then
                 data.story[s.id] = "re\195\167u"
-                SMS.add(player, s.from, s.text, false)
+                SMS.addStory(player, s)
             end
             -- sinon : téléphone vide ou absent, le message attend qu'on en ait un allumable
         end
@@ -356,9 +393,9 @@ local function deliverStory()
             local ok = false
             if s.afterCut then ok = LastSignal.hours() > cutH and LastSignal.isNetworkUp(player) and not W.ameriGlobeUp() end
             if s.comeback then ok = LastSignal.hours() > cutH and W.ameriGlobeUp() end
-            if ok then
+            if ok and SMS.simReady(player) then
                 data.story[s.id] = "re\195\167u"
-                SMS.add(player, s.from, s.text, false)
+                SMS.addStory(player, s)
             end
         end
     end

@@ -416,6 +416,16 @@ module LastSignal
         Icon = PostIt,
     }
 
+    /* ===== Cartes SIM : le numéro, l'opérateur et les contacts ===== */
+    item SimCard
+    {
+        DisplayName = Carte SIM,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = SimCard,
+    }
+
     /* ===== Lot 10 : boîtier connecté des voitures, montre connectée ===== */
     item CarBox
     {

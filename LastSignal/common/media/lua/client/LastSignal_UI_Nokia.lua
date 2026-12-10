@@ -94,7 +94,7 @@ local function drawHome(win)
     local up = LastSignal.isNetworkUp(win.player)
     bars(win, SX + 2, LastSignal.signalBars(win.player), false)
     bars(win, SX + SW - 2, math.ceil(LastSignal.getBattery(win.phone) * 4), true)
-    line(win, up and (LastSignal.networkName(win.player) or "AmeriGlobe") or "Pas de r\195\169seau", 0, "center")
+    line(win, up and (LastSignal.networkName(win.player) or "AmeriGlobe") or (LastSignal.noNetworkReason(win.player) or "Pas de r\195\169seau"), 0, "center")
     win:text(LastSignal.clockText(), SX + SW / 2, SY + 40, INK, UIFont.Large, "center")
     local unread = LastSignal.SMS.unreadCount(win.player)
     if unread > 0 then line(win, unread .. " message(s)", 4, "center") end
@@ -168,7 +168,7 @@ local function draw(win)
             line(win, "R\195\169seau : " .. (LastSignal.networkName(win.player) or "?"), 1)
             line(win, "Force : " .. string.rep("#", b) .. string.rep(".", 4 - b), 2)
         else
-            line(win, "Aucun r\195\169seau", 1)
+            line(win, LastSignal.noNetworkReason(win.player) or "Aucun r\195\169seau", 1)
         end
         -- Relais le plus proche : distance et direction (pour aller le réparer).
         local list = LastSignal.relaysByDistance and LastSignal.relaysByDistance(win.player) or {}
@@ -191,8 +191,10 @@ local function draw(win)
         softLabels(win, s.alive and nil or "Rejouer", "Retour")
     elseif app == "settings" then
         local s = win:settings()
+        local num = LastSignal.phoneNumber(win.phone, win.player)
         list(win, "R\195\137GLAGES", { "Silencieux : " .. (s.silent and "oui" or "non"),
-            "Mon n\194\176 " .. LastSignal.phoneNumber(win.phone, win.player),
+            num and ("Mon n\194\176 " .. num) or "Pas de carte SIM",
+            "SIM : " .. LastSignal.Sim.stateText(win.phone),
             "Batterie : " .. math.floor(LastSignal.getBattery(win.phone) * 100) .. " %" })
         softLabels(win, "Changer", "Retour")
     elseif Nokia.apps[app] then
@@ -257,6 +259,8 @@ function Nokia.softLeft(win)
         if win.sel == 1 then win:toggleSilent() end
         -- "Changer" sur mon numéro : je le donne aux joueurs tout proches.
         if win.sel == 2 then LastSignal.SMS.shareNumber(win.player) end
+        -- "Changer" sur la ligne SIM : taper le code PIN.
+        if win.sel == 3 then LastSignal.Sim.askPin(win) end
     elseif Nokia.apps[app] and Nokia.apps[app].left then
         Nokia.apps[app].left(win)
     end

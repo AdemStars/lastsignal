@@ -65,6 +65,13 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 10 | Poser un appareil (serveur, antenne, parabole, pont radio, brouilleur, relais privé, caméra) | Le fantôme suit la souris. Dessins : baie de serveurs, parabole, radio militaire, radio ham, caméra CCTV. Un message dit si la pose échoue |
 | 10 | App Route : « Itinéraire » | La ligne bleue suit les rues ; le bandeau dit « Tournez à droite · dans 120 m · nom de la rue ». Le temps restant compte la distance par la route. Hors du trajet de plus de 30 m : nouveau calcul. Au premier guidage, « Calcul de l'itinéraire... » pendant quelques secondes |
 | 10 | Ranger le téléphone (flèche du haut ou bouton de verrouillage) | Le téléphone descend sous le bord de l'écran : on ne voit plus que son haut (heure, réseau). Avant, le jeu le gardait entier à l'écran. Sorti, on peut le déplacer à la souris sans qu'il sorte de l'écran |
+| SIM | Kit de test v7 : deux cartes SIM | « Carte SIM Knox Cellular (555-xxxx) » avec le code PIN 1234, et « Carte SIM Riverside Mobile » sans code |
+| SIM | Ton ancien téléphone (partie déjà commencée) | Il garde son numéro sur une SIM AmeriGlobe sans code. Ses contacts et ses messages restent dans le téléphone |
+| SIM | Clic droit sur un téléphone > « Retirer la carte SIM » | La carte arrive dans l'inventaire. Téléphone sans SIM : « Pas de carte SIM » (accueil Nokia, Paramètres > Carte SIM, Contacts), SMS et appels refusés, sauf le 911. Les contacts sont toujours là |
+| SIM | Clic droit sur le téléphone > « Mettre une carte SIM » (ou clic droit sur la carte > « Mettre dans ») | L'écran se ferme ; à la prochaine ouverture, le téléphone demande le code PIN sur le pavé. 3 erreurs : SIM bloquée. Paramètres > Carte SIM (Nokia : Réglages > SIM) redemande le code |
+| SIM | SIM bloquée + Flipper Zero (Électricité 3) | Clic droit > « Débloquer la SIM (Flipper Zero) » : plus de code PIN |
+| SIM | Après la grande panne : réseau par opérateur | Chaque relais de la carte appartient à un opérateur (panneau du relais > État > Opérateur ; app Mes antennes). Une SIM d'un autre opérateur n'y capte pas, sauf si on ouvre l'itinérance (panneau > Réglages > Itinérance : Ouvrir). En itinérance, le réseau s'appelle « Knox Cellular (itin.) ». Les antennes, paraboles et camions des joueurs servent toutes les SIM |
+| SIM | Téléphones trouvés dans le monde | 1 fois sur 10 sans SIM ; sinon une fois sur deux avec un code PIN (souvent 0000 ou 1234, parfois donné par un SMS de « Maman »). Cartes SIM dans les magasins d'électronique, les bureaux et sur les zombies |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
@@ -81,3 +88,4 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.
 - La lumière froide de la lampe et la montre connectée (dessin 3D de la montre digitale du jeu) : à vérifier en jeu.
 - Le démarrage avec le boîtier : la fonction du jeu `tryStartEngine` est utilisée comme la vraie clé.
+- Les noms des opérateurs (Knox Cellular, Riverside Mobile ; France Télécom et Hexafone sur Project France) sont provisoires. La carte Project France est reconnue si le nom d'un mod actif contient « projectfrance » : à vérifier avec le vrai mod.

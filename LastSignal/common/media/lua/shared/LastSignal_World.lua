@@ -4,6 +4,7 @@
 -- En multijoueur, seul le serveur la modifie, puis il l'envoie à tous les joueurs.
 -- En solo, c'est le même code : le "serveur" est simplement dans le jeu.
 require "LastSignal_Config"
+require "LastSignal_Sim"
 
 LastSignal.World = LastSignal.World or {}
 local W = LastSignal.World
@@ -172,16 +173,35 @@ function W.landlineUp(x, y)
     return false
 end
 
--- Couverture réseau à la position (x, y) pour le joueur "name".
+-- Un relais sert-il une SIM de l'opérateur "op" ? (op = nil : n'importe quelle SIM)
+-- Les relais privés suivent leurs membres (voir W.canUse), pas les opérateurs.
+function W.relayServes(r, op)
+    if op == nil or W.relayLocked(r) then return true end
+    local rop = LastSignal.Sim.relayOperator(r)
+    if rop == nil or rop == op then return true end
+    return r.roaming == true
+end
+
+-- L'opérateur de la SIM que porte un joueur (noté par le serveur quand son téléphone se signale).
+function W.opOf(name)
+    local ops = W.data().simOps
+    return ops and ops[name] or nil
+end
+
+-- Couverture réseau à la position (x, y) pour le joueur "name" avec une SIM de l'opérateur "op".
+-- op = nil : on ne regarde pas l'opérateur (détecteur de signal, joueurs sans SIM connue).
+-- op = "none" : le joueur n'a pas de SIM utilisable (noté par le serveur).
 -- Renvoie : nombre de barres (0 à 4), nom du réseau, relais utilisé (ou nil).
-function W.coverage(x, y, name)
+function W.coverage(x, y, name, op)
+    if op == "none" then return 0, "Pas de carte SIM", nil end
     if W.jammed(x, y) then return 0, "Brouill\195\169", nil end
     if W.ameriGlobeUp() then
-        return 2 + (getGameTime():getHour() % 3), "AmeriGlobe", nil
+        -- Avant la grande panne, chaque opérateur a encore son réseau national.
+        return 2 + (getGameTime():getHour() % 3), LastSignal.Sim.opName(op or LastSignal.Sim.mainOperator()), nil
     end
     local bestBars, bestNet, bestRelay = 0, nil, nil
     for _, r in pairs(W.data().relays) do
-        if r.kind ~= "exchange" and r.kind ~= "broadcast" and W.relayActive(r) and W.canUse(r, name) then
+        if r.kind ~= "exchange" and r.kind ~= "broadcast" and W.relayActive(r) and W.canUse(r, name) and W.relayServes(r, op) then
             local d = LastSignal.distance(x, y, r.x, r.y)
             local radius = W.relayRadius(r)
             if d <= radius then
@@ -191,9 +211,12 @@ function W.coverage(x, y, name)
                 if bars > bestBars then
                     bestBars = bars
                     bestRelay = r
+                    local rop = LastSignal.Sim.relayOperator(r)
                     if W.relayLocked(r) or r.kind == "antenna" then bestNet = r.name
                     elseif r.kind == "satellite" then bestNet = "Satellite"
-                    else bestNet = "AmeriGlobe" end
+                    elseif rop == nil then bestNet = r.name
+                    elseif op ~= nil and rop ~= op then bestNet = LastSignal.Sim.opName(rop) .. " (itin.)"
+                    else bestNet = LastSignal.Sim.opName(rop) end
                 end
             end
         end
@@ -201,12 +224,37 @@ function W.coverage(x, y, name)
     return bestBars, bestNet, bestRelay
 end
 
+-- Couverture d'un autre joueur, vue du serveur : avec l'opérateur de sa SIM s'il est connu.
+function W.reach(p)
+    local name = LastSignal.playerName(p)
+    return W.coverage(p:getX(), p:getY(), name, W.opOf(name))
+end
+
 function W.playerCoverage(player)
     if not player then return 0, nil, nil end
-    -- Mode avion : plus rien ne passe.
+    -- Le téléphone qui compte : celui dont l'écran est ouvert, sinon le premier qui s'allume.
     local phone = LastSignal.hasChargedPhone(player)
+    local win = LastSignal.window
+    if win and win.player == player and win.phone and LastSignal.getBattery(win.phone) > 0 then phone = win.phone end
+    -- Mode avion : plus rien ne passe.
     if phone and LastSignal.getSettings(phone).airplane then return 0, "Mode avion", nil end
-    return W.coverage(player:getX(), player:getY(), LastSignal.playerName(player))
+    local name = LastSignal.playerName(player)
+    local op = nil
+    if phone then
+        -- Côté joueur, Sim.get décide la SIM d'un téléphone jamais ouvert ; le serveur seul ne fait que lire.
+        local sim, noSim
+        if LastSignal.Sim.get then sim = LastSignal.Sim.get(phone) ; noSim = sim == nil
+        else sim, noSim = LastSignal.Sim.peek(phone) end
+        if noSim then return 0, "Pas de carte SIM", nil end
+        if sim then
+            local problem = LastSignal.Sim.problem(sim)
+            if problem then return 0, problem, nil end
+            op = sim.op
+        else
+            op = W.opOf(name)
+        end
+    end
+    return W.coverage(player:getX(), player:getY(), name, op)
 end
 
 -- Raccourcis utilisés partout dans le mod.
@@ -225,6 +273,14 @@ function LastSignal.networkName(player)
     local bars, net = W.playerCoverage(player)
     if bars > 0 then return net end
     return nil
+end
+
+-- Pourquoi il n'y a pas de réseau, quand c'est la faute du téléphone (SIM, mode avion, brouillage).
+function LastSignal.noNetworkReason(player)
+    player = player or (getPlayer and getPlayer())
+    local bars, net = W.playerCoverage(player)
+    if bars > 0 then return nil end
+    return net
 end
 
 -- ===================== ENVOI D'ORDRES AU SERVEUR =====================

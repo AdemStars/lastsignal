@@ -25,7 +25,7 @@ function H.sos(player, args)
     save()
     local msg = "SOS ! Position " .. sos.x .. ", " .. sos.y .. (args.text and (" : " .. args.text) or "")
     for _, p in ipairs(S.allPlayers()) do
-        if p ~= player and W.coverage(p:getX(), p:getY(), LastSignal.playerName(p)) > 0 then
+        if p ~= player and W.reach(p) > 0 then
             S.deliver(p, "SOS " .. sos.from, msg)
         end
     end
@@ -147,7 +147,7 @@ function H.groupSend(player, args)
     save()
     for _, p in ipairs(S.allPlayers()) do
         local pn = LastSignal.playerName(p)
-        if pn ~= me and g.members[pn] and W.coverage(p:getX(), p:getY(), pn) > 0 then
+        if pn ~= me and g.members[pn] and W.reach(p) > 0 then
             S.deliver(p, "[" .. g.name .. "] " .. me, args.text)
         end
     end
@@ -176,7 +176,7 @@ function H.call(player, args)
     local target = entry and S.findPlayer(entry.owner) or S.findPlayer(args.to)
     local me = args.from or LastSignal.playerName(player)
     if not target then notify(player, tostring(args.to) .. " ne r\195\169pond pas") return end
-    if W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) == 0 then notify(player, tostring(args.to) .. " n'a pas de r\195\169seau") return end
+    if W.reach(target) == 0 then notify(player, tostring(args.to) .. " n'a pas de r\195\169seau") return end
     local payload = { from = me, state = args.state or "ring", text = args.text }
     if isServer() then
         sendServerCommand(target, "LastSignal", "call", payload)
@@ -257,7 +257,7 @@ function H.radioSay(player, args)
     end
     if not bridge then notify(player, "Aucun pont radio en marche \195\160 port\195\169e") return end
     for _, p in ipairs(S.allPlayers()) do
-        if p ~= player and W.coverage(p:getX(), p:getY(), LastSignal.playerName(p)) > 0 then
+        if p ~= player and W.reach(p) > 0 then
             S.deliver(p, "Radio (" .. me .. ")", args.text)
         end
     end
@@ -292,7 +292,7 @@ local function morningBroadcast()
     end
     if not station then return end
     for _, p in ipairs(S.allPlayers()) do
-        if W.coverage(p:getX(), p:getY(), LastSignal.playerName(p)) > 0 then
+        if W.reach(p) > 0 then
             S.deliver(p, station.name or "Radio Knox", weatherText())
         end
     end

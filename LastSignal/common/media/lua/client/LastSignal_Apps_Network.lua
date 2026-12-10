@@ -106,13 +106,16 @@ APPS.signal = { label = "Signal", draw = function(win, st, pal)
                     y = y + 46
                 end
             else
-                y = U.row(win, st, pal, y, r.name, "AmeriGlobe", LastSignal.distanceText(n.d))
+                -- L'opérateur du relais (itinérance : les SIM des autres opérateurs y captent aussi).
+                local rop = LastSignal.Sim.relayOperator(r)
+                local sub = rop and (LastSignal.Sim.opName(rop) .. (r.roaming and " 9483 itin959rance" or "")) or "Ouvert 95p tous"
+                y = U.row(win, st, pal, y, r.name, sub, LastSignal.distanceText(n.d))
             end
         end
     end
     if not any then
         if W.ameriGlobeUp() then
-            y = U.note(win, st, pal, y, "Le r\195\169seau d'origine AmeriGlobe fonctionne encore partout.")
+            y = U.note(win, st, pal, y, "Le r\195\169seau d'origine de chaque op\195\169rateur fonctionne encore partout.")
         else
             y = U.note(win, st, pal, y, "Aucun relais en marche autour de toi.")
         end

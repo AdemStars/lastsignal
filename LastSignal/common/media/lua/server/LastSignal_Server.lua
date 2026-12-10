@@ -64,7 +64,7 @@ function S.deliverNumber(number, payload)
     local entry = S.numbers()[number]
     local target = entry and S.findPlayer(entry.owner)
     payload.to = number
-    if target and W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) > 0 then
+    if target and W.reach(target) > 0 then
         S.sendSms(target, payload)
         return true
     end
@@ -122,7 +122,7 @@ function H.sms(player, args)
             notify(player, "Message en attente : " .. args.to .. " est hors r\195\169seau")
         end
     else
-        if W.coverage(target:getX(), target:getY(), LastSignal.playerName(target)) == 0 then
+        if W.reach(target) == 0 then
             notify(player, tostring(args.to) .. " n'a pas de r\195\169seau")
             return
         end
@@ -140,7 +140,20 @@ end
 -- Un téléphone reçoit son numéro : on note qui le porte.
 function H.numberRegister(player, args)
     if not LastSignal.isNumber(args.number) then return end
-    S.numbers()[args.number] = { owner = LastSignal.playerName(player), h = LastSignal.hours() }
+    local name = LastSignal.playerName(player)
+    S.numbers()[args.number] = { owner = name, h = LastSignal.hours(), op = args.op }
+    if args.op then
+        W.data().simOps = W.data().simOps or {}
+        W.data().simOps[name] = args.op
+    end
+    save()
+end
+
+-- La SIM du téléphone actif a changé (mise, retirée, code PIN) : on note son opérateur.
+-- Sans opérateur = pas de SIM utilisable ("none") : le joueur ne reçoit plus rien.
+function H.simState(player, args)
+    W.data().simOps = W.data().simOps or {}
+    W.data().simOps[LastSignal.playerName(player)] = args.op or "none"
     save()
 end
 
@@ -156,17 +169,21 @@ end
 function H.smsFetch(player, args)
     local name = LastSignal.playerName(player)
     local changed = false
+    if args.op then
+        W.data().simOps = W.data().simOps or {}
+        if W.data().simOps[name] ~= args.op then W.data().simOps[name] = args.op ; changed = true end
+    end
     for _, n in ipairs(args.numbers or {}) do
         if LastSignal.isNumber(n) then
             local entry = S.numbers()[n]
             if not entry or entry.owner ~= name then
-                S.numbers()[n] = { owner = name, h = LastSignal.hours() }
+                S.numbers()[n] = { owner = name, h = LastSignal.hours(), op = entry and entry.op or nil }
                 changed = true
             end
         end
     end
     if changed then save() end
-    if W.coverage(player:getX(), player:getY(), name) == 0 then return end
+    if W.reach(player) == 0 then return end
     local box = S.mailbox()
     for _, n in ipairs(args.numbers or {}) do
         local list = box[n]

@@ -378,7 +378,9 @@ function LastSignal.openPhone(phone, player, tucked)
         return
     end
     if LastSignal.onPhoneOpen then LastSignal.onPhoneOpen(phone, player) end
-    -- Chaque téléphone a son numéro ; à l'ouverture, on relève sa messagerie.
+    -- La carte SIM (numéro, opérateur) : décidée au premier allumage, avec parfois un SMS qui donne le code PIN.
+    if LastSignal.Sim and LastSignal.Sim.initFound then LastSignal.Sim.initFound(phone, player) end
+    -- À l'ouverture, on relève la messagerie du numéro de la SIM.
     if LastSignal.phoneNumber then LastSignal.phoneNumber(phone, player) end
     if LastSignal.SMS and LastSignal.SMS.fetch then LastSignal.SMS.fetch(player) end
     if not tucked then
@@ -399,5 +401,7 @@ function LastSignal.openPhone(phone, player, tucked)
     else
         win:moveTo(win:upY())
         getSoundManager():playUISound("UIToggleTickBox")
+        -- SIM avec code PIN : on le demande à l'allumage (écran verrouillé : dans Paramètres > Carte SIM).
+        if win.app ~= "lock" and LastSignal.Sim and LastSignal.Sim.askPin then LastSignal.Sim.askPin(win) end
     end
 end
