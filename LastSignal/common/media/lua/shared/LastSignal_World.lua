@@ -48,6 +48,7 @@ function W.data()
     d.machines = d.machines or {}   -- répondeurs
     d.generators = d.generators or {} -- générateurs pilotés par l'app Maison
     d.garages  = d.garages  or {}   -- portes de garage pilotées par l'app Maison
+    d.files    = d.files    or {}   -- documents publiés sur le serveur de fichiers (ordinateurs)
     d.nextId   = d.nextId   or 1
     return d
 end

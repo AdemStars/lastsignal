@@ -2,7 +2,7 @@
 -- Chaque ligne ajoute des objets dans un type de meuble (tiroirs de chambre, bureaux, magasins...).
 -- Le nombre est la chance d'apparition (plus il est grand, plus c'est fréquent).
 -- Options de partie (sandbox) prises en compte :
---   "Époque stricte 1993" : pas d'iPhone, de Pixel Phone ni de Flipper Zero.
+--   "Époque stricte 1993" : pas d'iPhone, de Pixel Phone, de Flipper Zero ni d'ordinateur de 2026.
 --   "Multiplicateur de butin" : multiplie toutes les chances (0 = rien dans le monde).
 require "Items/ProceduralDistributions"
 
@@ -71,6 +71,15 @@ local LOOT = {
     { "DeskGeneric",         { "LastSignal.SimCard", 1.5 } },
     { "OfficeDesk",          { "LastSignal.SimCard", 1.5 } },
     { "BedroomDresser",      { "LastSignal.SimCard", 0.8 } },
+    -- Lot 11 : ordinateurs (portables dans les bureaux, PC fixes dans les magasins et les réserves)
+    { "ElectronicStoreMisc", { "LastSignal.Laptop486", 2, "LastSignal.PowerBook", 1.5, "LastSignal.Laptop2026", 0.8, "LastSignal.MacBook", 0.6,
+                               "LastSignal.DesktopPC486", 1.5, "LastSignal.DesktopCompact", 1, "LastSignal.DesktopTower2026", 0.4,
+                               "LastSignal.DesktopAllInOne2026", 0.3 } },
+    { "CrateElectronics",    { "LastSignal.Laptop486", 1, "LastSignal.PowerBook", 0.8, "LastSignal.Laptop2026", 0.4, "LastSignal.MacBook", 0.3,
+                               "LastSignal.DesktopPC486", 1, "LastSignal.DesktopCompact", 0.6 } },
+    { "OfficeDesk",          { "LastSignal.Laptop486", 0.6, "LastSignal.PowerBook", 0.4, "LastSignal.Laptop2026", 0.2, "LastSignal.MacBook", 0.15 } },
+    { "OfficeDeskHome",      { "LastSignal.Laptop486", 0.5, "LastSignal.PowerBook", 0.4, "LastSignal.Laptop2026", 0.2, "LastSignal.MacBook", 0.2 } },
+    { "SchoolLockers",       { "LastSignal.PowerBook", 0.2 } },
 }
 
 -- Dans les poches des zombies : téléphones, bipeurs, écouteurs, numéros griffonnés.
@@ -84,7 +93,9 @@ local GLOVEBOX = { "LastSignal.PhoneCharger", 3, "LastSignal.Nokia2110", 1, "Las
 
 -- Objets impossibles en 1993 (retirés si l'option "Époque stricte" est cochée).
 local MODERN = { ["LastSignal.IPhone"] = true, ["LastSignal.PixelPhone"] = true, ["LastSignal.FlipperZero"] = true,
-    ["LastSignal.PowerBank"] = true, ["LastSignal.SmartWatch_Left"] = true }
+    ["LastSignal.PowerBank"] = true, ["LastSignal.SmartWatch_Left"] = true,
+    ["LastSignal.Laptop2026"] = true, ["LastSignal.MacBook"] = true, ["LastSignal.DesktopTower2026"] = true,
+    ["LastSignal.DesktopAllInOne2026"] = true }
 
 local function addLoot()
     local vars = SandboxVars and SandboxVars.LastSignal

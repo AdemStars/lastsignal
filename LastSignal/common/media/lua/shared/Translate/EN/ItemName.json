@@ -45,5 +45,13 @@
     "LastSignal.CarBox": "Connected Car Box",
     "LastSignal.SmartWatch_Left": "Smartwatch",
     "LastSignal.SmartWatch_Right": "Smartwatch",
-    "LastSignal.SimCard": "SIM Card"
+    "LastSignal.SimCard": "SIM Card",
+    "LastSignal.Laptop486": "486 Laptop",
+    "LastSignal.PowerBook": "PowerBook",
+    "LastSignal.Laptop2026": "Laptop",
+    "LastSignal.MacBook": "MacBook",
+    "LastSignal.DesktopPC486": "486 PC",
+    "LastSignal.DesktopCompact": "Macintosh",
+    "LastSignal.DesktopTower2026": "Tower PC",
+    "LastSignal.DesktopAllInOne2026": "iMac"
 }

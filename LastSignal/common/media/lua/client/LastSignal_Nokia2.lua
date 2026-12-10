@@ -97,7 +97,7 @@ Nokia.apps.n_log = {
         local items = {}
         for i, e in ipairs(Calls.history(win.player)) do
             local name = Calls.label(win.player, e.num)
-            local rec = Calls.NUMBERS[e.num]
+            local rec = Calls.number(e.num)
             if rec and name == e.num then name = rec.label end
             items[i] = (SHORT[e.dir] or "") .. name .. " " .. Calls.whenText(e)
         end

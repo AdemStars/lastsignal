@@ -55,6 +55,11 @@ function Sim.region()
     return region
 end
 
+-- Oublie la région retenue (banc d'essai, changement d'option en cours de partie).
+function Sim.resetRegion()
+    regionCache = nil
+end
+
 function Sim.operators()
     return Sim.OPERATORS[Sim.region()] or Sim.OPERATORS.kentucky
 end

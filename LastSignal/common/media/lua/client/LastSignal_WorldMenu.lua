@@ -1,5 +1,5 @@
 -- Last Signal : ce qui se passe dans le monde autour du joueur.
--- 1. Clic droit sur le monde : relais AmeriGlobe, ordinateurs (Bastion OS), lampes connectées.
+-- 1. Clic droit sur le monde : relais AmeriGlobe, ordinateurs du jeu, lampes connectées.
 -- 2. Tâches régulières : alimentation des relais, capteurs, traceurs, leurres, brouilleurs.
 require "LastSignal_Config"
 require "LastSignal_World"
@@ -119,9 +119,14 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
     if relay then addRelayMenu(context, player, relay) end
 
     for _, obj in ipairs(objects) do
-        -- Ordinateur de bureau : Bastion OS.
+        -- Ordinateur de bureau du jeu : son système est tiré au premier allumage (Bastion OS près des relais).
         if LastSignal.isComputer(obj) and LastSignal.openComputer then
-            local opt = context:addOption("Utiliser l'ordinateur (Bastion OS)", obj, function(o) LastSignal.openComputer(o, player) end)
+            local md = obj:getModData()
+            local label = "Utiliser l'ordinateur"
+            if md.lsOS and LastSignal.OS then label = label .. " (" .. LastSignal.OS.label(md.lsOS) .. ")" end
+            local opt = context:addOption(label, obj, function(o)
+                if LastSignal.PCItems then LastSignal.PCItems.walkAndOpen(player, o) else LastSignal.openComputer(o, player) end
+            end)
             if not LastSignal.hasPower(square) then
                 opt.notAvailable = true
                 local tip = ISToolTip:new()
@@ -164,7 +169,7 @@ local function onFillWorldMenu(playerNum, context, worldobjects, test)
             LastSignal.send(player, "relayRegister", { test = true, x = square:getX(), y = square:getY(), z = square:getZ(),
                 name = "Relais (" .. square:getX() .. ", " .. square:getY() .. ")", kind = "major" })
         end)
-        sub:addOption("Ouvrir Bastion OS ici", nil, function()
+        sub:addOption("Ouvrir un ordinateur ici", nil, function()
             if LastSignal.openComputer then LastSignal.openComputer(objects[1], player) end
         end)
     end

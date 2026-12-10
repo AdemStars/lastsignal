@@ -476,4 +476,96 @@ module LastSignal
         WorldStaticModel = DigitalWatchBlack,
         Tags = base:digital;base:hasmetal,
     }
+
+    /* ===== Lot 11 : ordinateurs. Portables : batterie (LastSignal_PCItems.lua).
+       PC fixes : à poser (Placer), il leur faut du courant. Les modèles 3D (WorldStaticModel)
+       sont ajoutés par le fil des modèles 3D. ===== */
+    /* portable de 1993 (Windows 3.1 ou Linux), 3 h de batterie */
+    item Laptop486
+    {
+        DisplayName = Portable 486,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.2,
+        Icon = Laptop486,
+        Tags = base:digital,
+    }
+
+    /* portable Apple de 1993 (Système 7), 3 h de batterie */
+    item PowerBook
+    {
+        DisplayName = PowerBook,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.0,
+        Icon = PowerBook,
+        Tags = base:digital,
+    }
+
+    /* portable récent (Windows ou Linux), 12 h de batterie */
+    item Laptop2026
+    {
+        DisplayName = Portable 2026,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.6,
+        Icon = Laptop2026,
+        Tags = base:digital,
+    }
+
+    /* portable Apple récent (macOS), 15 h de batterie */
+    item MacBook
+    {
+        DisplayName = MacBook,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.3,
+        Icon = MacBook,
+        Tags = base:digital,
+    }
+
+    /* unité centrale + écran cathodique de 1993 */
+    item DesktopPC486
+    {
+        DisplayName = PC 486,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 14.0,
+        Icon = DesktopPC486,
+        Tags = base:digital,
+    }
+
+    /* Mac tout-en-un de 1993 */
+    item DesktopCompact
+    {
+        DisplayName = Macintosh,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 9.0,
+        Icon = DesktopCompact,
+        Tags = base:digital,
+    }
+
+    /* tour + écran plat récents */
+    item DesktopTower2026
+    {
+        DisplayName = PC tour,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 11.0,
+        Icon = DesktopTower2026,
+        Tags = base:digital,
+    }
+
+    /* Mac tout-en-un récent */
+    item DesktopAllInOne2026
+    {
+        DisplayName = iMac,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 5.0,
+        Icon = DesktopAllInOne2026,
+        Tags = base:digital,
+    }
+
 }
