@@ -37,3 +37,21 @@ option LastSignal.LootMultiplier
     page = LastSignal,
     translation = LastSignal_LootMultiplier,
 }
+
+option LastSignal.PhoneInHand
+{
+    type = boolean,
+    default = true,
+    page = LastSignal,
+    translation = LastSignal_PhoneInHand,
+}
+
+option LastSignal.FranceMode
+{
+    type = enum,
+    numValues = 3,
+    default = 1,
+    page = LastSignal,
+    translation = LastSignal_FranceMode,
+    valueTranslation = LastSignal_FranceMode,
+}

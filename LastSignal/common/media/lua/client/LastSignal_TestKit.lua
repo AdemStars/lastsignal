@@ -26,6 +26,7 @@ local KIT = {
     -- Lot 11 : les 4 portables (batterie pleine, sans mot de passe) et un Macintosh à poser
     "LastSignal.Laptop486", "LastSignal.PowerBook", "LastSignal.Laptop2026", "LastSignal.MacBook",
     "LastSignal.DesktopCompact",
+    "LastSignal.ServerRack",
 }
 
 local function giveTestKit()
