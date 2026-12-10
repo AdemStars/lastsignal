@@ -7,5 +7,7 @@
     "Sandbox_LastSignal_NetworkComebackDays": "Jour du bref retour du réseau",
     "Sandbox_LastSignal_NetworkComebackDays_tooltip": "Ce jour-là, le réseau revient quelques heures (message d'urgence). 0 = jamais.",
     "Sandbox_LastSignal_LootMultiplier": "Multiplicateur de butin",
-    "Sandbox_LastSignal_LootMultiplier_tooltip": "Multiplie la chance de trouver les objets Last Signal. 0 = aucun dans le monde."
+    "Sandbox_LastSignal_LootMultiplier_tooltip": "Multiplie la chance de trouver les objets Last Signal. 0 = aucun dans le monde.",
+    "Sandbox_LastSignal_PhoneInHand": "Téléphone en main quand on l'utilise",
+    "Sandbox_LastSignal_PhoneInHand_tooltip": "Quand on sort le téléphone, le personnage le prend dans une main libre (on le voit en 3D). Il le range quand on range le téléphone."
 }

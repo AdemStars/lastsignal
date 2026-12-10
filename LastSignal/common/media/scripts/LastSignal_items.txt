@@ -20,6 +20,10 @@ module LastSignal
         LightDistance = 13,
         TorchCone = TRUE,
         TorchDot = 0.7,
+        StaticModel = LastSignal.Nokia2110_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.Nokia2110_Ground,
     }
 
     /* Les smartphones : à peine plus rares que le Nokia. Dessins originaux, sans logo. */
@@ -37,6 +41,10 @@ module LastSignal
         LightDistance = 18,
         TorchCone = TRUE,
         TorchDot = 0.55,
+        StaticModel = LastSignal.IPhone_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.IPhone_Ground,
     }
 
     item PixelPhone
@@ -53,6 +61,10 @@ module LastSignal
         LightDistance = 18,
         TorchCone = TRUE,
         TorchDot = 0.55,
+        StaticModel = LastSignal.PixelPhone_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.PixelPhone_Ground,
     }
 
     /* ===== Recharge ===== */
@@ -63,6 +75,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.2,
         Icon = PhoneCharger,
+        WorldStaticModel = LastSignal.PhoneCharger_Ground,
     }
 
     item CrankCharger
@@ -72,6 +85,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.5,
         Icon = CrankCharger,
+        WorldStaticModel = LastSignal.CrankCharger_Ground,
     }
 
     /* ===== Son : écouteurs et livres audio ===== */
@@ -82,6 +96,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = Earphones,
+        WorldStaticModel = LastSignal.Earphones_Ground,
     }
 
     item AudioBook_Carpentry
@@ -91,6 +106,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Cooking
     {
@@ -99,6 +115,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Farming
     {
@@ -107,6 +124,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_FirstAid
     {
@@ -115,6 +133,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Electricity
     {
@@ -123,6 +142,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Mechanics
     {
@@ -131,6 +151,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Tailoring
     {
@@ -139,6 +160,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Fishing
     {
@@ -147,6 +169,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Trapping
     {
@@ -155,6 +178,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Foraging
     {
@@ -163,6 +187,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
     item AudioBook_Metalwork
     {
@@ -171,6 +196,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = AudioBook,
+        WorldStaticModel = LastSignal.AudioBook_Ground,
     }
 
     /* ===== Réseau : relais privé, piratage, brouillage ===== */
@@ -181,6 +207,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 4.0,
         Icon = PrivateRelay,
+        WorldStaticModel = LastSignal.PrivateRelay_Ground,
     }
 
     item FlipperZero
@@ -190,6 +217,10 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.1,
         Icon = FlipperZero,
+        StaticModel = LastSignal.FlipperZero_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.FlipperZero_Ground,
     }
 
     item Jammer
@@ -199,6 +230,10 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.8,
         Icon = Jammer,
+        StaticModel = LastSignal.Jammer_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.Jammer_Ground,
     }
 
     /* ===== Maison connectée et suivi ===== */
@@ -209,6 +244,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.2,
         Icon = MotionSensor,
+        WorldStaticModel = LastSignal.MotionSensor_Ground,
     }
 
     item SmartPlug
@@ -218,6 +254,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.1,
         Icon = SmartPlug,
+        WorldStaticModel = LastSignal.SmartPlug_Ground,
     }
 
     item GPSTracker
@@ -227,6 +264,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.1,
         Icon = GPSTracker,
+        WorldStaticModel = LastSignal.GPSTracker_Ground,
     }
 
     /* ===== Gadgets du lot 8 : bipeur, détecteur, recharges de survie ===== */
@@ -237,6 +275,10 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.1,
         Icon = Pager,
+        StaticModel = LastSignal.Pager_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.Pager_Ground,
     }
 
     item SignalDetector
@@ -246,6 +288,10 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.4,
         Icon = SignalDetector,
+        StaticModel = LastSignal.SignalDetector_Hand,
+        primaryAnimMask = HoldingTorchRight,
+        secondaryAnimMask = HoldingTorchLeft,
+        WorldStaticModel = LastSignal.SignalDetector_Ground,
     }
 
     item PowerBank
@@ -255,6 +301,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.3,
         Icon = PowerBank,
+        WorldStaticModel = LastSignal.PowerBank_Ground,
     }
 
     item SolarCharger
@@ -264,6 +311,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.6,
         Icon = SolarCharger,
+        WorldStaticModel = LastSignal.SolarCharger_Ground,
     }
 
     item BikeDynamo
@@ -273,6 +321,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.8,
         Icon = BikeDynamo,
+        WorldStaticModel = LastSignal.BikeDynamo_Ground,
     }
 
     item PhoneCase
@@ -282,6 +331,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = PhoneCase,
+        WorldStaticModel = LastSignal.PhoneCase_Ground,
     }
 
 
@@ -293,6 +343,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = PhoneScreen,
+        WorldStaticModel = LastSignal.PhoneScreen_Ground,
     }
 
     item PhoneBattery
@@ -302,6 +353,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = PhoneBattery,
+        WorldStaticModel = LastSignal.PhoneBattery_Ground,
     }
 
     item CircuitBoard
@@ -311,6 +363,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = CircuitBoard,
+        WorldStaticModel = LastSignal.CircuitBoard_Ground,
     }
 
     item SmallAntenna
@@ -320,6 +373,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.05,
         Icon = SmallAntenna,
+        WorldStaticModel = LastSignal.SmallAntenna_Ground,
     }
 
 
@@ -331,6 +385,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.1,
         Icon = DoorSensor,
+        WorldStaticModel = LastSignal.DoorSensor_Ground,
     }
 
     item SecurityCamera
@@ -340,6 +395,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.6,
         Icon = SecurityCamera,
+        WorldStaticModel = LastSignal.SecurityCamera_Ground,
     }
 
     item RadioBridge
@@ -349,6 +405,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 3.0,
         Icon = RadioBridge,
+        WorldStaticModel = LastSignal.RadioBridge_Ground,
     }
 
     item DataServer
@@ -358,6 +415,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 8.0,
         Icon = DataServer,
+        WorldStaticModel = LastSignal.DataServer_Ground,
     }
 
     item JammerStation
@@ -367,6 +425,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 5.0,
         Icon = JammerStation,
+        WorldStaticModel = LastSignal.JammerStation_Ground,
     }
 
     item AntennaKit
@@ -376,6 +435,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 10.0,
         Icon = AntennaKit,
+        WorldStaticModel = LastSignal.AntennaKit_Ground,
     }
 
     item SatelliteDish
@@ -385,6 +445,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 6.0,
         Icon = SatelliteDish,
+        WorldStaticModel = LastSignal.SatelliteDish_Ground,
     }
 
 
@@ -396,6 +457,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 1.0,
         Icon = AnsweringMachine,
+        WorldStaticModel = LastSignal.AnsweringMachine_Ground,
     }
 
     item BusinessCard
@@ -405,6 +467,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.01,
         Icon = BusinessCard,
+        WorldStaticModel = LastSignal.BusinessCard_Ground,
     }
 
     item PostIt
@@ -414,6 +477,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.01,
         Icon = PostIt,
+        WorldStaticModel = LastSignal.PostIt_Ground,
     }
 
     /* ===== Lot 10 : boîtier connecté des voitures, montre connectée ===== */
@@ -424,6 +488,7 @@ module LastSignal
         ItemType = base:normal,
         Weight = 0.4,
         Icon = CarBox,
+        WorldStaticModel = LastSignal.CarBox_Ground,
     }
 
     /* Montre connectée : une montre digitale (même dessin en 3D que celle du jeu) qui donne l'app Santé complète. */

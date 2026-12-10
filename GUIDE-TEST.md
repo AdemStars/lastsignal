@@ -65,6 +65,9 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 | 10 | Poser un appareil (serveur, antenne, parabole, pont radio, brouilleur, relais privé, caméra) | Le fantôme suit la souris. Dessins : baie de serveurs, parabole, radio militaire, radio ham, caméra CCTV. Un message dit si la pose échoue |
 | 10 | App Route : « Itinéraire » | La ligne bleue suit les rues ; le bandeau dit « Tournez à droite · dans 120 m · nom de la rue ». Le temps restant compte la distance par la route. Hors du trajet de plus de 30 m : nouveau calcul. Au premier guidage, « Calcul de l'itinéraire... » pendant quelques secondes |
 | 10 | Ranger le téléphone (flèche du haut ou bouton de verrouillage) | Le téléphone descend sous le bord de l'écran : on ne voit plus que son haut (heure, réseau). Avant, le jeu le gardait entier à l'écran. Sorti, on peut le déplacer à la souris sans qu'il sorte de l'écran |
+| 11 | Sortir un téléphone (clic droit > ouvrir, ou flèche du haut) | Le personnage prend le téléphone dans une main libre (main gauche d'abord, l'arme reste dans la main droite) et on voit le téléphone en 3D dans sa main. Le ranger ou le fermer le remet dans l'inventaire (sauf si la lampe est allumée). Option de la partie : « Téléphone en main quand on l'utilise » |
+| 11 | Poser un objet du mod par terre (glisser hors de l'inventaire) | Chaque objet a son modèle 3D : téléphones, chargeurs, cassettes, gadgets, antennes, parabole, serveur... |
+| 11 | Clic droit sur un objet du mod > `[Test] Régler le modèle 3D` | Fenêtre de réglage : décalage, rotation et taille, dans la main ou au sol. Le modèle bouge tout de suite. Le bouton « Écrire dans console.txt » note le réglage pour Claude |
 
 ## Ce qui reste incertain (à confirmer en jeu)
 
@@ -81,3 +84,4 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.
 - La lumière froide de la lampe et la montre connectée (dessin 3D de la montre digitale du jeu) : à vérifier en jeu.
 - Le démarrage avec le boîtier : la fonction du jeu `tryStartEngine` est utilisée comme la vraie clé.
+- Les modèles 3D (lot 11) : la taille réelle et la position dans la main sont des valeurs de départ. Si le téléphone est trop grand, trop petit ou mal tenu, utilise `[Test] Régler le modèle 3D` puis « Écrire dans console.txt ».

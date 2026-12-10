@@ -1,0 +1,745 @@
+/* Last Signal : modèles 3D des objets (fabriqués par tools/models/build_models.py).
+   _Hand = dans la main (StaticModel), _Ground = posé au sol (WorldStaticModel). */
+module LastSignal
+{
+    imports
+    {
+        Base
+    }
+
+    model Nokia2110_Hand
+    {
+        mesh = LastSignal/Nokia2110,
+        texture = LastSignal/Nokia2110,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Nokia2110_Ground
+    {
+        mesh = LastSignal/Nokia2110,
+        texture = LastSignal/Nokia2110,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model IPhone_Hand
+    {
+        mesh = LastSignal/IPhone,
+        texture = LastSignal/IPhone,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model IPhone_Ground
+    {
+        mesh = LastSignal/IPhone,
+        texture = LastSignal/IPhone,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PixelPhone_Hand
+    {
+        mesh = LastSignal/PixelPhone,
+        texture = LastSignal/PixelPhone,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PixelPhone_Ground
+    {
+        mesh = LastSignal/PixelPhone,
+        texture = LastSignal/PixelPhone,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PhoneCharger_Ground
+    {
+        mesh = LastSignal/PhoneCharger,
+        texture = LastSignal/PhoneCharger,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model CrankCharger_Ground
+    {
+        mesh = LastSignal/CrankCharger,
+        texture = LastSignal/CrankCharger,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PowerBank_Ground
+    {
+        mesh = LastSignal/PowerBank,
+        texture = LastSignal/PowerBank,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SolarCharger_Ground
+    {
+        mesh = LastSignal/SolarCharger,
+        texture = LastSignal/SolarCharger,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model BikeDynamo_Ground
+    {
+        mesh = LastSignal/BikeDynamo,
+        texture = LastSignal/BikeDynamo,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PhoneCase_Ground
+    {
+        mesh = LastSignal/PhoneCase,
+        texture = LastSignal/PhoneCase,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PhoneScreen_Ground
+    {
+        mesh = LastSignal/PhoneScreen,
+        texture = LastSignal/PhoneScreen,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PhoneBattery_Ground
+    {
+        mesh = LastSignal/PhoneBattery,
+        texture = LastSignal/PhoneBattery,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model CircuitBoard_Ground
+    {
+        mesh = LastSignal/CircuitBoard,
+        texture = LastSignal/CircuitBoard,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Earphones_Ground
+    {
+        mesh = LastSignal/Earphones,
+        texture = LastSignal/Earphones,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model AudioBook_Ground
+    {
+        mesh = LastSignal/AudioBook,
+        texture = LastSignal/AudioBook,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Pager_Hand
+    {
+        mesh = LastSignal/Pager,
+        texture = LastSignal/Pager,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Pager_Ground
+    {
+        mesh = LastSignal/Pager,
+        texture = LastSignal/Pager,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SignalDetector_Hand
+    {
+        mesh = LastSignal/SignalDetector,
+        texture = LastSignal/SignalDetector,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SignalDetector_Ground
+    {
+        mesh = LastSignal/SignalDetector,
+        texture = LastSignal/SignalDetector,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model FlipperZero_Hand
+    {
+        mesh = LastSignal/FlipperZero,
+        texture = LastSignal/FlipperZero,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model FlipperZero_Ground
+    {
+        mesh = LastSignal/FlipperZero,
+        texture = LastSignal/FlipperZero,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Jammer_Hand
+    {
+        mesh = LastSignal/Jammer,
+        texture = LastSignal/Jammer,
+        scale = 1.0000,
+
+        attachment Bip01_Prop1
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+
+        attachment Bip01_Prop2
+        {
+            offset = -0.0000 0.0000 0.0000,
+            rotate = 150.0000 180.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Jammer_Ground
+    {
+        mesh = LastSignal/Jammer,
+        texture = LastSignal/Jammer,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model JammerStation_Ground
+    {
+        mesh = LastSignal/JammerStation,
+        texture = LastSignal/JammerStation,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model GPSTracker_Ground
+    {
+        mesh = LastSignal/GPSTracker,
+        texture = LastSignal/GPSTracker,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model MotionSensor_Ground
+    {
+        mesh = LastSignal/MotionSensor,
+        texture = LastSignal/MotionSensor,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SmartPlug_Ground
+    {
+        mesh = LastSignal/SmartPlug,
+        texture = LastSignal/SmartPlug,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DoorSensor_Ground
+    {
+        mesh = LastSignal/DoorSensor,
+        texture = LastSignal/DoorSensor,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SecurityCamera_Ground
+    {
+        mesh = LastSignal/SecurityCamera,
+        texture = LastSignal/SecurityCamera,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model AnsweringMachine_Ground
+    {
+        mesh = LastSignal/AnsweringMachine,
+        texture = LastSignal/AnsweringMachine,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model BusinessCard_Ground
+    {
+        mesh = LastSignal/BusinessCard,
+        texture = LastSignal/BusinessCard,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PostIt_Ground
+    {
+        mesh = LastSignal/PostIt,
+        texture = LastSignal/PostIt,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model CarBox_Ground
+    {
+        mesh = LastSignal/CarBox,
+        texture = LastSignal/CarBox,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PrivateRelay_Ground
+    {
+        mesh = LastSignal/PrivateRelay,
+        texture = LastSignal/PrivateRelay,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model RadioBridge_Ground
+    {
+        mesh = LastSignal/RadioBridge,
+        texture = LastSignal/RadioBridge,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SmallAntenna_Ground
+    {
+        mesh = LastSignal/SmallAntenna,
+        texture = LastSignal/SmallAntenna,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model AntennaKit_Ground
+    {
+        mesh = LastSignal/AntennaKit,
+        texture = LastSignal/AntennaKit,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model SatelliteDish_Ground
+    {
+        mesh = LastSignal/SatelliteDish,
+        texture = LastSignal/SatelliteDish,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DataServer_Ground
+    {
+        mesh = LastSignal/DataServer,
+        texture = LastSignal/DataServer,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Laptop486_Ground
+    {
+        mesh = LastSignal/Laptop486,
+        texture = LastSignal/Laptop486,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model PowerBook_Ground
+    {
+        mesh = LastSignal/PowerBook,
+        texture = LastSignal/PowerBook,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model Laptop2026_Ground
+    {
+        mesh = LastSignal/Laptop2026,
+        texture = LastSignal/Laptop2026,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model MacBook_Ground
+    {
+        mesh = LastSignal/MacBook,
+        texture = LastSignal/MacBook,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DesktopPC486_Ground
+    {
+        mesh = LastSignal/DesktopPC486,
+        texture = LastSignal/DesktopPC486,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DesktopCompact_Ground
+    {
+        mesh = LastSignal/DesktopCompact,
+        texture = LastSignal/DesktopCompact,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DesktopTower2026_Ground
+    {
+        mesh = LastSignal/DesktopTower2026,
+        texture = LastSignal/DesktopTower2026,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+    model DesktopAllInOne2026_Ground
+    {
+        mesh = LastSignal/DesktopAllInOne2026,
+        texture = LastSignal/DesktopAllInOne2026,
+        scale = 1.0000,
+
+        attachment world
+        {
+            offset = 0.0000 0.0000 0.0000,
+            rotate = 0.0000 0.0000 0.0000,
+            scale = 1.0000,
+        }
+    }
+
+}
