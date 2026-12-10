@@ -88,4 +88,4 @@ Si quelque chose ne marche pas, envoie le fichier `C:\Users\<toi>\Zomboid\consol
 - Quelques fonctions du jeu ont changé de nom avec la Build 42 ; le mod essaie les deux versions.
 - La lumière froide de la lampe et la montre connectée (dessin 3D de la montre digitale du jeu) : à vérifier en jeu.
 - Le démarrage avec le boîtier : la fonction du jeu `tryStartEngine` est utilisée comme la vraie clé.
-- Les noms des opérateurs (Knox Cellular, Riverside Mobile ; France Télécom et Hexafone sur Project France) sont provisoires. La carte Project France est reconnue si le nom d'un mod actif contient « projectfrance » : à vérifier avec le vrai mod.
+- Opérateurs : sur Project France, France Télécom et SFR (vrais noms) ; au Kentucky, AmeriGlobe, Knox Cellular et Riverside Mobile. La carte Project France est reconnue par l'option de partie « France » (automatique : nom de la carte ou d'un mod actif) : à vérifier avec le vrai mod.
