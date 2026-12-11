@@ -55,3 +55,11 @@ option LastSignal.FranceMode
     translation = LastSignal_FranceMode,
     valueTranslation = LastSignal_FranceMode,
 }
+
+option LastSignal.Companion
+{
+    type = boolean,
+    default = false,
+    page = LastSignal,
+    translation = LastSignal_Companion,
+}

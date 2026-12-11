@@ -89,7 +89,9 @@ function H.installState(player, args)
     if args.tbl == "cameras" and (args.zombies or 0) >= 5 and (LastSignal.hours() - (t.alertH or 0)) >= 1 then
         t.alertH = LastSignal.hours()
         local owner = t.owner and S.findPlayer(t.owner)
-        if owner then S.deliver(owner, "Cam\195\169ra", (t.name or "Cam\195\169ra") .. " : " .. args.zombies .. " zombies dans le champ.") end
+        local text = (t.name or "Cam\195\169ra") .. " : " .. args.zombies .. " zombies dans le champ."
+        if owner then S.deliver(owner, "Cam\195\169ra", text)
+        elseif LastSignal.Companion then LastSignal.Companion.offlineAlert(t.owner, "Cam\195\169ra", text) end
     end
     if changed then save() end
 end

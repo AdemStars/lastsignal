@@ -260,7 +260,9 @@ local function overheat()
             if r.kind == "private" then r.off = true else r.repaired = false end
             S.relayEvent(r, "SURCHAUFFE : le relais s'est arr\195\170t\195\169")
             local owner = r.owner and S.findPlayer(r.owner)
-            if owner then S.deliver(owner, r.name, "Surchauffe : le relais s'est arr\195\170t\195\169. Il faut le r\195\169parer.") end
+            local text = "Surchauffe : le relais s'est arr\195\170t\195\169. Il faut le r\195\169parer."
+            if owner then S.deliver(owner, r.name, text)
+            elseif LastSignal.Companion then LastSignal.Companion.offlineAlert(r.owner, r.name, text) end
             changed = true
         end
     end
