@@ -1,6 +1,7 @@
 -- Last Signal : apps du dossier "Outils" (lot 8).
 --   Dictaphone  : laisser un message vocal à un endroit ; écouter ceux laissés autour.
---   Localiser   : dernière position connue de mes téléphones.
+--   Localiser   : Personnes (amis qui me partagent leur position, LastSignal_Apps_Pos.lua)
+--                 et Appareils (dernière position connue de mes téléphones).
 --   Groupe      : groupe de discussion (faction) + tableau du groupe (objectifs, gardes, stocks).
 --   Caméras     : caméras de surveillance posées (zombies et joueurs vus).
 --   Couverture  : petite carte des zones couvertes par les relais autour de moi.
@@ -52,9 +53,32 @@ end }
 -- =====================================================================
 -- Localiser mon téléphone
 -- =====================================================================
+-- Deux onglets en haut d'un écran (comme Groupe). Renvoie le y suivant.
+local function tabs(win, st, pal, y, field, list)
+    local n = #list
+    local w = (st.sw - 28 - 6 * (n - 1)) / n
+    U.card(win, st, pal, y, 40)
+    local cur = win[field] or list[1][1]
+    for i, t in ipairs(list) do
+        local x = st.sx + 14 + (i - 1) * (w + 6)
+        win:text((cur == t[1] and "> " or "") .. t[2], x + w / 2, y + 11, st.accent, UIFont.Small, "center")
+        win:zone(x, y, w, 40, function(w2, id) w2[field] = id ; w2.scroll = 0 end, t[1])
+    end
+    return y + 46, cur
+end
+
 APPS.locate = { label = "Localiser", draw = function(win, st, pal)
     local p = win.player
     local y = U.header(win, st, pal, "Localiser")
+    local PUI = LastSignal.PosUI
+    if PUI then
+        local tab
+        y, tab = tabs(win, st, pal, y, "locateTab", { { "people", "Personnes" }, { "devices", "Appareils" } })
+        if tab == "people" then
+            PUI.peopleTab(win, st, pal, y)
+            return
+        end
+    end
     if not U.needNetwork(win, st, pal, y) then return end
     local me = LastSignal.playerName(p)
     local rows = {}
@@ -126,6 +150,7 @@ APPS.group = { label = "Groupe", draw = function(win, st, pal)
     end)
     local n = 0
     for _ in pairs(g.members) do n = n + 1 end
+    local P = LastSignal.Pos
     local half = (st.sw - 28) / 2 - 3
     U.card(win, st, pal, y, 40)
     win:text(win.groupTab == "board" and "Discussion" or "> Discussion", st.sx + 14 + half / 2, y + 11, st.accent, UIFont.Small, "center")
@@ -146,6 +171,25 @@ APPS.group = { label = "Groupe", draw = function(win, st, pal)
         end
         U.list(win, st, pal, y, rows, "Tableau vide.")
     else
+        -- Partage de position avec tout le groupe (LastSignal_PosClient.lua).
+        if P and P.shareWith and LastSignal.PosUI then
+            local on = P.shareWith(p, "g:" .. g.name) ~= nil
+            y = U.toggleRow(win, st, pal, y, "Partager ma position", on, function(w2)
+                local ok, why = P.shareGroup(w2.player, g.name, not on)
+                if not ok then w2:toast(why) end
+            end)
+            if on then
+                y = LastSignal.PosUI.buttonRow(win, st, pal, y, {
+                    { "Carte du groupe", function(w2) LastSignal.PosUI.showOnMap(w2, nil) end },
+                    { "SOS", function(w2)
+                        w2:askText("Balise SOS : le groupe re\195\167oit ta position. Message :", "Besoin d'aide", function(text)
+                            local ok, why = P.sos(w2.player, text)
+                            if not ok then w2:toast(why) end
+                        end)
+                    end, U.RED },
+                })
+            end
+        end
         local chat = g.chat or {}
         for i = #chat, 1, -1 do
             table.insert(rows, { title = chat[i].from, sub = chat[i].text, right = ago(chat[i].h) })

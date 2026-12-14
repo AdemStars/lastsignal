@@ -4,6 +4,9 @@ require "LastSignal_Config"
 local function drainPhones()
     local player = getPlayer()
     if not player then return end
+    -- Partage de position en direct : le téléphone qui partage se vide plus vite (LastSignal_PosClient.lua).
+    local P = LastSignal.Pos
+    local sharer = P and P.isSharing and P.isSharing(player) and P.phone(player) or nil
 
     -- Tous nos téléphones dans l'inventaire (y compris dans les sacs).
     for _, phone in ipairs(LastSignal.findPhones(player)) do
@@ -17,6 +20,7 @@ local function drainPhones()
             drain = drain + (settings.saver and info.screenDrain / 2 or info.screenDrain)
         end
         if phone:isActivated() then drain = drain + LastSignal.DRAIN_LAMP_ON end
+        if phone == sharer then drain = drain + P.DRAIN_SHARE end
 
         LastSignal.setBattery(phone, LastSignal.getBattery(phone) - drain)
 

@@ -72,6 +72,10 @@ function LastSignal.onPhoneOpen(phone, player)
         LastSignal.SMS.add(player, m.from, m.text, false)
         if m.learn and LastSignal.Calls then LastSignal.Calls.learn(player, m.learn) end
     end
+    -- En solo, 4 fois sur 10 : un ancien message indique une cache (sac de provisions) sur la carte.
+    if not isClient() and LastSignal.Pos and LastSignal.Pos.addStoryCache and ZombRand(100) < 40 then
+        LastSignal.Pos.addStoryCache(player, phone)
+    end
     LastSignal.notify(player, "Ce t\195\169l\195\169phone contient d'anciens messages.")
 end
 

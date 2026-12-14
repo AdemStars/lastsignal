@@ -25,6 +25,7 @@ local MENU = {
     { label = "Signal",   app = "signal" },
     { label = "Appeler",  app = "n_call" },
     { label = "Journal",  app = "n_log" },
+    { label = "Position", app = "n_pos" },
     { label = "Serpent",  app = "snake" },
     { label = "Livres audio", app = "n_books" },
     { label = "Minuteur", app = "n_timer" },
@@ -136,6 +137,12 @@ local function draw(win)
         for _, m in ipairs(LastSignal.SMS.thread(win.player, win.contact)) do
             table.insert(lines, m.me and "> Moi :" or (LastSignal.SMS.displayName(win.player, m.c) .. " :"))
             for _, l in ipairs(win:wrap(m.x, UIFont.Medium, SW - 8)) do table.insert(lines, l) end
+            -- Une position jointe : le Nokia n'a pas de carte, il l'écrit (rue, distance, direction).
+            local P = LastSignal.Pos
+            if type(m.p) == "table" and m.p.x and P and P.whereText then
+                local where = "@ " .. P.placeText(m.p.x, m.p.y) .. ", " .. P.whereText(win.player, m.p.x, m.p.y, m.p.approx)
+                for _, l in ipairs(win:wrap(where, UIFont.Medium, SW - 8)) do table.insert(lines, l) end
+            end
         end
         local maxFirst = math.max(1, #lines - 5)
         if win.sel > maxFirst then win.sel = maxFirst end

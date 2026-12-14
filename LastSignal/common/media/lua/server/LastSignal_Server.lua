@@ -3,6 +3,7 @@
 -- piratage, capteurs, forum, photos... En solo, ce fichier tourne aussi (le jeu est son propre serveur).
 require "LastSignal_Config"
 require "LastSignal_World"
+require "LastSignal_Pos"
 
 LastSignal.Server = LastSignal.Server or {}
 local S = LastSignal.Server
@@ -105,7 +106,8 @@ function H.sms(player, args)
         return
     end
     local bars, _, relay = W.playerCoverage(player)
-    local payload = { from = from, text = args.text }
+    -- Une position peut voyager avec le message (LastSignal_Pos.lua).
+    local payload = { from = from, text = args.text, pos = LastSignal.Pos and LastSignal.Pos.clean(args.pos) or nil }
     if bars == 0 then
         -- Pas d'antenne : on tente le mode direct si le destinataire est tout proche.
         if target and not W.jammed(player:getX(), player:getY())
@@ -162,7 +164,7 @@ function H.smsKeep(player, args)
     if not LastSignal.isNumber(args.to) then return end
     local box = S.mailbox()
     box[args.to] = box[args.to] or {}
-    table.insert(box[args.to], { from = args.from, text = args.text, to = args.to })
+    table.insert(box[args.to], { from = args.from, text = args.text, to = args.to, pos = LastSignal.Pos and LastSignal.Pos.clean(args.pos) or nil })
 end
 
 -- Relever la messagerie : le joueur porte ces téléphones (il devient leur porteur pour l'annuaire).
