@@ -1,0 +1,11 @@
+{
+    "Sandbox_LastSignal": "Last Signal",
+    "Sandbox_LastSignal_StrictEra": "Époque stricte 1993",
+    "Sandbox_LastSignal_StrictEra_tooltip": "Retire l'iPhone, le Pixel Phone et le Flipper Zero du butin. Seul le Nokia 2110 reste.",
+    "Sandbox_LastSignal_NetworkCutDays": "Jours avant la coupure du réseau",
+    "Sandbox_LastSignal_NetworkCutDays_tooltip": "Le réseau AmeriGlobe marche au début puis se coupe après ce nombre de jours. 0 = pas de réseau dès le départ.",
+    "Sandbox_LastSignal_NetworkComebackDays": "Jour du bref retour du réseau",
+    "Sandbox_LastSignal_NetworkComebackDays_tooltip": "Ce jour-là, le réseau revient quelques heures (message d'urgence). 0 = jamais.",
+    "Sandbox_LastSignal_LootMultiplier": "Multiplicateur de butin",
+    "Sandbox_LastSignal_LootMultiplier_tooltip": "Multiplie la chance de trouver les objets Last Signal. 0 = aucun dans le monde."
+}

@@ -1,0 +1,571 @@
+module LastSignal
+{
+    imports
+    {
+        Base
+    }
+
+    /* ===== Téléphones (batterie gérée par le mod, voir LastSignal_Battery.lua) ===== */
+    item Nokia2110
+    {
+        DisplayName = Nokia 2110,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.3,
+        Icon = Nokia2110,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 1.2,
+        LightDistance = 13,
+        TorchCone = TRUE,
+        TorchDot = 0.7,
+    }
+
+    /* Les smartphones : à peine plus rares que le Nokia. Dessins originaux, sans logo. */
+    item IPhone
+    {
+        DisplayName = iPhone,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.2,
+        Icon = IPhone,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 1.7,
+        LightDistance = 18,
+        TorchCone = TRUE,
+        TorchDot = 0.55,
+    }
+
+    item PixelPhone
+    {
+        DisplayName = Pixel Phone,
+        DisplayCategory = Communications,
+        ItemType = base:drainable,
+        Weight = 0.2,
+        Icon = PixelPhone,
+        UseDelta = 0.0,
+        cantBeConsolided = TRUE,
+        ActivatedItem = TRUE,
+        LightStrength = 1.7,
+        LightDistance = 18,
+        TorchCone = TRUE,
+        TorchDot = 0.55,
+    }
+
+    /* ===== Recharge ===== */
+    item PhoneCharger
+    {
+        DisplayName = Chargeur de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = PhoneCharger,
+    }
+
+    item CrankCharger
+    {
+        DisplayName = Chargeur à manivelle,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.5,
+        Icon = CrankCharger,
+    }
+
+    /* ===== Son : écouteurs et livres audio ===== */
+    item Earphones
+    {
+        DisplayName = Écouteurs,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = Earphones,
+    }
+
+    item AudioBook_Carpentry
+    {
+        DisplayName = Livre audio (Menuiserie),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Cooking
+    {
+        DisplayName = Livre audio (Cuisine),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Farming
+    {
+        DisplayName = Livre audio (Agriculture),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_FirstAid
+    {
+        DisplayName = Livre audio (Premiers soins),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Electricity
+    {
+        DisplayName = Livre audio (Électricité),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Mechanics
+    {
+        DisplayName = Livre audio (Mécanique),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Tailoring
+    {
+        DisplayName = Livre audio (Couture),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Fishing
+    {
+        DisplayName = Livre audio (Pêche),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Trapping
+    {
+        DisplayName = Livre audio (Piégeage),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Foraging
+    {
+        DisplayName = Livre audio (Cueillette),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+    item AudioBook_Metalwork
+    {
+        DisplayName = Livre audio (Métallurgie),
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = AudioBook,
+    }
+
+    /* ===== Réseau : relais privé, piratage, brouillage ===== */
+    item PrivateRelay
+    {
+        DisplayName = Relais radio portatif,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 4.0,
+        Icon = PrivateRelay,
+    }
+
+    item FlipperZero
+    {
+        DisplayName = Flipper Zero,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = FlipperZero,
+    }
+
+    item Jammer
+    {
+        DisplayName = Brouilleur d'ondes,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = Jammer,
+    }
+
+    /* ===== Maison connectée et suivi ===== */
+    item MotionSensor
+    {
+        DisplayName = Capteur de mouvement,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = MotionSensor,
+    }
+
+    item SmartPlug
+    {
+        DisplayName = Prise connectée,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = SmartPlug,
+    }
+
+    item GPSTracker
+    {
+        DisplayName = Traceur GPS,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = GPSTracker,
+    }
+
+    /* ===== Gadgets du lot 8 : bipeur, détecteur, recharges de survie ===== */
+    item Pager
+    {
+        DisplayName = Bipeur,
+        DisplayCategory = Communications,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = Pager,
+    }
+
+    item SignalDetector
+    {
+        DisplayName = Détecteur de signal,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = SignalDetector,
+    }
+
+    item PowerBank
+    {
+        DisplayName = Batterie externe,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.3,
+        Icon = PowerBank,
+    }
+
+    item SolarCharger
+    {
+        DisplayName = Petit panneau solaire,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.6,
+        Icon = SolarCharger,
+    }
+
+    item BikeDynamo
+    {
+        DisplayName = Dynamo de vélo,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.8,
+        Icon = BikeDynamo,
+    }
+
+    item PhoneCase
+    {
+        DisplayName = Coque étanche,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneCase,
+    }
+
+
+    /* ===== Pièces de démontage (réparation et fabrication) ===== */
+    item PhoneScreen
+    {
+        DisplayName = Écran de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneScreen,
+    }
+
+    item PhoneBattery
+    {
+        DisplayName = Batterie de téléphone,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = PhoneBattery,
+    }
+
+    item CircuitBoard
+    {
+        DisplayName = Carte électronique,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = CircuitBoard,
+    }
+
+    item SmallAntenna
+    {
+        DisplayName = Petite antenne,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.05,
+        Icon = SmallAntenna,
+    }
+
+
+    /* ===== Installations ===== */
+    item DoorSensor
+    {
+        DisplayName = Capteur d'ouverture,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = DoorSensor,
+    }
+
+    item SecurityCamera
+    {
+        DisplayName = Caméra de surveillance,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.6,
+        Icon = SecurityCamera,
+    }
+
+    item RadioBridge
+    {
+        DisplayName = Pont radio,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.0,
+        Icon = RadioBridge,
+    }
+
+    item DataServer
+    {
+        DisplayName = Serveur de données,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 8.0,
+        Icon = DataServer,
+    }
+
+    item JammerStation
+    {
+        DisplayName = Brouilleur fixe,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 5.0,
+        Icon = JammerStation,
+    }
+
+    item AntennaKit
+    {
+        DisplayName = Kit d'antenne relais,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 10.0,
+        Icon = AntennaKit,
+    }
+
+    item SatelliteDish
+    {
+        DisplayName = Parabole satellite,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 6.0,
+        Icon = SatelliteDish,
+    }
+
+
+    /* ===== Histoire : répondeurs, cartes de visite, post-it ===== */
+    item AnsweringMachine
+    {
+        DisplayName = Répondeur,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.0,
+        Icon = AnsweringMachine,
+    }
+
+    item BusinessCard
+    {
+        DisplayName = Carte de visite,
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = BusinessCard,
+    }
+
+    item PostIt
+    {
+        DisplayName = Post-it,
+        DisplayCategory = Literature,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = PostIt,
+    }
+
+    /* ===== Cartes SIM : le numéro, l'opérateur et les contacts ===== */
+    item SimCard
+    {
+        DisplayName = Carte SIM,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.01,
+        Icon = SimCard,
+    }
+
+    /* ===== Lot 10 : boîtier connecté des voitures, montre connectée ===== */
+    item CarBox
+    {
+        DisplayName = Boîtier connecté,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 0.4,
+        Icon = CarBox,
+    }
+
+    /* Montre connectée : une montre digitale (même dessin en 3D que celle du jeu) qui donne l'app Santé complète. */
+    item SmartWatch_Left
+    {
+        DisplayName = Montre connectée,
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = SmartWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:leftwrist,
+        ClothingExtraSubmenu = LeftWrist,
+        ClothingItem = WristWatch_Left_DigitalBlack,
+        ClothingItemExtra = LastSignal.SmartWatch_Right,
+        ClothingItemExtraOption = RightWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchBlack,
+        Tags = base:digital;base:hasmetal,
+    }
+
+    item SmartWatch_Right
+    {
+        DisplayName = Montre connectée,
+        DisplayCategory = Accessory,
+        ItemType = base:alarmclockclothing,
+        Weight = 0.1,
+        Icon = SmartWatch,
+        AlarmSound = WatchAlarmLoop,
+        BodyLocation = base:rightwrist,
+        ClothingExtraSubmenu = RightWrist,
+        ClothingItem = WristWatch_Right_DigitalBlack,
+        ClothingItemExtra = LastSignal.SmartWatch_Left,
+        ClothingItemExtraOption = LeftWrist,
+        Cosmetic = true,
+        MetalValue = 3.0,
+        SoundRadius = 7,
+        WorldStaticModel = DigitalWatchBlack,
+        Tags = base:digital;base:hasmetal,
+    }
+
+    /* ===== Lot 11 : ordinateurs. Portables : batterie (LastSignal_PCItems.lua).
+       PC fixes : à poser (Placer), il leur faut du courant. Les modèles 3D (WorldStaticModel)
+       sont ajoutés par le fil des modèles 3D. ===== */
+    /* portable de 1993 (Windows 3.1 ou Linux), 3 h de batterie */
+    item Laptop486
+    {
+        DisplayName = Portable 486,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.2,
+        Icon = Laptop486,
+        Tags = base:digital,
+    }
+
+    /* portable Apple de 1993 (Système 7), 3 h de batterie */
+    item PowerBook
+    {
+        DisplayName = PowerBook,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 3.0,
+        Icon = PowerBook,
+        Tags = base:digital,
+    }
+
+    /* portable récent (Windows ou Linux), 12 h de batterie */
+    item Laptop2026
+    {
+        DisplayName = Portable 2026,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.6,
+        Icon = Laptop2026,
+        Tags = base:digital,
+    }
+
+    /* portable Apple récent (macOS), 15 h de batterie */
+    item MacBook
+    {
+        DisplayName = MacBook,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 1.3,
+        Icon = MacBook,
+        Tags = base:digital,
+    }
+
+    /* unité centrale + écran cathodique de 1993 */
+    item DesktopPC486
+    {
+        DisplayName = PC 486,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 14.0,
+        Icon = DesktopPC486,
+        Tags = base:digital,
+    }
+
+    /* Mac tout-en-un de 1993 */
+    item DesktopCompact
+    {
+        DisplayName = Macintosh,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 9.0,
+        Icon = DesktopCompact,
+        Tags = base:digital,
+    }
+
+    /* tour + écran plat récents */
+    item DesktopTower2026
+    {
+        DisplayName = PC tour,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 11.0,
+        Icon = DesktopTower2026,
+        Tags = base:digital,
+    }
+
+    /* Mac tout-en-un récent */
+    item DesktopAllInOne2026
+    {
+        DisplayName = iMac,
+        DisplayCategory = Electronics,
+        ItemType = base:normal,
+        Weight = 5.0,
+        Icon = DesktopAllInOne2026,
+        Tags = base:digital,
+    }
+
+}

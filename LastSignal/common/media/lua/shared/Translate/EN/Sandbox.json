@@ -1,0 +1,11 @@
+{
+    "Sandbox_LastSignal": "Last Signal",
+    "Sandbox_LastSignal_StrictEra": "Strict 1993 era",
+    "Sandbox_LastSignal_StrictEra_tooltip": "Removes the iPhone, the Pixel Phone and the Flipper Zero from loot. Only the Nokia 2110 remains.",
+    "Sandbox_LastSignal_NetworkCutDays": "Days before the network goes down",
+    "Sandbox_LastSignal_NetworkCutDays_tooltip": "The AmeriGlobe network works at the start, then shuts down after this many days. 0 = no network from the start.",
+    "Sandbox_LastSignal_NetworkComebackDays": "Day of the short network comeback",
+    "Sandbox_LastSignal_NetworkComebackDays_tooltip": "On this day the network comes back for a few hours (emergency broadcast). 0 = never.",
+    "Sandbox_LastSignal_LootMultiplier": "Loot multiplier",
+    "Sandbox_LastSignal_LootMultiplier_tooltip": "Multiplies the chance of finding Last Signal items. 0 = none in the world."
+}
