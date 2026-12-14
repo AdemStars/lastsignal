@@ -170,6 +170,14 @@ function G.nearest(x, y)
     return best
 end
 
+-- Le nom de la rue la plus proche de (x, y) (plan des rues prêt seulement).
+function G.streetAt(x, y)
+    local n = G.nearest(x, y)
+    if not n or not g then return nil end
+    local s = g.NS[n]
+    return s and g.names[s] or nil
+end
+
 -- ---------- A* (chemin le plus court), lui aussi par petits morceaux ----------
 local function heapPush(h, f, id)
     local n = #h + 1

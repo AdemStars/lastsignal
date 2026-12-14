@@ -200,6 +200,9 @@ function F.menu(g)
         { label = "D\195\169tecteur", fn = function(x) x:go("detect") end },
         { label = "SOS re\195\167us", fn = function(x) x:go("sos") end },
         { label = "Envoyer un faux SOS", fn = function(x) x:go("fakesos") end },
+        -- Partage de position (LastSignal_Apps_Pos.lua) : écouter les positions, fausse position.
+        { label = "Positions", fn = function(x) if F.pos then x:go("pos") end end },
+        { label = "Fausse position", fn = function(x) if F.fakepos then x:go("fakepos") end end },
         { label = "Infos", fn = function(x) x:go("about") end },
     })
 end

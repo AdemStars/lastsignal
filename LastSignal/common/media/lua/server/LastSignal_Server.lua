@@ -3,6 +3,7 @@
 -- piratage, capteurs, forum, photos... En solo, ce fichier tourne aussi (le jeu est son propre serveur).
 require "LastSignal_Config"
 require "LastSignal_World"
+require "LastSignal_Pos"
 
 LastSignal.Server = LastSignal.Server or {}
 local S = LastSignal.Server
@@ -105,7 +106,8 @@ function H.sms(player, args)
         return
     end
     local bars, _, relay = W.playerCoverage(player)
-    local payload = { from = from, text = args.text }
+    -- Une position peut voyager avec le message (LastSignal_Pos.lua).
+    local payload = { from = from, text = args.text, pos = LastSignal.Pos and LastSignal.Pos.clean(args.pos) or nil }
     if bars == 0 then
         -- Pas d'antenne : on tente le mode direct si le destinataire est tout proche.
         if target and not W.jammed(player:getX(), player:getY())
@@ -162,7 +164,7 @@ function H.smsKeep(player, args)
     if not LastSignal.isNumber(args.to) then return end
     local box = S.mailbox()
     box[args.to] = box[args.to] or {}
-    table.insert(box[args.to], { from = args.from, text = args.text, to = args.to })
+    table.insert(box[args.to], { from = args.from, text = args.text, to = args.to, pos = LastSignal.Pos and LastSignal.Pos.clean(args.pos) or nil })
 end
 
 -- Relever la messagerie : le joueur porte ces téléphones (il devient leur porteur pour l'annuaire).
@@ -319,6 +321,9 @@ function H.relayHack(player, args)
     if owner and owner ~= player then
         local what = ({ listen = "\195\169coute", join = "connexion pirate", cut = "coupure \195\160 distance" })[args.action] or "intrusion"
         S.deliver(owner, r.name, "Alerte du r\195\169seau : " .. what .. " d\195\169tect\195\169e.")
+    elseif r.owner and r.owner ~= LastSignal.playerName(player) and LastSignal.Companion then
+        local what = ({ listen = "\195\169coute", join = "connexion pirate", cut = "coupure \195\160 distance" })[args.action] or "intrusion"
+        LastSignal.Companion.offlineAlert(r.owner, r.name, "Alerte du r\195\169seau : " .. what .. " d\195\169tect\195\169e.")
     end
     save()
 end
@@ -356,6 +361,12 @@ function H.sensorAlert(player, args)
             if s.kind == "door" then text = s.name .. " : la porte vient de s'ouvrir !" end
             if s.kind == "alarm" then text = s.name .. " : intrusion ! (" .. args.count .. " pr\195\169sence(s))" end
             S.deliver(owner, "Maison", text)
+        elseif LastSignal.Companion then
+            -- Propriétaire déconnecté : seule l'app compagnon le prévient.
+            local text = s.name .. " : " .. args.count .. " zombie(s) d\195\169tect\195\169(s) !"
+            if s.kind == "door" then text = s.name .. " : la porte vient de s'ouvrir !" end
+            if s.kind == "alarm" then text = s.name .. " : intrusion ! (" .. args.count .. " pr\195\169sence(s))" end
+            LastSignal.Companion.offlineAlert(s.owner, "Maison", text)
         end
     end
     save()

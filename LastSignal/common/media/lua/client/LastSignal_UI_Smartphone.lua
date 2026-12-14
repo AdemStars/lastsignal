@@ -471,17 +471,25 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
     local inputH = st.name == "iphone" and 34 or 44
     local inputY = Y + st.sh - (st.name == "iphone" and 64 or 74)
     if typing then inputY = K.chatBarY(win, st, inputH) end
-    local inputW = st.sw - 40 - inputH
-    if typing then K.field(win, st, X + 12, inputY, inputW, inputH) else win:img(st.input, X + 12, inputY, inputW, inputH) end
+    -- Bouton "+" à gauche de la saisie : envoyer une position (LastSignal_Apps_Pos.lua).
+    local plusW = (APPS.sharepos and LastSignal.isNumber(win.contact)) and (inputH + 2) or 0
+    local inputX = X + 12 + plusW
+    local inputW = st.sw - 40 - inputH - plusW
+    if plusW > 0 and not typing then
+        win:imgTint("map_btn", X + 10, inputY, inputH, inputH, st.accent)
+        win:text("+", X + 10 + inputH / 2, inputY + inputH / 2 - win:fontHeight(UIFont.Large) / 2 - 1, WHITE, UIFont.Large, "center")
+        win:zone(X + 8, inputY, inputH + 4, inputH, function(w2) w2:open("sharepos") end)
+    end
+    if typing then K.field(win, st, inputX, inputY, inputW, inputH) else win:img(st.input, inputX, inputY, inputW, inputH) end
     local sendSize = inputH - (st.name == "iphone" and 2 or 0)
-    win:img(st.send, X + 20 + inputW, inputY, sendSize, sendSize)
+    win:img(st.send, inputX + 8 + inputW, inputY, sendSize, sendSize)
     if typing then
         local eh = win:fontHeight(UIFont.Small) + 6
-        K.place(win, X + 24, inputY + (inputH - eh) / 2, inputW - 24, UIFont.Small, pal.text)
-        win:zone(X + 12, inputY, inputW, inputH, function(w2) if w2.kbEntry then w2.kbEntry:focus() end end)
-        win:zone(X + 20 + inputW, inputY, sendSize, sendSize, function(w2) K.finish(w2, true) end)
+        K.place(win, inputX + 12, inputY + (inputH - eh) / 2, inputW - 24, UIFont.Small, pal.text)
+        win:zone(inputX, inputY, inputW, inputH, function(w2) if w2.kbEntry then w2.kbEntry:focus() end end)
+        win:zone(inputX + 8 + inputW, inputY, sendSize, sendSize, function(w2) K.finish(w2, true) end)
     else
-        win:zone(X + 12, inputY, st.sw - 24, inputH, function(w2) w2:writeTo(w2.contact) end)
+        win:zone(inputX, inputY, X + st.sw - 12 - inputX, inputH, function(w2) w2:writeTo(w2.contact) end)
     end
 
     -- Bulles, de bas en haut (les plus récentes en bas).
@@ -496,7 +504,10 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
         local w = 0
         for _, l in ipairs(lines) do w = math.max(w, win:textWidth(l)) end
         w = w + 26
-        local h = #lines * lineH + 16
+        -- Une position jointe : une petite carte sous le texte (toucher = la voir dans Route).
+        local cardH = (m.p and LastSignal.PosUI) and 46 or 0
+        if cardH > 0 then w = maxW end
+        local h = #lines * lineH + 16 + cardH
         y = y - h
         if y < top then break end
         local bx = m.me and (X + st.sw - 14 - w) or (X + 14)
@@ -505,6 +516,9 @@ APPS.thread = { label = "Conversation", ownBackground = true, draw = function(wi
         local tcol = m.me and WHITE or (dark and c(0.95, 0.95, 0.95) or c(0.07, 0.07, 0.07))
         for j, l in ipairs(lines) do
             win:text(l, bx + 13, y + 8 + (j - 1) * lineH, tcol, UIFont.Small)
+        end
+        if cardH > 0 then
+            LastSignal.PosUI.bubbleCard(win, st, m, win.contact, bx + 8, y + 8 + #lines * lineH + 2, w - 16, 40, dark)
         end
         y = y - 8
     end

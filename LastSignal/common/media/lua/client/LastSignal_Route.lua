@@ -6,6 +6,8 @@
 --    Le trajet suit les rues (LastSignal_RouteGraph.lua) ; sans plan des rues, c'est une ligne droite.
 --  - Bouton orange : signaler une horde, un danger, du ravitaillement, un refuge (partagé avec tous).
 --  - La carte est entièrement découverte (décision d'Adi : un smartphone a toute la carte).
+--  - Partage de position (LastSignal_PosClient.lua) : les amis qui me partagent leur position, leur
+--    trajet, les épingles du groupe ; "Choisir sur la carte" pour envoyer un endroit par SMS.
 -- Si la carte du jeu ne peut pas s'afficher, une vue simplifiée (quadrillage) la remplace.
 require "ISUI/ISUIElement"
 require "LastSignal_UI_Smartphone"
@@ -57,7 +59,9 @@ end
 
 function R.setNav(player, it)
     if it then
-        player:getModData().LastSignalNav = { name = it.name, x = math.floor(it.x), y = math.floor(it.y) }
+        -- Vers un ami : la destination suit sa position (who = son nom de joueur).
+        player:getModData().LastSignalNav = { name = it.name, x = math.floor(it.x), y = math.floor(it.y),
+            who = it.type == "friend" and it.who or nil }
     else
         player:getModData().LastSignalNav = nil
     end
@@ -84,6 +88,19 @@ function R.items(player)
                 x = r.x, y = r.y, h = r.h, ok = r.ok })
         end
     end
+    -- Partage de position : les amis (dernière position connue) et les épingles du groupe.
+    local P = LastSignal.Pos
+    local UIP = LastSignal.PosUI
+    if P and P.view and UIP then
+        local v = P.view(player)
+        for _, pr in ipairs(v.people) do
+            if pr.x then table.insert(list, UIP.friendItem(player, pr)) end
+        end
+        for _, pin in ipairs(v.pins) do
+            table.insert(list, { type = "gpin", name = pin.kind, kind = pin.kind, note = pin.note, author = pin.author,
+                x = pin.x, y = pin.y, h = pin.h, id = pin.id })
+        end
+    end
     return list
 end
 
@@ -98,9 +115,13 @@ function R.describe(player, it)
     local s = LastSignal.distanceText(LastSignal.distance(px, py, it.x, it.y)) .. " " .. LastSignal.direction(px, py, it.x, it.y)
     if it.type == "tracker" then
         s = s .. " \194\183 vu " .. ago(it.seenH)
-    elseif it.type == "report" then
+    elseif it.type == "report" or it.type == "gpin" then
         s = s .. " \194\183 " .. tostring(it.author or "?") .. ", " .. ago(it.h)
         if it.note and it.note ~= "" and it.note ~= it.kind then s = s .. " \194\183 " .. it.note end
+    elseif it.type == "friend" then
+        if it.approx then s = "env. " .. s end
+        if it.sos then s = "SOS \194\183 " .. s end
+        s = s .. " \194\183 " .. (it.off and "t\195\169l\195\169phone \195\169teint, " or "") .. LastSignal.Pos.ago(it.h)
     end
     return s
 end
@@ -418,7 +439,7 @@ function R.tap(win, ux, uy)
     local best, bestD = nil, 20
     for _, it in ipairs(R.items(win.player)) do
         local x, y = proj.toUI(it.x, it.y)
-        if it.type ~= "report" then y = y - 14 end   -- on vise la tête de l'épingle
+        if it.type ~= "report" and it.type ~= "friend" and it.type ~= "gpin" then y = y - 14 end   -- on vise la tête de l'épingle
         local d = math.sqrt((x - ux) ^ 2 + (y - uy) ^ 2)
         if d < bestD then best, bestD = it, d end
     end
@@ -486,9 +507,63 @@ local function reportIcon(win, kind, x, y, size)
     win:imgTint(d.icon, x - iw / 2, y - iw * 0.46, iw, iw * 22 / 24, U.WHITE)
 end
 
+-- Un ami : rond de couleur avec son initiale (vert, gris s'il est éteint ou sans nouvelles, rouge = SOS).
+local FRIEND_COL = c(0.20, 0.68, 0.32)
+local SOS_COL = c(0.90, 0.20, 0.18)
+local GREY_COL = c(0.55, 0.56, 0.58)
+local function friendMarker(win, it, x, y, selected)
+    local col = it.sos and SOS_COL or (it.stale and GREY_COL or FRIEND_COL)
+    if it.approx then
+        -- Nokia : position à 150 m près, un grand halo pâle.
+        win:imgTint("map_halo", x - 40, y - 40, 80, 80, col, 0.30)
+    end
+    local s = selected and 30 or 24
+    win:imgTint("map_dot", x - s / 2 - 2, y - s / 2 - 2, s + 4, s + 4, U.WHITE)
+    win:imgTint("map_dot", x - s / 2, y - s / 2, s, s, col)
+    win:text(string.upper(string.sub(tostring(it.name or "?"), 1, 1)), x, y - win:fontHeight(UIFont.Small) / 2, U.WHITE, UIFont.Small, "center")
+    local label = it.sos and ("SOS " .. tostring(it.name)) or tostring(it.name)
+    local tw = win:textWidth(label) + 8
+    win:imgTint("map_round", x - tw / 2, y + s / 2 + 3, tw, 18, it.sos and SOS_COL or U.WHITE, 0.92)
+    win:text(label, x, y + s / 2 + 4, it.sos and U.WHITE or c(0.15, 0.15, 0.16), UIFont.Small, "center")
+end
+
+-- Épingle du groupe : comme un signalement, avec un liseré de la couleur du groupe.
+local function groupPin(win, it, x, y, selected)
+    local P = LastSignal.Pos
+    local d = P and P.PIN_BY[it.kind] or { icon = "rep_refuge", col = c(0.22, 0.45, 0.9) }
+    local size = selected and 30 or 24
+    win:imgTint("map_dot", x - size / 2 - 3, y - size / 2 - 3, size + 6, size + 6, c(0.55, 0.3, 0.85))
+    win:imgTint("map_dot", x - size / 2, y - size / 2, size, size, c(d.col.r, d.col.g, d.col.b))
+    local iw = size * 0.62
+    win:imgTint(d.icon, x - iw / 2, y - iw * 0.46, iw, iw * 22 / 24, U.WHITE)
+end
+
+-- Le trajet récent d'un ami : une suite de petits points.
+local function trailLine(win, pts, proj, M)
+    if not pts or #pts < 2 then return end
+    local col = c(0.20, 0.68, 0.32)
+    for i = 2, #pts do
+        local x1, y1 = proj.toUI(pts[i - 1].x, pts[i - 1].y)
+        local x2, y2 = proj.toUI(pts[i].x, pts[i].y)
+        local a, b, cc, d = clip(x1, y1, x2, y2, M.x + 3, M.y + 3, M.x + M.w - 3, M.sheetY - 3)
+        if a then
+            local len = math.sqrt((cc - a) ^ 2 + (d - b) ^ 2)
+            local n = math.min(120, math.floor(len / 9))
+            for k = 0, n do
+                local t = n > 0 and k / n or 0
+                win:rect(a + (cc - a) * t - 2, b + (d - b) * t - 2, 4, 4, col, 0.85)
+            end
+        end
+    end
+end
+
 local function drawItem(win, it, x, y, selected)
     if it.type == "report" then
         reportIcon(win, it.kind, x, y, selected and 30 or 24)
+    elseif it.type == "friend" then
+        friendMarker(win, it, x, y, selected)
+    elseif it.type == "gpin" then
+        groupPin(win, it, x, y, selected)
     else
         pin(win, x, y, it.type == "tracker" and TRACK_COL or POINT_COL, selected)
     end
@@ -613,6 +688,58 @@ local function searchBar(win, st, pal, M, dark)
     end)
 end
 
+-- "Choisir sur la carte" (depuis une conversation) : bandeau du haut et feuille du bas.
+local function pickBar(win, st, pal, M, rt, dark)
+    local x, y, w, h = M.x + 12, M.y + 10, M.w - 24, 44
+    win:imgTint("map_round", x + 1, y + 2, w, h, BLACK, 0.18)
+    win:imgTint("map_round", x, y, w, h, dark and c(0.17, 0.17, 0.19) or U.WHITE)
+    win:text(win:ellipsis("Endroit \195\160 envoyer \195\160 " .. tostring(rt.pick.label), UIFont.Small, w - 90),
+        x + 14, y + h / 2 - win:fontHeight(UIFont.Small) / 2, pal.text, UIFont.Small)
+    win:text("Annuler", x + w - 12, y + h / 2 - win:fontHeight(UIFont.Small) / 2, st.accent, UIFont.Small, "right")
+    win:zone(x + w - 80, y, 80, h, function(w2)
+        local r = R.state(w2)
+        r.pick, r.sel = nil, nil
+        w2:back()
+    end)
+end
+
+local function pickSheet(win, st, pal, M, rt)
+    local p = win.player
+    local top = M.sheetY
+    local X = st.sx + 22
+    local W2 = st.sw - 44
+    local light = c(pal.line.r, pal.line.g, pal.line.b)
+    win:rect(st.sx + st.sw / 2 - 18, top + 7, 36, 4, pal.line)
+    local sel = rt.sel
+    local title = sel and (sel.type == "drop" and LastSignal.Pos.placeText(sel.x, sel.y) or sel.name) or "Ma position"
+    win:text(win:ellipsis(tostring(title), UIFont.Medium, W2), X, top + 18, pal.text, UIFont.Medium)
+    win:text(win:ellipsis(sel and R.describe(p, sel) or "Ou touche un endroit de la carte", UIFont.Small, W2), X, top + 44, pal.sub, UIFont.Small)
+    pill(win, X, top + 68, 118, "Envoyer", st.accent, U.WHITE, function(w2)
+        local r = R.state(w2)
+        local pick, s = r.pick, r.sel
+        if not pick then return end
+        local ok, why
+        if s then
+            local name = s.type == "drop" and LastSignal.Pos.placeText(s.x, s.y) or s.name
+            ok, why = LastSignal.Pos.sendPos(w2.player, pick.to, { x = s.x, y = s.y, name = name })
+        else
+            ok, why = LastSignal.Pos.sendMyPos(w2.player, pick.to)
+        end
+        if not ok then w2:toast(why or "Impossible") return end
+        r.pick, r.sel = nil, nil
+        r.follow = true
+        -- Retour à la conversation (Route -> Position -> conversation).
+        w2:back()
+        if w2.app == "sharepos" then w2:back() end
+        w2:toast("Position envoy\195\169e")
+    end)
+    pill(win, X + 126, top + 68, 118, "Annuler", light, st.accent, function(w2)
+        local r = R.state(w2)
+        r.pick, r.sel = nil, nil
+        w2:back()
+    end)
+end
+
 -- Contenu de la feuille du bas.
 local function sheetContent(win, st, pal, M, rt, nav, net)
     local p = win.player
@@ -678,6 +805,24 @@ local function sheetContent(win, st, pal, M, rt, nav, net)
             end
             pill(win, bx, btnY, 56, "L\195\160", light, c(0.1, 0.6, 0.3), vote, true)
             pill(win, bx + 62, btnY, 56, "Parti", light, U.RED, vote, false)
+        elseif sel.type == "friend" then
+            local P = LastSignal.Pos
+            local following = P.followed(p) == sel.who
+            pill(win, bx, btnY, 118, following and "Ne plus suivre" or "Suivre", light, st.accent, function(w2, who)
+                local P2 = LastSignal.Pos
+                if P2.followed(w2.player) == who then
+                    P2.setFollow(w2.player, nil)
+                    w2:toast("Suivi arr\195\170t\195\169")
+                else
+                    P2.setFollow(w2.player, who)
+                    w2:toast("Fl\195\168che sur la montre connect\195\169e")
+                end
+            end, sel.who)
+        elseif sel.type == "gpin" then
+            pill(win, bx, btnY, 118, "Retirer", light, U.RED, function(w2, id)
+                LastSignal.send(w2.player, "posPinRemove", { id = id })
+                R.state(w2).sel = nil
+            end, sel.id)
         end
         return
     end
@@ -702,10 +847,49 @@ local function reportSheet(win, st, pal, M, sheetCol)
     local X = st.sx + 22
     local W2 = st.sw - 44
     win:rect(st.sx + st.sw / 2 - 18, top + 7, 36, 4, pal.line)
-    win:text("Signaler ici", X, top + 18, pal.text, UIFont.Medium)
+    local rt = R.state(win)
+    local group = LastSignal.myGroup and LastSignal.myGroup(win.player)
+    if not group then rt.reportGroup = nil end
+    win:text(rt.reportGroup and "\195\137pingle du groupe" or "Signaler ici", X, top + 18, pal.text, UIFont.Medium)
     win:text("Annuler", X + W2, top + 20, st.accent, UIFont.Small, "right")
     win:zone(X + W2 - 70, top + 12, 76, 30, function(w2) R.state(w2).view = "map" end)
+    if group and LastSignal.Pos then
+        -- Public (tout le monde) ou Groupe (seulement mon groupe, l'épingle disparaît après 3 jours).
+        local sx = X + 150
+        local sw2 = 62
+        win:imgTint("map_round", sx, top + 14, sw2 * 2 + 4, 26, pal.line)
+        win:imgTint("map_round", sx + 2 + (rt.reportGroup and sw2 or 0), top + 16, sw2, 22, st.accent)
+        win:text("Public", sx + 2 + sw2 / 2, top + 18, rt.reportGroup and pal.text or U.WHITE, UIFont.Small, "center")
+        win:text("Groupe", sx + 2 + sw2 * 1.5, top + 18, rt.reportGroup and U.WHITE or pal.text, UIFont.Small, "center")
+        win:zone(sx, top + 12, sw2 * 2 + 4, 30, function(w2) local r = R.state(w2) ; r.reportGroup = not r.reportGroup end)
+    end
     local tw = (W2 - 10) / 2
+    if rt.reportGroup and group then
+        for i, d in ipairs(LastSignal.Pos.PIN_KINDS) do
+            local col = (i - 1) % 2
+            local row = math.floor((i - 1) / 2)
+            local x = X + col * (tw + 10)
+            local y = top + 52 + row * 66
+            win:imgTint("map_round", x, y, tw, 58, pal.line)
+            groupPin(win, d, x + 28, y + 29, true)
+            win:text(d.short or d.kind, x + 52, y + 29 - win:fontHeight(UIFont.Small) / 2, pal.text, UIFont.Small)
+            win:zone(x, y, tw, 58, function(w2, k)
+                local r = R.state(w2)
+                r.view = "map"
+                if not LastSignal.isNetworkUp(w2.player) then w2:toast("Pas de r\195\169seau") return end
+                -- Sur l'endroit choisi de la carte, sinon là où je suis.
+                local pl = w2.player
+                local px, py = pl:getX(), pl:getY()
+                if r.sel and r.sel.type == "drop" then px, py = r.sel.x, r.sel.y end
+                w2:askText("\195\137pingle " .. k .. " (note facultative) :", "", function(note)
+                    LastSignal.send(pl, "posPin", { kind = k, note = (note ~= "" and note) or nil, x = math.floor(px), y = math.floor(py) })
+                    R.state(w2).sel = nil
+                    w2:toast("\195\137pingle partag\195\169e avec le groupe")
+                end)
+            end, d.kind)
+        end
+        return
+    end
     for i, d in ipairs(R.REPORTS) do
         local col = (i - 1) % 2
         local row = math.floor((i - 1) / 2)
@@ -763,9 +947,19 @@ function R.overlay(win)
             routeLine(win, px, py, nx, ny, M)
         end
     end
-    for _, it in ipairs(R.items(p)) do
+    local items = R.items(p)
+    -- L'ami choisi : on suit sa dernière position, et on montre son trajet.
+    for _, it in ipairs(items) do
+        if it.type == "friend" and rt.sel and rt.sel.type == "friend" and rt.sel.who == it.who then
+            rt.sel = it
+            local pr = LastSignal.Pos.person(p, it.who)
+            if pr then trailLine(win, pr.trail, proj, M) end
+        end
+    end
+    for _, it in ipairs(items) do
         local x, y = proj.toUI(it.x, it.y)
-        local selected = rt.sel ~= nil and rt.sel.x == it.x and rt.sel.y == it.y and rt.sel.type == it.type
+        local selected = rt.sel ~= nil and rt.sel.type == it.type and
+            ((it.who ~= nil and rt.sel.who == it.who) or (it.who == nil and rt.sel.x == it.x and rt.sel.y == it.y))
         if inside(x, y) then drawItem(win, it, x, y, selected) end
     end
     if rt.sel and rt.sel.type == "drop" then
@@ -783,8 +977,9 @@ function R.overlay(win)
         win:imgTint("map_dot", px - 6, py - 6, 12, 12, BLUE)
     end
 
-    -- En haut : bandeau de guidage, ou barre de recherche.
-    if nav then banner(win, M, rt, nav) else searchBar(win, st, pal, M, dark) end
+    -- En haut : bandeau de guidage, ou barre de recherche (ou le choix d'un endroit à envoyer).
+    if rt.pick then pickBar(win, st, pal, M, rt, dark)
+    elseif nav then banner(win, M, rt, nav) else searchBar(win, st, pal, M, dark) end
 
     -- Boutons ronds à droite : zoom, recentrer, signaler.
     local base = dark and c(0.2, 0.2, 0.22) or U.WHITE
@@ -809,7 +1004,7 @@ function R.overlay(win)
         reportSheet(win, st, pal, M, sheetCol)
     else
         sheet(win, st, M.sheetY, sheetCol)
-        sheetContent(win, st, pal, M, rt, nav, net)
+        if rt.pick then pickSheet(win, st, pal, M, rt) else sheetContent(win, st, pal, M, rt, nav, net) end
     end
     U.homeBar(win, st, pal.text)
     U.drawToast(win, st, M.sheetY - (rt.view == "report" and 160 or 40))
@@ -848,7 +1043,7 @@ local function drawSearch(win, st, pal, rt)
     for _, it in ipairs(list) do it.d = LastSignal.distance(px, py, it.x, it.y) end
     table.sort(list, function(a, b) return a.d < b.d end)
     local filter = rt.filter and string.lower(rt.filter)
-    local prefix = { point = "", tracker = "Traceur : ", report = "Signalement : " }
+    local prefix = { point = "", tracker = "Traceur : ", report = "Signalement : ", friend = "Ami : ", gpin = "Groupe : " }
     for _, it in ipairs(list) do
         local title = (prefix[it.type] or "") .. tostring(it.name)
         if not filter or string.find(string.lower(title), filter, 1, true) then
@@ -871,8 +1066,18 @@ APPS.route = { label = "Route", ownBackground = true, draw = function(win, st, p
     U.statusBar(win, st, pal.text)
     track(rt, p)
 
+    -- Partage de position : redemander la vue (amis, épingles) de temps en temps.
+    local P = LastSignal.Pos
+    if P and P.refresh and LastSignal.isNetworkUp(p) then P.refresh(p) end
     -- Arrivé à destination ?
     local nav = R.nav(p)
+    -- Guidage vers un ami : la destination suit sa dernière position connue.
+    if nav and nav.who and P and P.person then
+        local pr = P.person(p, nav.who)
+        if pr and pr.x and (math.abs(pr.x - nav.x) > 5 or math.abs(pr.y - nav.y) > 5) then
+            nav.x, nav.y = math.floor(pr.x), math.floor(pr.y)
+        end
+    end
     if nav and LastSignal.distance(p:getX(), p:getY(), nav.x, nav.y) < 12 then
         R.setNav(p, nil)
         G.clear()

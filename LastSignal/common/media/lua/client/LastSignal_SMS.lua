@@ -198,7 +198,8 @@ end
 -- ---------- Messages ----------
 -- Ajoute un message dans la conversation avec "contact" (un numéro ou un service comme "AmeriGlobe").
 -- mine = true si c'est le joueur qui l'a envoyé. phone : le téléphone visé (sinon le téléphone actif).
-function SMS.add(player, contact, text, mine, phone)
+-- pos : une position jointe au message ({ x, y, name, approx, live, sos }), voir LastSignal_Pos.lua.
+function SMS.add(player, contact, text, mine, phone, pos)
     phone = phone or SMS.activePhone(player)
     local msg = {
         c = contact,
@@ -206,6 +207,7 @@ function SMS.add(player, contact, text, mine, phone)
         h = getGameTime():getWorldAgeHours(),
         me = mine and true or false,
         r = mine and true or false, -- "lu"
+        p = pos,
     }
     if not phone then
         -- Pas de téléphone sur soi : le message attend le prochain téléphone.
@@ -272,7 +274,7 @@ end
 
 -- Envoyer un SMS à un numéro (ou à AmeriGlobe). Renvoie false et une raison si c'est impossible.
 -- Sans réseau, le serveur essaie quand même le "mode direct" (destinataire à moins de 300 m).
-function SMS.send(player, to, text)
+function SMS.send(player, to, text, pos)
     if not text or text == "" then return false, "Message vide" end
     local phone = SMS.activePhone(player)
     if not phone then return false, "Pas de t\195\169l\195\169phone" end
@@ -289,8 +291,8 @@ function SMS.send(player, to, text)
         return true
     end
     if to == "Num\195\169ro masqu\195\169" then return false, "Impossible de r\195\169pondre \195\160 un num\195\169ro masqu\195\169" end
-    SMS.add(player, to, text, true, phone)
-    LastSignal.send(player, "sms", { to = to, text = text, hidden = hidden, from = myNumber })
+    SMS.add(player, to, text, true, phone, pos)
+    LastSignal.send(player, "sms", { to = to, text = text, hidden = hidden, from = myNumber, pos = pos })
     return true
 end
 
@@ -305,7 +307,7 @@ function SMS.receive(player, args)
             return
         end
     end
-    SMS.add(player, args.from, args.text, false, phone)
+    SMS.add(player, args.from, args.text, false, phone, args.pos)
 end
 
 -- Relever la messagerie du réseau pour tous les téléphones qu'on porte (allumés, avec une SIM utilisable).
