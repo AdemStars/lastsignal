@@ -14,5 +14,7 @@
     "Sandbox_LastSignal_FranceMode_tooltip": "Chargeur et prise connectée à prise ronde, répondeur en français avec prise en T, bipeur, carte de visite... Automatique : seulement sur une carte française (Project France).",
     "Sandbox_LastSignal_FranceMode_option1": "Automatique",
     "Sandbox_LastSignal_FranceMode_option2": "Toujours",
-    "Sandbox_LastSignal_FranceMode_option3": "Jamais"
+    "Sandbox_LastSignal_FranceMode_option3": "Jamais",
+    "Sandbox_LastSignal_Companion": "App compagnon (téléphone réel)",
+    "Sandbox_LastSignal_Companion_tooltip": "Écrit l'état des téléphones et les alertes dans Zomboid/Lua/ pour le programme compagnon, qui les montre sur ton vrai téléphone. Désactivé : le mod n'écrit aucun fichier."
 }

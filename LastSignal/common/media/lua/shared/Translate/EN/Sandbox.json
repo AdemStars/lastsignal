@@ -14,5 +14,7 @@
     "Sandbox_LastSignal_FranceMode_tooltip": "Round-pin charger and smart plug, French answering machine with T plug, pager, business card... Automatic: only on a French map (Project France).",
     "Sandbox_LastSignal_FranceMode_option1": "Automatic",
     "Sandbox_LastSignal_FranceMode_option2": "Always",
-    "Sandbox_LastSignal_FranceMode_option3": "Never"
+    "Sandbox_LastSignal_FranceMode_option3": "Never",
+    "Sandbox_LastSignal_Companion": "Companion app (real phone)",
+    "Sandbox_LastSignal_Companion_tooltip": "Writes phone states and alerts to Zomboid/Lua/ for the companion program, which shows them on your real phone. Off: the mod writes no files."
 }
